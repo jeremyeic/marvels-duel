@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Marvels">
-<meta name="build" content="20261201-1335-eec86160">
+<meta name="build" content="20261201-1503-8282679e">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -38,6 +38,7 @@ html,body{margin:0;background:var(--deep)}
 body{color:var(--ink);font:16px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;
  background:radial-gradient(120% 60% at 50% 0%,var(--bg),var(--bg2) 60%,var(--deep));min-height:100vh;
  padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+html,body,*{touch-action:manipulation}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
 .wrap{max-width:600px;margin:0 auto;padding:0 10px 96px;position:relative}
@@ -52,10 +53,18 @@ h1,h2,h3,.cin{font-family:Cinzel,serif;letter-spacing:.02em}
 .sci svg{width:85%;height:85%}
 /* top bar */
 .top{display:flex;align-items:center;gap:8px;padding:10px 0 6px;position:sticky;top:0;z-index:30;background:linear-gradient(var(--bg2) 75%,transparent)}
-.top h1{font-size:17px;margin:0;flex:1;line-height:1.1}.top h1 small{display:block;font:500 13px "Alegreya Sans";color:var(--dim);letter-spacing:0}
+.top h1{font-size:17px;margin:0;flex:1;min-width:0;line-height:1.1}.top h1 small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:500 13px "Alegreya Sans";color:var(--dim);letter-spacing:0}
 .iconbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px var(--line)}
 .iconbtn svg{width:22px;height:22px}
 .sync{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim);padding:4px 10px;border-radius:20px;background:rgba(0,0,0,.18);white-space:nowrap}
+.turnflash{position:fixed;inset:0;z-index:90;pointer-events:none;background:radial-gradient(circle at 50% 45%,rgba(255,226,140,.55),rgba(229,180,79,.35) 55%,rgba(229,180,79,.15));box-shadow:inset 0 0 0 6px var(--gold2);opacity:0;animation:tflash 1.3s ease-out}
+.turnflash.calm{animation:tflashc 1.3s ease-out}
+@keyframes tflash{0%{opacity:0}12%{opacity:1}35%{opacity:.15}52%{opacity:.9}100%{opacity:0}}
+@keyframes tflashc{0%{opacity:0}25%{opacity:.6}100%{opacity:0}}
+.syncw{display:flex;align-items:center;gap:6px}
+.iconbtn.qrs{width:34px;height:34px}.iconbtn.qrs svg{width:18px;height:18px}.iconbtn.qrs.busy svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.shash{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:8px 0 4px;padding:8px 12px;border-radius:12px;background:rgba(107,74,14,.08);box-shadow:inset 0 0 0 1.5px rgba(107,74,14,.35)}.shash b{flex:none;font:700 24px ui-monospace,Menlo,monospace;letter-spacing:.1em;color:#6b4a0e}
 .dot{width:9px;height:9px;border-radius:50%;background:#8a8f99}.dot.on{background:#5fe08a;box-shadow:0 0 8px #5fe08a}.dot.warn{background:var(--terra)}
 /* city panels */
 .city{border-radius:var(--r);padding:8px 10px;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));box-shadow:inset 0 0 0 1px var(--line);margin:6px 0;cursor:pointer;transition:box-shadow .3s}
@@ -689,6 +698,7 @@ function canon(S){
 function fnv(str){ let h=0x811c9dc5; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; } return h>>>0; }
 const check = S => (fnv(canon(S))%36).toString(36);
 const shortHash = s => b36(fnv('md:'+s)%1679616,4);
+const stateHash = S => b36(fnv(canon(S))%1679616,4).toUpperCase();
 function newGid(){ let g=''; const a=new Uint8Array(5); (self.crypto||crypto).getRandomValues(a); for(const x of a) g+=(x%36).toString(36); return g; }
 const cleanName = s => String(s||'').replace(/[^A-Za-z0-9 ._-]/g,'').trim().slice(0,8);
 
@@ -747,7 +757,7 @@ function parse(t){
   if(type==='X'||type==='Y'){ if(!/^[AB]$/.test(rest)) return null; return {type,gid,seat:rest}; }
   return null;
 }
-return {encode,decode,replay,check,shortHash,newGid,cleanName,msgN,msgJ,msgM,msgX,msgY,parse,fnv};
+return {encode,decode,replay,check,shortHash,stateHash,newGid,cleanName,msgN,msgJ,msgM,msgX,msgY,parse,fnv};
 })();
 
 /*@@PROTO-END@@*/
@@ -810,15 +820,15 @@ const NET = (() => {
 const SND = (() => {
   const RATE = 48000;
   const PROTOS = [
-    ['GGWAVE_PROTOCOL_AUDIBLE_FAST', 'Audible, fast (recommended)'],
+    ['GGWAVE_PROTOCOL_ULTRASOUND_FAST', 'Ultrasonic, fast (default, near-silent)'],
+    ['GGWAVE_PROTOCOL_ULTRASOUND_FASTEST', 'Ultrasonic, fastest'],
+    ['GGWAVE_PROTOCOL_ULTRASOUND_NORMAL', 'Ultrasonic, most reliable'],
+    ['GGWAVE_PROTOCOL_AUDIBLE_FAST', 'Audible, fast (try if ultrasonic misses)'],
     ['GGWAVE_PROTOCOL_AUDIBLE_FASTEST', 'Audible, fastest'],
-    ['GGWAVE_PROTOCOL_AUDIBLE_NORMAL', 'Audible, most reliable (slowest)'],
-    ['GGWAVE_PROTOCOL_ULTRASOUND_FAST', 'Ultrasonic, fast (near-silent, experimental)'],
-    ['GGWAVE_PROTOCOL_ULTRASOUND_FASTEST', 'Ultrasonic, fastest (experimental)'],
-    ['GGWAVE_PROTOCOL_ULTRASOUND_NORMAL', 'Ultrasonic, most reliable (experimental)']
+    ['GGWAVE_PROTOCOL_AUDIBLE_NORMAL', 'Audible, most reliable (slowest)']
   ];
-  let opt = {proto: 'GGWAVE_PROTOCOL_AUDIBLE_FAST', vol: 50};
-  try { Object.assign(opt, JSON.parse(localStorage.getItem('md.snd') || '{}')); } catch (_) {}
+  let opt = {proto: 'GGWAVE_PROTOCOL_ULTRASOUND_FAST', vol: 50, v: 2};
+  try { const sv = JSON.parse(localStorage.getItem('md.snd') || '{}'); if (sv.v !== 2) delete sv.proto; Object.assign(opt, sv, {v: 2}); } catch (_) {}
   const saveOpt = () => { try { localStorage.setItem('md.snd', JSON.stringify(opt)); } catch (_) {} };
   let ctx = null, gg = null, inst = null, stream = null, src = null, proc = null, feed = null;
   let started = false, listening = false, sending = false, queue = [], lastHeard = '', lastSent = '', level = 0, err = '';
@@ -917,7 +927,7 @@ const SND = (() => {
       try {
         closeMic(); try { await ctx.suspend(); } catch (_) {}
         session('playback'); await sleep(400);
-        const w = gg.encode(inst, text, gg.ProtocolId[opt.proto] ?? gg.ProtocolId.GGWAVE_PROTOCOL_AUDIBLE_FAST, opt.vol);
+        const w = gg.encode(inst, text, gg.ProtocolId[opt.proto] ?? gg.ProtocolId.GGWAVE_PROTOCOL_ULTRASOUND_FAST, opt.vol);
         await play(new Float32Array(w.buffer.slice(w.byteOffset, w.byteOffset + w.byteLength)));
         lastSent = text.replace(/\n/g, ' | ');
         try { (window.__sndLog = window.__sndLog || []).push(text); } catch (_) {}
@@ -952,7 +962,7 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ---------- prefs (this device only) ----------
 const LS = {get(k,d){ try{ const v=localStorage.getItem('marvels.'+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } },
             set(k,v){ try{ localStorage.setItem('marvels.'+k, JSON.stringify(v)); }catch(e){} }};
-const prefs = Object.assign({coach:true, flip:true, gate:true, recap:true, seats:{}, seen:{}}, LS.get('prefs',{}));
+const prefs = Object.assign({coach:true, flip:true, gate:true, recap:true, flash:true, seats:{}, seen:{}}, LS.get('prefs',{}));
 if(!prefs.dev){ prefs.dev=Math.random().toString(36).slice(2,12); }
 const savePrefs = () => LS.set('prefs', prefs);
 savePrefs();
@@ -986,6 +996,7 @@ const SYM = {
  scales:'<path d="M12 4v15M7 19.5h10M4.5 7h15" stroke="#233" stroke-width="1.5"/><path d="M4.5 7l-2.5 5h5zM19.5 7L17 12h5z" fill="#efe3c5" stroke="#233"/>',
  link:'<rect x="2.8" y="9" width="11" height="6" rx="3" fill="none" stroke="currentColor" stroke-width="2" transform="rotate(-35 8.3 12)"/><rect x="10.2" y="9" width="11" height="6" rx="3" fill="none" stroke="currentColor" stroke-width="2" transform="rotate(-35 15.7 12)"/>',
  again:'<path d="M18.5 8.5A7.5 7.5 0 1 0 19.5 13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M14.5 8.5h5v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+ sound:'<path d="M4 9.5h3.5L12 6v12l-4.5-3.5H4z" fill="currentColor"/><path d="M15.5 9a4 4 0 0 1 0 6M18 6.5a7.5 7.5 0 0 1 0 11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
  menu:'<path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
  book:'<path d="M4 5c3-1 6-1 8 1v14c-2-2-5-2-8-1zM20 5c-3-1-6-1-8 1v14c2-2 5-2 8-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
  pyramid:'<path d="M12 4l9 15H3z" fill="#e5b44f" stroke="#6b4a0e" stroke-width="1"/><path d="M12 4l3 15" stroke="#6b4a0e"/>',
@@ -1138,11 +1149,17 @@ function render(prev){
   renderLayer();
   runFx(prev);
 }
-function syncHTML(){
+function syncHTML(){ return `<span class="syncw">${syncBtn()}${quickHTML()}</span>`; }
+function quickHTML(){
+  if(!isNet() || !G.net.sound) return '';
+  const on=SND.started;
+  return `<button class="iconbtn qrs ${SND.sending?'busy':''}" data-act="${on?'qresend':'soundon'}" aria-label="${on?'Resend last move by sound':'Turn sound on'}">${ic(on?'again':'sound')}</button>`;
+}
+function syncBtn(){
   if(!G || G.role==='local') return `<button class="sync" data-act="link"><i class="dot"></i>One phone</button>`;
   const parts=[]; let cls='';
   if(G.net.internet){ const st=NET.status; parts.push(st==='online'?'Online':st==='connecting'?'Connecting':st==='off'?'Online off':'Reconnecting'); cls=st==='online'?'on':'warn'; }
-  if(G.net.sound){ parts.push(SND.started?(SND.sending?'Chirping':'Sound'):'Sound off'); if(SND.started&&!cls) cls='on'; if(!SND.started) cls='warn'; }
+  if(G.net.sound){ parts.push(SND.started?'Sound':'Sound off'); if(SND.started&&!cls) cls='on'; if(!SND.started) cls='warn'; }
   if(!parts.length){ parts.push('Not linked'); cls='warn'; }
   if(G.warn) cls='warn';
   return `<button class="sync" data-act="link"><i class="dot ${cls}"></i>${parts.join(' + ')}</button>`;
@@ -1444,6 +1461,7 @@ function menuHTML(){
    <div class="row"><span>Coach tips & suggestions</span><button class="switch ${prefs.coach?'on':''}" data-act="pref" data-p="coach" aria-label="Coach"></button></div>
    <div class="row"><span>Flip board to whoever\u2019s turn it is</span><button class="switch ${prefs.flip?'on':''}" data-act="pref" data-p="flip" aria-label="Flip"></button></div>
    <div class="row"><span>\u201cPass the phone\u201d screen</span><button class="switch ${prefs.gate?'on':''}" data-act="pref" data-p="gate" aria-label="Pass screen"></button></div>
+   <div class="row"><span>Flash the screen when it’s my turn<br><small class="sub">Two-phone games</small></span><button class="switch ${prefs.flash?'on':''}" data-act="pref" data-p="flash" aria-label="Turn flash"></button></div>
    <div class="row"><span>Turn recap animation<br><small class="sub">What each turn added: production, coins, points</small></span><button class="switch ${prefs.recap?'on':''}" data-act="pref" data-p="recap" aria-label="Turn recap"></button></div>
    <div class="row"><span>Reset one-time rule tips</span><button class="pill ghost" data-act="resettips">Reset</button></div>
    ${net?'':`<h3 class="cin">Players</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input type="text" id="rnA" maxlength="8" value="${nm('A')}" aria-label="Player 1 name"><input type="text" id="rnB" maxlength="8" value="${nm('B')}" aria-label="Player 2 name"></div><div class="actions"><button class="btn alt" data-act="rename">Save names</button></div>`}
@@ -1454,6 +1472,7 @@ function linkSheet(){
   if(!isNet()) return `<h2 class="cin">One phone</h2><p>This game is pass-and-play on this phone. To use two phones, open the menu and choose <b>Play on two phones</b>; the other phone catches up on every move so far.</p><div class="actions"><button class="btn won" data-act="upgrade">Play on two phones\u2026</button></div>`;
   const snd=SND.available();
   return `<h2 class="cin">Connection</h2><p class="sub">Game code <span class="code" style="font-size:20px">${G.gid}</span> \u00b7 you are <b>${nm(G.mySeat||G.hostSeat||'A')}</b></p>
+   <div class="shash"><span><b style="font:inherit;color:inherit;letter-spacing:0">Game check</b><br><small class="sub">Move <span id="smove">${G.moves.length}</span>. Both phones should show the same code.</small></span><b id="shash">${P.stateHash(S)}</b></div>
    <div class="row"><span><b>Internet</b><br><small class="sub" id="netst">${netLine()}</small></span><button class="switch ${G.net.internet?'on':''}" data-act="tnet" aria-label="Internet"></button></div>
    ${snd?`<div class="row"><span><b>Sound</b><br><small class="sub">Chirps from speaker to microphone. Keep phones within a metre or so.</small></span><button class="switch ${G.net.sound?'on':''}" data-act="tsnd" aria-label="Sound"></button></div>
    <details class="adv"><summary>Sound settings & diagnostics</summary>
@@ -1593,6 +1612,7 @@ function confetti(){ if(RM) return; const cols=['#e5b44f','#c0392b','#2f6fb5','#
   n.style.cssText=`left:${Math.random()*100}vw;background:${cols[k%6]};animation-duration:${2.2+Math.random()*2}s;animation-delay:${Math.random()*.8}s`; $('#fx').appendChild(n); setTimeout(()=>n.remove(),5200); } }
 function countUp(){ if(ui.countedV===S.v) return; ui.countedV=S.v; document.querySelectorAll('[data-count]').forEach((n,k)=>{ const to=+n.dataset.count; if(RM){ n.textContent=to; return; } n.textContent='0'; const t0=performance.now()+k*40;
   const step=t=>{ const p=Math.min(1,Math.max(0,(t-t0)/900)); n.textContent=Math.round(to*p*(2-p)); if(p<1) requestAnimationFrame(step); }; requestAnimationFrame(step); }); }
+function turnFlash(){ const f=$('#fx'); if(!f) return; const n=document.createElement('div'); n.className='turnflash'+(RM?' calm':''); f.appendChild(n); setTimeout(()=>n.remove(),1400); }
 let toastTimer=null;
 function toastNow(t,p){ ui.toastQ.push({t,p}); renderLayer(); clearTimeout(toastTimer); toastTimer=setTimeout(()=>{ ui.toastQ.shift(); renderLayer(); },3500); }
 
@@ -1601,6 +1621,7 @@ function setState(N, local){
   const P=S; const pa=P&&P.id===N.id?E.actor(P):null;
   S=N; saveStore();
   const na=E.actor(S);
+  if(!local && prefs.flash && P && P.id===N.id && isNet() && G.mySeat && !G.oneSeat && na===G.mySeat && pa!==G.mySeat && S.phase!=='over') turnFlash();
   if(local && S.mode==='pass' && prefs.flip && prefs.gate && pa && na && na!==pa && S.phase!=='over') ui.gate=na;
   if((S.fx||[]).some(f=>f.k==='undo') || !P || P.id!==S.id) ui.recap=null;
   if(prefs.recap){ const r=computeRecap(P,S); if(r && r.players.some(p=>p.chips.length)){ ui.recap=r; clearTimeout(recapTimer); recapTimer=setTimeout(()=>{ if(ui.recap===r && !ui.gate){ ui.recap=null; renderLayer(); } }, RM?6000:5200); } }
@@ -1672,10 +1693,16 @@ function fullSync(){
   return lines;
 }
 function sendAll(lines){ if(!lines.length) return; if(G.net.internet) NET.publish(G.gid,lines); if(G.net.sound&&SND.started) chirp(lines); }
+function sndLastLines(){   // what to re-chirp: the last chirps, or the invite plus the latest move
+  if(G.sndLast&&G.sndLast.length) return G.sndLast;
+  const i=G.moves.length-1, lines=[hello()];
+  if(i>=0){ const ch=checksOf(G); lines.push(P.msgM(G,i,ch[i])); }
+  return [lines.filter(Boolean).join('\n')].filter(Boolean);
+}
 function resend(){
   if(!isNet()) return; let did=[];
   if(G.net.internet){ NET.publish(G.gid,fullSync()); did.push('internet'); }
-  if(G.net.sound && SND.started){ const last=(G.sndLast&&G.sndLast.length)?G.sndLast:[hello()].filter(Boolean); last.forEach(p=>SND.send(p)); did.push('sound'); }
+  if(G.net.sound && SND.started){ const last=sndLastLines(); last.forEach(p=>SND.send(p)); did.push('sound'); }
   G.warn=null; saveStore(); render();
   toastNow(did.length?'Resent':'Nothing to resend with', did.length?`Sent again by ${did.join(' and ')}.`:'Turn on internet or sound in Link settings.');
 }
@@ -1730,7 +1757,7 @@ function refreshLive(){
 }
 NET.onStatus=refreshLive; SND.onStatus=refreshLive;
 SND.onLevel=lv=>{ const el=$('#lvl'); if(el) el.style.width=Math.min(100,Math.round(lv*500))+'%'; };
-function refreshSync(){ const el=document.querySelector('.sync'); if(el) el.outerHTML=syncHTML(); }
+function refreshSync(){ const el=document.querySelector('.syncw'); if(el) el.outerHTML=syncHTML(); const h=$('#shash'); if(h&&S) h.textContent=P.stateHash(S); const m=$('#smove'); if(m&&G) m.textContent=G.moves.length; }
 
 // ---------- events ----------
 function openSheet(s){ ui.sheet=s; renderLayer(); }
@@ -1814,7 +1841,8 @@ document.addEventListener('click', ev=>{
     case 'soundon': soundStartOrWarn().then(()=>render()); break;
     case 'stest': SND.test(); break;
     case 'resend': resend(); break;
-    case 'resendsnd': { const last=(G.sndLast&&G.sndLast.length)?G.sndLast:[hello()].filter(Boolean); last.forEach(p=>SND.send(p)); toastNow('Resending by sound', last.length+' chirp'+(last.length===1?'':'s')+' queued.'); break; }
+    case 'qresend': { const last=sndLastLines(); last.forEach(p=>SND.send(p)); refreshSync(); break; }
+    case 'resendsnd': { const last=sndLastLines(); last.forEach(p=>SND.send(p)); toastNow('Resending by sound', last.length+' chirp'+(last.length===1?'':'s')+' queued.'); break; }
     case 'fullsnd': { const lines=fullSync(); chirp(lines); toastNow('Sending the whole game', `${lines.length} messages in a few chirps. Keep the phones close.`); break; }
     case 'onephone': G.oneSeat=G.mySeat; G.xAt=G.moves.length; G.hadX=true; sendAll([P.msgX(G,G.mySeat)]); decorate(S); saveStore(); ui.sheet=null; render();
       toastNow('One phone','This phone now plays both sides. The other phone watches live.'); break;
