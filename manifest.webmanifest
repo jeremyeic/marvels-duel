@@ -1,0 +1,24 @@
+{
+  "name": "Marvels of the Ancients",
+  "short_name": "Marvels",
+  "description": "A two-player civilization card duel. One phone, two phones online, or by sound.",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#0f2643",
+  "theme_color": "#1f4b7c",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
