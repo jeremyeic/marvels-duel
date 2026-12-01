@@ -1,0 +1,1867 @@
+<!DOCTYPE html>
+<!-- Marvels of the Ancients: single source file. Sections are marked /*@@NAME-BEGIN@@*/ ... /*@@NAME-END@@*/. build.py writes the site into dist/. -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Marvels of the Ancients</title>
+<meta name="description" content="Marvels of the Ancients: a two-player civilization card duel. Play on one phone, two phones online, or by sound.">
+<meta name="theme-color" content="#1f4b7c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Marvels">
+<meta name="build" content="@@VERSION@@">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;700;800&family=Alegreya+Sans:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+/*
+VOICE: a lively, regal two-player board game; warm, a little theatrical, never fussy.
+IDEA: an inlaid game table of Egyptian-blue faience with gilded meander borders; cards are painted tiles.
+PICTURE: the card pyramid itself, glowing where you can play, with the conflict track and cities around it.
+COLOUR and TYPE: Egyptian blue ground, gold inlay, terracotta accent; classic card colours. Cinzel titles, Alegreya Sans body.
+LAYOUT: one phone-first column (max 600px): rival city, conflict track, tokens, coach, pyramid, your city, turn bar.
+*/
+:root{color-scheme:light dark;
+--bg:light-dark(#1f4b7c,#0f2643);--bg2:light-dark(#173c66,#0a1b31);--deep:light-dark(#122f52,#07142a);
+--gold:#e5b44f;--gold2:#f7d98a;--terra:#d8653f;--ink:#f7f0e1;--dim:rgba(247,240,225,.72);--line:rgba(229,180,79,.35);
+--paper:#f6ecd5;--pink:#2b2014;--pdim:#6e5c44;
+--raw:#8b5a2b;--man:#8a949b;--civ:#2f6fb5;--sci:#2f8f5b;--com:#e0a922;--mil:#c0392b;--gld:#7d4aa0;--won:#b8862b;
+--r:12px}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;background:var(--deep)}
+body{color:var(--ink);font:16px/1.45 "Alegreya Sans",system-ui,sans-serif;overflow-x:clip;
+ background:radial-gradient(120% 60% at 50% 0%,var(--bg),var(--bg2) 60%,var(--deep));min-height:100vh;
+ padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
+.wrap{max-width:600px;margin:0 auto;padding:0 10px 96px;position:relative}
+.meander{height:12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M0 11h4V3h12v6h-6V6h-2v5h16' fill='none' stroke='%23e5b44f' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x center/24px 12px;opacity:.75}
+h1,h2,h3,.cin{font-family:Cinzel,serif;letter-spacing:.02em}
+.ic{width:1.15em;height:1.15em;vertical-align:-.22em;flex:none}
+.coin{display:inline-grid;place-items:center;min-width:1.5em;height:1.5em;padding:0 .2em;border-radius:1em;background:radial-gradient(circle at 35% 30%,#ffe7a0,#e5b44f 55%,#a8791f);color:#3d2a06;font-weight:800;font-size:.8em;box-shadow:inset 0 0 0 1.5px #9a7420;line-height:1}
+.coin.neg{background:radial-gradient(circle at 35% 30%,#ffb7a3,#d8653f 60%,#8f2f17);color:#fff;box-shadow:inset 0 0 0 1.5px #7a2510}
+.vp{position:relative;display:inline-grid;place-items:center;width:1.9em;height:1.9em;font-size:.8em}
+.vp svg{position:absolute;inset:0;width:100%;height:100%}.vp b{position:relative;font-weight:800;color:#fff;text-shadow:0 1px 2px #0008}
+.sci{display:inline-grid;place-items:center;width:1.6em;height:1.6em;border-radius:.35em;background:#e8f2e6;box-shadow:inset 0 0 0 1.5px var(--sci)}
+.sci svg{width:85%;height:85%}
+/* top bar */
+.top{display:flex;align-items:center;gap:8px;padding:10px 0 6px;position:sticky;top:0;z-index:30;background:linear-gradient(var(--bg2) 75%,transparent)}
+.top h1{font-size:17px;margin:0;flex:1;line-height:1.1}.top h1 small{display:block;font:500 13px "Alegreya Sans";color:var(--dim);letter-spacing:0}
+.iconbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px var(--line)}
+.iconbtn svg{width:22px;height:22px}
+.sync{display:flex;align-items:center;gap:6px;font-size:13px;color:var(--dim);padding:4px 10px;border-radius:20px;background:rgba(0,0,0,.18);white-space:nowrap}
+.dot{width:9px;height:9px;border-radius:50%;background:#8a8f99}.dot.on{background:#5fe08a;box-shadow:0 0 8px #5fe08a}.dot.warn{background:var(--terra)}
+/* city panels */
+.city{border-radius:var(--r);padding:8px 10px;background:linear-gradient(180deg,rgba(255,255,255,.09),rgba(255,255,255,.03));box-shadow:inset 0 0 0 1px var(--line);margin:6px 0;cursor:pointer;transition:box-shadow .3s}
+.city.active{box-shadow:inset 0 0 0 2px var(--gold),0 0 18px rgba(229,180,79,.25)}
+.crow1{display:flex;align-items:center;gap:8px}
+.pname{font-family:Cinzel,serif;font-size:16px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.turnpip{font-size:12px;font-weight:800;background:var(--gold);color:#3d2a06;border-radius:10px;padding:1px 8px;animation:pip 1.6s ease-in-out infinite}
+@keyframes pip{50%{box-shadow:0 0 0 5px rgba(229,180,79,.0),0 0 12px rgba(229,180,79,.7)}}
+.stat{font-size:20px;display:inline-flex;align-items:center}
+.crow2,.crow3{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin-top:5px;font-size:15px}
+.res{display:inline-flex;align-items:center;gap:2px;font-weight:800}.res.zero{opacity:.35}
+.res.flex{padding:0 4px;border-radius:6px;background:rgba(255,255,255,.1);gap:0}
+.cc{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:4px;font-style:normal;font-size:12px;font-weight:800;color:#fff;margin-right:2px}
+.t-raw{--c:var(--raw)}.t-man{--c:var(--man)}.t-civ{--c:var(--civ)}.t-sci{--c:var(--sci)}.t-com{--c:var(--com)}.t-mil{--c:var(--mil)}.t-gld{--c:var(--gld)}.t-won{--c:var(--won)}
+.cc{background:var(--c)}.t-com.cc{color:#3d2a06}
+.syms{display:inline-flex;gap:3px;font-size:13px}
+.tk{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c7f0d0,#4caf6e);color:#0d3a1c;font:700 10px Cinzel,serif;font-style:normal;box-shadow:inset 0 0 0 1.5px #1e6b3a}
+.wrow{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px;margin-top:7px}
+.wmini{border-radius:8px;padding:4px 5px;font-size:12px;line-height:1.15;background:rgba(0,0,0,.2);box-shadow:inset 0 0 0 1px rgba(229,180,79,.25);min-height:46px;position:relative;overflow:hidden}
+.wmini b{display:block;font:700 11px Cinzel,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wmini .wc{display:flex;flex-wrap:wrap;gap:1px;margin-top:3px;font-size:11px}
+.wmini.built{background:linear-gradient(160deg,#f3d27e,#b8862b);color:#2b1d05;box-shadow:inset 0 0 0 1.5px #fff6;}
+.wmini.built::after{content:"";position:absolute;inset:0;background:linear-gradient(110deg,transparent 30%,rgba(255,255,255,.5) 45%,transparent 60%);transform:translateX(-100%);animation:shine 4s ease-in-out infinite}
+@keyframes shine{60%,100%{transform:translateX(100%)}}
+.wmini.gone{opacity:.3;text-decoration:line-through}
+.wmini.glow{animation:wglow 1.4s ease-out 2}@keyframes wglow{50%{box-shadow:0 0 0 4px var(--gold2),0 0 30px var(--gold)}}
+/* track */
+.track{margin:8px 0 4px;padding:6px 6px 4px;border-radius:var(--r);background:rgba(0,0,0,.18);box-shadow:inset 0 0 0 1px var(--line)}
+.tlabels{display:flex;justify-content:space-between;font-size:12px;color:var(--dim);padding:0 2px 3px}
+.tlabels b{color:var(--ink)}
+.cells{position:relative;display:grid;grid-template-columns:repeat(19,minmax(0,1fr));gap:2px;height:34px}
+.cell{border-radius:3px;background:rgba(255,255,255,.08);position:relative}
+.cell.z1{background:rgba(255,255,255,.13)}.cell.z2{background:rgba(216,101,63,.28)}.cell.z3{background:rgba(216,101,63,.5)}
+.cell.cap{background:linear-gradient(#e5b44f,#a8791f)}.cell.mid{background:rgba(255,255,255,.28)}
+.loot{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);z-index:1}
+.loot .coin{font-size:11px;box-shadow:inset 0 0 0 1.5px #9a7420,0 2px 4px #0006}
+.pawn{position:absolute;top:-4px;width:calc(100%/19);height:42px;transition:left .9s cubic-bezier(.3,1.4,.5,1);display:grid;place-items:center;z-index:2;pointer-events:none}
+.pawn svg{width:22px;height:40px;filter:drop-shadow(0 2px 3px #000a)}
+.tvp{display:grid;grid-template-columns:repeat(19,minmax(0,1fr));gap:2px;font-size:10px;color:var(--dim);text-align:center;margin-top:2px}
+/* tokens */
+.tokens{display:flex;gap:6px;align-items:center;margin:6px 0;overflow-x:auto;padding:2px}
+.tokens .lbl{font-size:12px;color:var(--dim);flex:none;width:68px;line-height:1.1}
+.tokbtn{flex:none;display:flex;flex-direction:column;align-items:center;gap:2px;font-size:11px;width:58px}
+.tokbtn .tk{width:36px;height:36px;font-size:13px}
+/* coach */
+.coach{display:flex;gap:10px;align-items:flex-start;margin:8px 0;padding:10px 12px;border-radius:var(--r);background:var(--paper);color:var(--pink);box-shadow:0 6px 18px rgba(0,0,0,.25);position:relative;animation:pop .35s ease-out}
+.coach .owl{width:44px;height:44px;flex:none}
+.coach h3{margin:0;font-size:15px}.coach p{margin:3px 0 0;font-size:15px;line-height:1.35}
+.coach .warn{color:#a3301b;font-weight:700}
+.coach .x{position:absolute;right:4px;top:2px;width:36px;height:36px;color:var(--pdim);font-size:13px}
+.sug{margin-top:7px;display:block;text-align:left;width:100%;padding:8px 10px;border-radius:9px;background:#fff8e6;box-shadow:inset 0 0 0 1.5px var(--gold);font-size:14px;color:var(--pink)}
+.sug b{color:#7a4a00}
+@keyframes pop{from{transform:translateY(6px);opacity:0}}
+/* pyramid */
+.boardhead{display:flex;justify-content:space-between;align-items:baseline;margin:10px 2px 4px}
+.boardhead h2{margin:0;font-size:20px;color:var(--gold2)}
+.boardhead .mini{font-size:13px;color:var(--dim)}
+.boardhead button{font-size:13px;color:var(--gold2);text-decoration:underline;min-height:32px}
+#pyr{position:relative;margin:4px 0 10px;--cw:56px}
+.card{position:absolute;border-radius:calc(var(--cw)*.1);overflow:hidden;transition:transform .2s,box-shadow .2s,opacity .3s;
+ background:linear-gradient(180deg,#fbf3df,#ead9b4);color:var(--pink);box-shadow:0 2px 0 rgba(0,0,0,.25),0 3px 8px rgba(0,0,0,.3);font-size:calc(var(--cw)*.2)}
+.card .band{height:22%;background:var(--c);display:flex;align-items:flex-start;padding:5% 6%;gap:1px;flex-wrap:wrap;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.card .band .coin{font-size:.75em}.card .band .ic{width:1em;height:1em}
+.card .eff{height:36%;display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px;padding:0 4%;font-size:1.05em}
+.card .eff .ic{width:1.35em;height:1.35em}.card .eff .vp{font-size:.95em}.card .eff .sci{font-size:.95em}.card .eff .coin{font-size:.85em}
+.card .nm{height:42%;padding-top:4%!important;font-size:max(9px,.55em);font-weight:700;text-align:center;padding:0 3%;line-height:1.05;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.card.acc{cursor:pointer;box-shadow:0 0 0 2px var(--gold2),0 0 14px rgba(247,217,138,.7),0 4px 10px rgba(0,0,0,.4);transform:translateY(-2px)}
+.card.acc:active{transform:translateY(0) scale(.97)}
+.card:not(.acc).up{filter:saturate(.75) brightness(.92)}
+.card.back{display:grid;place-items:start center;padding-top:8%;font:800 calc(var(--cw)*.32) Cinzel,serif;color:rgba(255,255,255,.85);box-shadow:0 2px 0 rgba(0,0,0,.3),0 3px 8px rgba(0,0,0,.35);cursor:pointer}
+.card.b1{background:repeating-linear-gradient(45deg,#7a4b23 0 6px,#8b5a2b 6px 12px);box-shadow:inset 0 0 0 3px #c99a5b}
+.card.b2{background:repeating-linear-gradient(45deg,#204f86 0 6px,#2a5f9e 6px 12px);box-shadow:inset 0 0 0 3px #8fb4e0}
+.card.b3{background:repeating-linear-gradient(45deg,#6e2b2b 0 6px,#843535 6px 12px);box-shadow:inset 0 0 0 3px #e0a08f}
+.card.bg{background:repeating-linear-gradient(45deg,#5b3378 0 6px,#6d3f8f 6px 12px);box-shadow:inset 0 0 0 3px #c9a3e6}
+.card.bg span::before{content:"G";}
+.card.flip{animation:flip .7s ease-out}@keyframes flip{0%{transform:rotateY(90deg) scale(1.1)}100%{transform:none}}
+.tag{position:absolute;right:3%;bottom:3%;font-style:normal;font-size:max(10px,.55em);font-weight:800;border-radius:6px;padding:1px 4px;line-height:1.2;display:flex;align-items:center}
+.tag.free{background:#2f8f5b;color:#fff}.tag.pay{background:var(--gold);color:#3d2a06}.tag.no{background:#7a2510;color:#fff}
+.tag .ic{width:1.1em;height:1.1em}
+/* draft */
+.draft{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}
+.wcard{border-radius:14px;padding:10px;background:linear-gradient(165deg,#f8e4ad,#d4a548);color:#2b1d05;text-align:left;box-shadow:0 4px 12px rgba(0,0,0,.35);position:relative;min-height:150px;display:flex;flex-direction:column;gap:6px}
+.wcard h3{margin:0;font-size:15px;line-height:1.15}
+.wcard .wcost{display:flex;gap:2px;flex-wrap:wrap}
+.wcard .weff{display:flex;gap:4px;flex-wrap:wrap;align-items:center;font-size:18px}
+.wcard p{margin:0;font-size:13px;line-height:1.3}
+.wcard.sel{box-shadow:0 0 0 3px #fff,0 0 22px var(--gold2)}
+.wcard.taken{opacity:.45}
+.wcard .owner{position:absolute;right:8px;top:8px;font-size:12px;font-weight:800;background:#2b1d05;color:var(--gold2);border-radius:8px;padding:1px 7px}
+.seq{display:flex;gap:6px;flex-wrap:wrap;font-size:13px;margin:4px 0}
+.seq i{font-style:normal;padding:2px 9px;border-radius:12px;background:rgba(255,255,255,.1)}.seq i.now{background:var(--gold);color:#3d2a06;font-weight:800}.seq i.done{opacity:.4}
+/* turn bar */
+.turnbar{position:fixed;left:0;right:0;bottom:0;z-index:40;padding:8px 12px calc(8px + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--deep) 30%);display:flex;justify-content:center}
+.turnbar .in{max-width:600px;width:100%;display:flex;gap:8px;align-items:center;background:var(--paper);color:var(--pink);border-radius:30px;padding:6px 6px 6px 16px;box-shadow:0 6px 20px rgba(0,0,0,.4)}
+.turnbar .msg{flex:1;font-weight:700;font-size:15px;line-height:1.2}
+.turnbar .msg small{display:block;font-weight:500;color:var(--pdim);font-size:13px}
+.pill{min-height:40px;padding:0 14px;border-radius:22px;background:#2b2014;color:var(--gold2);font-weight:700;font-size:14px;white-space:nowrap}
+.pill.ghost{background:transparent;color:var(--pink);box-shadow:inset 0 0 0 1.5px #b9a27a}
+/* sheets & modals */
+.scrim{position:fixed;inset:0;z-index:60;background:rgba(5,12,25,.55);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
+.scrim.center{align-items:center;padding:16px}
+@keyframes fade{from{opacity:0}}
+.sheet{width:100%;max-width:600px;max-height:88vh;overflow:auto;background:var(--paper);color:var(--pink);border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.9,.3,1.1);box-shadow:0 -10px 30px rgba(0,0,0,.4)}
+.scrim.center .sheet{border-radius:20px;max-width:440px}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}
+.sheet h2{margin:0 0 4px;font-size:22px;line-height:1.1}
+.sheet h3{margin:16px 0 6px;font-size:15px;color:#7a4a00}
+.sheet p{margin:6px 0}
+.sheet .sub{color:var(--pdim);font-size:14px}
+.sx{position:sticky;top:-8px;height:0;z-index:6;display:flex;justify-content:flex-end;margin:-8px -8px 0 0}
+.sheet .close{width:44px;height:44px;border-radius:50%;font-size:20px;font-weight:800;color:var(--pink);background:#efe0bd;box-shadow:0 2px 8px rgba(0,0,0,.25),inset 0 0 0 1.5px #c9b088;flex:none}
+.sheet h2{padding-right:44px}
+.shead{display:flex;gap:12px;align-items:center;margin-bottom:6px}
+.chip{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:14px;background:#efe0bd;font-size:14px;margin:2px 2px 2px 0}
+.sw{width:14px;height:40px;border-radius:5px;background:var(--c);flex:none}
+.big-eff{display:flex;gap:8px;align-items:center;flex-wrap:wrap;font-size:26px;margin:6px 0}
+.lines{margin:6px 0;padding-left:20px}.lines li{margin:3px 0}
+.box{background:#fff8e8;border-radius:12px;padding:10px 12px;box-shadow:inset 0 0 0 1px #e2cfa4;margin:10px 0}
+.box.good{box-shadow:inset 0 0 0 1.5px #2f8f5b}.box.bad{box-shadow:inset 0 0 0 1.5px #b3402a}
+.actions{display:grid;gap:8px;margin-top:12px}
+.btn{min-height:50px;border-radius:14px;padding:8px 14px;font-weight:800;font-size:16px;display:flex;align-items:center;justify-content:center;gap:8px;text-align:center}
+.btn.main{background:linear-gradient(#3a2a16,#22180c);color:var(--gold2);box-shadow:0 3px 0 #000}
+.btn.alt{background:#efe0bd;color:var(--pink);box-shadow:inset 0 0 0 1.5px #c9b088}
+.btn.won{background:linear-gradient(160deg,#f3d27e,#b8862b);color:#2b1d05}
+.btn[disabled]{opacity:.45;cursor:not-allowed}
+.btn small{font-weight:600;font-size:13px;opacity:.85}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:6px;background:#efe0bd;border-radius:14px;padding:4px}
+.seg button{min-height:44px;border-radius:11px;font-weight:700}.seg button.on{background:#2b2014;color:var(--gold2)}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;min-height:48px;border-bottom:1px solid #e6d5b0}
+.switch{width:52px;height:30px;border-radius:15px;background:#cbb68f;position:relative;flex:none}
+.switch::after{content:"";position:absolute;left:3px;top:3px;width:24px;height:24px;border-radius:50%;background:#fff;transition:.2s}
+.switch.on{background:#2f8f5b}.switch.on::after{left:25px}
+input[type=text]{font:inherit;font-size:16px;width:100%;min-height:46px;border-radius:12px;border:1.5px solid #c9b088;background:#fff;padding:8px 12px;color:var(--pink)}
+details{border-bottom:1px solid #e6d5b0;padding:6px 0}summary{cursor:pointer;font-weight:800;min-height:40px;display:flex;align-items:center;font-family:Cinzel,serif;color:#5a3a00}
+.glossary{display:grid;grid-template-columns:auto 1fr;gap:6px 10px;align-items:center;font-size:15px}
+.clist{display:grid;gap:6px}
+.citem{display:flex;gap:8px;align-items:center;padding:6px 8px;border-radius:10px;background:#fff8e8;box-shadow:inset 4px 0 0 var(--c)}
+.citem b{flex:1;font-size:15px}.citem .e{display:flex;gap:3px;font-size:16px;align-items:center}
+.pickgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px;margin-top:10px}
+.pick{text-align:left;border-radius:12px;padding:10px;background:#fff8e8;box-shadow:inset 0 0 0 1.5px #d9c08f;min-height:80px}
+.pick b{display:block;font-family:Cinzel,serif;font-size:14px}.pick span{font-size:13px;color:var(--pdim)}
+table.score{width:100%;border-collapse:collapse;font-size:15px;margin-top:8px}
+table.score td,table.score th{padding:6px 4px;border-bottom:1px solid #e6d5b0;text-align:right}
+table.score td:first-child,table.score th:first-child{text-align:left}
+table.score tr.tot td{font-weight:800;font-size:18px;border-bottom:0}
+.banner{text-align:center;padding:6px 0 4px}
+.banner svg{width:120px;height:80px}
+.banner h2{font-size:26px}
+/* home */
+.home{text-align:center;padding:10px 0 40px}
+.home svg.hero{width:100%;max-width:440px;height:auto;display:block;margin:0 auto}
+.home h1{font-size:clamp(30px,8vw,46px);margin:6px 0 0;line-height:1.05;color:var(--gold2);text-wrap:balance}
+.home .tag2{color:var(--dim);margin:6px 0 18px}
+.home .panel{background:var(--paper);color:var(--pink);border-radius:18px;padding:16px;text-align:left;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+.home .panel label{font-size:14px;font-weight:700;color:var(--pdim);display:block;margin:10px 0 4px}
+/* fx */
+#fx{position:fixed;inset:0;pointer-events:none;z-index:80}
+.fly{position:fixed;border-radius:8px;box-shadow:0 8px 20px rgba(0,0,0,.5);display:grid;place-items:center}
+.float{position:fixed;font:800 20px "Alegreya Sans";text-shadow:0 2px 4px #000;animation:floatup 1.3s ease-out forwards;white-space:nowrap}
+@keyframes floatup{to{transform:translateY(-46px);opacity:0}}
+.splash{position:fixed;inset:0;display:grid;place-items:center;z-index:85;pointer-events:none}
+.splash div{font:800 clamp(44px,14vw,84px) Cinzel,serif;color:var(--gold2);text-shadow:0 4px 0 #6b4a0e,0 10px 30px #000;animation:splash 1.8s ease-out forwards;text-align:center;line-height:1}
+.splash small{display:block;font-size:.3em;color:var(--ink);letter-spacing:.1em}
+@keyframes splash{0%{transform:scale(.4);opacity:0}25%{transform:scale(1.08);opacity:1}70%{transform:scale(1);opacity:1}100%{transform:scale(1.15);opacity:0}}
+.confetti{position:fixed;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall linear forwards;z-index:90}
+@keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
+.spark{position:fixed;width:8px;height:8px;border-radius:50%;background:var(--gold2);box-shadow:0 0 10px var(--gold2);animation:spark .9s ease-out forwards}
+@keyframes spark{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:70;width:min(560px,calc(100% - 24px));background:#2b2014;color:var(--ink);border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:up .3s;font-size:15px;box-shadow:inset 0 0 0 1.5px var(--gold),0 10px 30px rgba(0,0,0,.5)}
+.toast b{color:var(--gold2);font-family:Cinzel,serif}
+.toast .tx{display:flex;gap:10px;align-items:flex-start}.toast button{margin-left:auto;flex:none}
+.gate{position:fixed;inset:0;z-index:75;background:radial-gradient(circle at 50% 40%,var(--bg),var(--deep));display:grid;place-items:center;text-align:center;padding:20px}
+.gate h2{font-size:30px;color:var(--gold2);margin:10px 0}
+.recap{position:fixed;left:50%;transform:translateX(-50%);top:70px;z-index:72;width:min(560px,calc(100% - 20px));background:var(--paper);color:var(--pink);border-radius:18px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.55),inset 0 0 0 2px var(--gold);animation:recapIn .45s cubic-bezier(.2,1.2,.4,1);cursor:pointer;text-align:left;max-height:70vh;overflow:auto}
+.recap.ingate{position:relative;left:auto;top:auto;transform:none;margin:0 auto 18px;cursor:default;width:min(520px,100%)}
+@keyframes recapIn{from{transform:translate(-50%,-30px) scale(.9);opacity:0}}
+.recap.ingate{animation:pop .45s ease-out}
+.rtitle{font-size:13px;color:#7a4a00;letter-spacing:.06em}
+.rhead{font-size:15px;line-height:1.3;margin:2px 0}
+.rrow{margin-top:8px;padding-top:8px;border-top:1px solid #e6d5b0}
+.rname{font:700 14px Cinzel,serif;margin-bottom:4px}
+.rchips{display:flex;flex-wrap:wrap;gap:5px}
+.rc{display:inline-flex;align-items:center;gap:4px;padding:3px 9px;border-radius:14px;background:#efe0bd;font-size:14px;font-weight:700;animation:chip .5s cubic-bezier(.2,1.5,.4,1) both}
+.rc.good{background:#d9f0dc;color:#14532d}.rc.bad{background:#fbd9cf;color:#7a2510}.rc.gold{background:linear-gradient(160deg,#f3d27e,#d4a548)}
+.rc .cc{min-width:12px;height:12px}
+@keyframes chip{from{transform:scale(.3) translateY(8px);opacity:0}}
+.rprod{margin-top:6px;display:flex;flex-wrap:wrap;gap:6px;align-items:center;font-size:14px}
+.rprod .res{color:var(--pink)}
+.res.pulse{background:#fff2c2;border-radius:8px;padding:0 4px;animation:pulse 1s ease-in-out 3}
+@keyframes pulse{50%{box-shadow:0 0 0 3px var(--gold);transform:scale(1.15)}}
+.rtap{font-size:12px;color:var(--pdim);text-align:right;margin-top:6px}
+.adv{border:0;margin-top:8px}.adv summary{font-size:14px;min-height:40px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+.joinbox{margin:8px 0 4px}
+.code{font-family:ui-monospace,Menlo,monospace;font-weight:800;letter-spacing:.08em;background:rgba(229,180,79,.25);padding:0 5px;border-radius:5px}
+.grow{display:flex;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid #e6d5b0}.grow:last-child{border-bottom:0}
+.gi{flex:1;display:flex;flex-direction:column;gap:1px;font-size:14px}.gi b{font-family:Cinzel,serif;font-size:15px}
+.bar2{display:flex;gap:10px;align-items:center;margin:8px 0;padding:10px 12px;border-radius:var(--r);background:var(--paper);color:var(--pink);box-shadow:inset 0 0 0 2px var(--gold),0 4px 14px rgba(0,0,0,.25);font-size:14px;line-height:1.35}
+.bar2>div{flex:1}.bar2.bad{box-shadow:inset 0 0 0 2px #c0392b,0 4px 14px rgba(0,0,0,.25)}
+.meter{height:10px;border-radius:5px;background:#e6d5b0;overflow:hidden;margin:10px 0 4px}.meter i{display:block;height:100%;width:0;background:linear-gradient(90deg,#2f8f5b,#e5b44f,#c0392b);transition:width .08s}
+.diag{font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--pdim);word-break:break-word;background:#fff8e8;border-radius:8px;padding:6px 8px}
+select{font:inherit;font-size:16px;width:100%;min-height:46px;border-radius:12px;border:1.5px solid #c9b088;background:#fff;color:var(--pink);padding:6px 10px}
+input[type=range]{width:100%;accent-color:#7a4a00;min-height:36px}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap" id="app"></div>
+<div id="layer"></div>
+<div id="fx"></div>
+<script src="https://cdn.jsdelivr.net/npm/ggwave@0.4.0/ggwave.js" integrity="sha384-Z08g0if/ofBBnqD1tu9zVGV6b7eQlOKZ8isQ5WYoAFKD7hfw94w6HUbaXk8lgioE" crossorigin="anonymous"></script>
+<script>
+/*@@ENGINE-BEGIN@@*/
+// ===== ENGINE: pure game rules, no DOM =====
+const E = (() => {
+const RES = ['W','C','S','G','P'];
+const RN = {W:'Wood',C:'Clay',S:'Stone',G:'Glass',P:'Papyrus'};
+const SCN = {quill:'Quill',mortar:'Mortar',compass:'Compass',wheel:'Wheel',astro:'Astrolabe',sundial:'Sundial',scales:'Scales'};
+const TYPES = {raw:'Raw material',man:'Manufactured good',civ:'Civic building',sci:'Science',com:'Commerce',mil:'Military',gld:'Guild'};
+const CARDS = {}, WONDERS = {}, TOKENS = {};
+function pc(s){ const m = String(s||'').match(/^(\d*)([WCSGP]*)$/); return {cc:+(m[1]||0), cr:m[2]||''}; }
+function C(id,n,a,t,cost,o){ CARDS[id] = Object.assign({id,n,a,t}, pc(cost), o||{}); }
+function W(id,n,cost,o){ WONDERS[id] = Object.assign({id,n,w:1}, pc(cost), o||{}); }
+function T(id,n,d){ TOKENS[id] = {id,n,d}; }
+
+// ---- Age I (23)
+C('woodcutter','Woodcutter',1,'raw','',{prod:'W'});
+C('logcamp','Logging Camp',1,'raw','1',{prod:'W'});
+C('claypit','Clay Pit',1,'raw','',{prod:'C'});
+C('claybank','Clay Bank',1,'raw','1',{prod:'C'});
+C('quarry','Quarry',1,'raw','',{prod:'S'});
+C('stonepit','Stone Pit',1,'raw','1',{prod:'S'});
+C('glassblower','Glassblower',1,'man','1',{prod:'G'});
+C('press','Papyrus Press',1,'man','1',{prod:'P'});
+C('amphi','Amphitheater',1,'civ','',{vp:3,chain:'mask'});
+C('altar','Altar',1,'civ','',{vp:3,chain:'moon'});
+C('baths','Bathhouse',1,'civ','S',{vp:3,chain:'drop'});
+C('scribe','Scribe Hall',1,'sci','2',{sci:'quill',chain:'book'});
+C('herbal','Herbalist',1,'sci','2',{sci:'mortar',chain:'gear'});
+C('tinker','Tinker’s Shop',1,'sci','P',{sci:'compass',vp:1});
+C('wheelw','Wheelwright',1,'sci','G',{sci:'wheel',vp:1});
+C('watch','Watchtower',1,'mil','',{sh:1});
+C('stable','Stable',1,'mil','W',{sh:1,chain:'horse'});
+C('garrison','Garrison',1,'mil','C',{sh:1,chain:'sword'});
+C('palisade','Palisade',1,'mil','2',{sh:1,chain:'tower'});
+C('sdepot','Stone Depot',1,'com','3',{fix:'S'});
+C('cdepot','Clay Depot',1,'com','3',{fix:'C'});
+C('wdepot','Wood Depot',1,'com','3',{fix:'W'});
+C('tavern','Tavern',1,'com','',{coins:4,chain:'jug'});
+// ---- Age II (23)
+C('sawmill','Sawmill',2,'raw','2',{prod:'WW'});
+C('brickyard','Brickyard',2,'raw','2',{prod:'CC'});
+C('cliffq','Cliff Quarry',2,'raw','2',{prod:'SS'});
+C('glasskiln','Glass Kiln',2,'man','',{prod:'G'});
+C('dryloft','Drying Loft',2,'man','',{prod:'P'});
+C('court','Courthouse',2,'civ','WWG',{vp:5});
+C('statue','Statue',2,'civ','CC',{vp:4,free:'mask',chain:'column'});
+C('temple','Temple',2,'civ','WP',{vp:4,free:'moon',chain:'sun'});
+C('aqueduct','Aqueduct',2,'civ','SSS',{vp:5,free:'drop'});
+C('rostrum','Rostrum',2,'civ','SW',{vp:4,chain:'senate'});
+C('libr','Library',2,'sci','SWG',{sci:'quill',vp:2,free:'book'});
+C('infirm','Infirmary',2,'sci','CCS',{sci:'mortar',vp:2,free:'gear'});
+C('school','School',2,'sci','WPP',{sci:'wheel',vp:1,chain:'lamp'});
+C('lab','Laboratory',2,'sci','WGG',{sci:'compass',vp:1,chain:'flask'});
+C('walls','City Walls',2,'mil','SS',{sh:2});
+C('horsebr','Horse Breeders',2,'mil','CW',{sh:1,free:'horse'});
+C('barracks','Barracks',2,'mil','3',{sh:1,free:'sword'});
+C('archery','Archery Range',2,'mil','SWP',{sh:2,chain:'target'});
+C('parade','Parade Ground',2,'mil','CCG',{sh:2,chain:'helmet'});
+C('forum','Forum',2,'com','3C',{flex:'GP'});
+C('caravan','Caravanserai',2,'com','2GP',{flex:'WCS'});
+C('customs','Customs House',2,'com','4',{fix:'GP'});
+C('brewery','Brewery',2,'com','',{coins:6,chain:'barrel'});
+// ---- Age III (20)
+C('senate','Senate',3,'civ','CCSP',{vp:5,free:'senate'});
+C('ggardens','Grand Gardens',3,'civ','CCWW',{vp:6,free:'column'});
+C('pantheon','Pantheon',3,'civ','CWPP',{vp:6,free:'sun'});
+C('obelisk','Obelisk',3,'civ','SSG',{vp:5});
+C('palace','Palace',3,'civ','CSWGG',{vp:7});
+C('townhall','Town Hall',3,'civ','SSSWW',{vp:7});
+C('observ','Observatory',3,'sci','SPP',{sci:'astro',vp:2,free:'flask'});
+C('univ','University',3,'sci','CGP',{sci:'astro',vp:2,free:'lamp'});
+C('lyceum','Lyceum',3,'sci','SWGG',{sci:'sundial',vp:3});
+C('study','Study Hall',3,'sci','WWGP',{sci:'sundial',vp:3});
+C('fortress','Fortress',3,'mil','SSCP',{sh:2,free:'tower'});
+C('siege','Siege Workshop',3,'mil','WWWG',{sh:2,free:'target'});
+C('circus','Circus',3,'mil','CCSS',{sh:2,free:'helmet'});
+C('arsenal','Arsenal',3,'mil','CCCWW',{sh:3});
+C('praet','Praetorium',3,'mil','8',{sh:3});
+C('arena','Arena',3,'com','CSW',{vp:3,per:{k:'wonder',n:2},free:'barrel'});
+C('chamber','Chamber of Commerce',3,'com','PP',{vp:3,per:{k:'man',n:3}});
+C('port','Port',3,'com','WGP',{vp:3,per:{k:'raw',n:2}});
+C('armory','Armory',3,'com','SSG',{vp:3,per:{k:'mil',n:1}});
+C('lhouse','Lighthouse',3,'com','CCG',{vp:3,per:{k:'com',n:1},free:'jug'});
+// ---- Guilds (7, 3 used in Age III)
+C('g_merch','Merchants’ Guild',4,'gld','CWGP',{g:'com'});
+C('g_ship','Shipwrights’ Guild',4,'gld','CSGP',{g:'rawman'});
+C('g_build','Builders’ Guild',4,'gld','SSCWG',{g:'wonder'});
+C('g_magis','Magistrates’ Guild',4,'gld','WWCP',{g:'civ'});
+C('g_schol','Scholars’ Guild',4,'gld','CCWGP',{g:'sci'});
+C('g_money','Moneylenders’ Guild',4,'gld','SSWW',{g:'money'});
+C('g_tact','Tacticians’ Guild',4,'gld','SSCP',{g:'mil'});
+
+// ---- Wonders (12, 8 drafted)
+W('w_pyr','The Pyramids','SSSP',{vp:9});
+W('w_col','The Colossus','CCCG',{vp:3,sh:2});
+W('w_lig','The Great Lighthouse','WSSP',{vp:4,flex:'WCS'});
+W('w_gar','The Hanging Gardens','WWGP',{vp:3,coins:6,again:1});
+W('w_lib','The Great Library','WWWGP',{vp:4,library:1});
+W('w_mau','The Mausoleum','CCGGP',{vp:2,maus:1});
+W('w_art','Temple of Artemis','WSGP',{coins:12,again:1});
+W('w_zeu','Statue of Zeus','SWWCP',{vp:3,sh:1,destroy:'raw'});
+W('w_cir','Circus Maximus','SSWG',{vp:3,sh:1,destroy:'man'});
+W('w_app','The Appian Way','SSCCP',{vp:3,coins:3,steal:3,again:1});
+W('w_pir','The Piraeus','WWSC',{vp:2,flex:'GP',again:1});
+W('w_sph','The Sphinx','SCGG',{vp:6,again:1});
+
+// ---- Progress tokens
+T('agri','Agriculture','Take 6 coins now. Worth 4 points.');
+T('archi','Architecture','Your future wonders cost 2 fewer resources.');
+T('econ','Economy','Coins your opponent pays the bank for resources go to you instead.');
+T('law','Law','Counts as a seventh science symbol (Scales).');
+T('mason','Masonry','Your future blue buildings cost 2 fewer resources.');
+T('math','Mathematics','Worth 3 points for each progress token you own, this one included.');
+T('philo','Philosophy','Worth 7 points.');
+T('strat','Strategy','Each red building you build from now on gives 1 extra shield.');
+T('theo','Theology','Every wonder you build from now on also gives Play again.');
+T('urban','Urbanism','Take 6 coins now, plus 4 coins each time you build a card free through a chain.');
+
+// ---- Layouts: r=row (0 = far from players), x in half-card units, up = face up
+function rows(sizes, ups){ const o=[]; sizes.forEach((n,r)=>{ for(let i=0;i<n;i++) o.push({r,x:-(n-1)+2*i,up:ups[r]}); }); return o; }
+const LAYOUT = {
+  1: rows([2,3,4,5,6],[1,0,1,0,1]),
+  2: rows([6,5,4,3,2],[1,0,1,0,1]),
+  3: (()=>{ const R=[[-1,1],[-2,0,2],[-3,-1,1,3],[-2,2],[-3,-1,1,3],[-2,0,2],[-1,1]], U=[1,0,1,0,1,0,1], o=[];
+            R.forEach((xs,r)=>xs.forEach(x=>o.push({r,x,up:U[r]}))); return o; })()
+};
+
+// ---- utils
+const opp = w => w==='A'?'B':'A';
+const clone = o => JSON.parse(JSON.stringify(o));
+// Seeded RNG (mulberry32). Its state lives in S.rng so both phones replay identically.
+function rand(S){ let t=(S.rng=(S.rng+0x6D2B79F5)>>>0); t=Math.imul(t^(t>>>15),t|1); t^=t+Math.imul(t^(t>>>7),t|61); return ((t^(t>>>14))>>>0)/4294967296; }
+function shuffle(a,S){ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(rand(S)*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+const seedOf = gid => (parseInt(gid,36)*7919+12345)>>>0;
+const hasTok = (p,t) => p.tok.includes(t);
+const ofType = (p,t) => p.cards.filter(id=>CARDS[id].t===t).length;
+const builtW = p => p.won.filter(w=>w.b).length;
+
+function newGame(o){
+  o=o||{};
+  const R={rng:seedOf(o.gid)};
+  const pool = shuffle(Object.keys(WONDERS),R).slice(0,8);
+  const toks = shuffle(Object.keys(TOKENS),R);
+  const pl = () => ({coins:7,cards:[],won:[],tok:[]});
+  const S = { v:1, id:o.gid, rng:R.rng, created:o.created||0, mode:o.mode||'pass',
+    names:{A:o.a||'Player 1',B:o.b||'Player 2'},
+    phase:'draft', age:0, cur:'A', lastTurn:'A', chooser:null,
+    draft:{pool, step:0, picked:{}},
+    P:{A:pl(),B:pl()}, mil:0, loot:{A2:0,A5:0,B2:0,B5:0},
+    board:toks.slice(0,5), box:toks.slice(5), discard:[], slots:[], pending:[],
+    again:false, built:0, winner:null, score:null, log:[], fx:[], hist:[], vote:null, lastActor:null };
+  log(S,null,'A new game begins. Draft your wonders.');
+  return S;
+}
+const DRAFT_SEQ = ['A','B','B','A','B','A','A','B'];
+function draftOptions(S){ const r = S.draft.step<4?0:1; return S.draft.pool.slice(r*4,r*4+4).filter(w=>!S.draft.picked[w]); }
+
+function setupAge(S, age){
+  S.age = age;
+  let ids;
+  if(age<3) ids = shuffle(Object.values(CARDS).filter(c=>c.a===age).map(c=>c.id),S).slice(0,20);
+  else ids = shuffle(shuffle(Object.values(CARDS).filter(c=>c.a===3).map(c=>c.id),S).slice(0,17)
+          .concat(shuffle(Object.values(CARDS).filter(c=>c.a===4).map(c=>c.id),S).slice(0,3)),S);
+  S.slots = LAYOUT[age].map((p,i)=>({c:ids[i], r:p.r, x:p.x, up:p.up, t:0}));
+  S.phase = 'play';
+  log(S,null,'Age '+['','I','II','III'][age]+' begins.');
+  S.fx.push({k:'age',age});
+}
+
+function access(S,i){ const s=S.slots[i]; if(!s||s.t) return false;
+  return !S.slots.some(o=>!o.t && o.r===s.r+1 && Math.abs(o.x-s.x)===1); }
+function accessibleList(S){ return S.slots.map((s,i)=>i).filter(i=>access(S,i)); }
+function reveal(S){ S.slots.forEach((s,i)=>{ if(!s.t && !s.up && access(S,i)){ s.up=1; S.fx.push({k:'reveal',i}); } }); }
+// cards that would become accessible if slot i were taken
+function uncovers(S,i){ const T=clone(S); T.slots[i].t=1; return T.slots.map((s,j)=>j).filter(j=>j!==i && access(T,j) && !access(S,j)); }
+
+// ---- economy
+function prod(p){ const r={W:0,C:0,S:0,G:0,P:0}; p.cards.forEach(id=>{ const c=CARDS[id]; if(c.prod) for(const ch of c.prod) r[ch]++; }); return r; }
+function flexes(p){ const f=[]; p.cards.forEach(id=>{ if(CARDS[id].flex) f.push(CARDS[id].flex); });
+  p.won.forEach(w=>{ if(w.b && WONDERS[w.id].flex) f.push(WONDERS[w.id].flex); }); return f; }
+function price(S,who,r){ const me=S.P[who];
+  if(me.cards.some(id=>(CARDS[id].fix||'').includes(r))) return 1;
+  return 2 + prod(S.P[opp(who)])[r]; }
+function chains(p){ return new Set(p.cards.map(id=>CARDS[id].chain).filter(Boolean)); }
+function quote(S,who,cr,cc,disc){
+  const me=S.P[who], pr=prod(me), need={};
+  for(const ch of cr) need[ch]=(need[ch]||0)+1;
+  for(const r in need) need[r]=Math.max(0,need[r]-pr[r]);
+  const fl=flexes(me), prices={}; RES.forEach(r=>prices[r]=price(S,who,r));
+  let best=null;
+  (function rec(i){
+    if(i===fl.length){
+      const u=[]; for(const r in need) for(let k=0;k<need[r];k++) u.push(r);
+      u.sort((a,b)=>prices[b]-prices[a]);
+      const kept=u.slice(disc||0), t=kept.reduce((s,r)=>s+prices[r],0);
+      if(!best||t<best.trade){ const buy={}; kept.forEach(r=>buy[r]=(buy[r]||0)+1); best={trade:t,buy,saved:u.length-kept.length}; }
+      return;
+    }
+    let used=false;
+    for(const r of fl[i]) if(need[r]>0){ used=true; need[r]--; rec(i+1); need[r]++; }
+    if(!used) rec(i+1);
+  })(0);
+  const total = cc + best.trade;
+  return {cc, trade:best.trade, buy:best.buy, saved:best.saved, total, ok: me.coins>=total, prices};
+}
+function cardQuote(S,who,id){ const me=S.P[who], c=CARDS[id];
+  if(c.free && chains(me).has(c.free)) return {cc:0,trade:0,buy:{},total:0,ok:true,chain:true,saved:0};
+  return quote(S,who,c.cr,c.cc,(c.t==='civ'&&hasTok(me,'mason'))?2:0); }
+function wonderQuote(S,who,wid){ const w=WONDERS[wid]; return quote(S,who,w.cr,w.cc,hasTok(S.P[who],'archi')?2:0); }
+function discardValue(S,who){ return 2 + ofType(S.P[who],'com'); }
+function canWonder(S,who){ return S.built<7 && S.P[who].won.some(w=>!w.b && !w.gone); }
+
+// ---- effects
+function log(S,who,t){ S.log.push({w:who,t,v:S.v}); if(S.log.length>80) S.log.splice(0,S.log.length-80); }
+function addCoins(S,who,n){ if(!n) return; S.P[who].coins+=n; S.fx.push({k:'coins',who,d:n}); }
+function loseCoins(S,who,n){ const d=Math.min(n,S.P[who].coins); if(!d) return 0; S.P[who].coins-=d; S.fx.push({k:'coins',who,d:-d}); return d; }
+function pay(S,who,q){ if(q.total) { S.P[who].coins-=q.total; S.fx.push({k:'coins',who,d:-q.total}); }
+  if(q.trade>0) S.fx.push({k:'trade',who,n:q.trade});
+  const o=opp(who); if(q.trade>0 && hasTok(S.P[o],'econ')){ addCoins(S,o,q.trade); log(S,o,'collects '+q.trade+' trade coins (Economy).'); } }
+function military(S,who,n){
+  if(!n) return;
+  const before=S.mil;
+  S.mil = Math.max(-9,Math.min(9,S.mil+(who==='A'?n:-n)));
+  S.fx.push({k:'mil',from:before,to:S.mil,who});
+  const L=S.loot;
+  if(S.mil>=3&&!L.B2){L.B2=1;const d=loseCoins(S,'B',2);S.fx.push({k:'loot',who:'B',d});log(S,'B','loses '+d+' coins to looting.');}
+  if(S.mil>=6&&!L.B5){L.B5=1;const d=loseCoins(S,'B',5);S.fx.push({k:'loot',who:'B',d});log(S,'B','loses '+d+' coins to looting.');}
+  if(S.mil<=-3&&!L.A2){L.A2=1;const d=loseCoins(S,'A',2);S.fx.push({k:'loot',who:'A',d});log(S,'A','loses '+d+' coins to looting.');}
+  if(S.mil<=-6&&!L.A5){L.A5=1;const d=loseCoins(S,'A',5);S.fx.push({k:'loot',who:'A',d});log(S,'A','loses '+d+' coins to looting.');}
+  if(Math.abs(S.mil)>=9 && !S.winner){ const w=S.mil>0?'A':'B'; S.winner={who:w,how:'military'}; log(S,w,'conquers the enemy capital! Military victory.'); }
+}
+function symbols(p){ const s=new Set(p.cards.map(id=>CARDS[id].sci).filter(Boolean)); if(hasTok(p,'law')) s.add('scales'); return s; }
+function checkSci(S,who){ if(!S.winner && symbols(S.P[who]).size>=6){ S.winner={who,how:'science'}; log(S,who,'gathers six different science symbols! Scientific victory.'); } }
+function science(S,who,sym){
+  const n=S.P[who].cards.filter(id=>CARDS[id].sci===sym).length;
+  checkSci(S,who);
+  if(!S.winner && n===2 && S.board.length){ S.pending.push({k:'token',who}); S.fx.push({k:'pair',who,sym}); log(S,who,'pairs two '+SCN[sym]+' symbols and earns a progress token.'); }
+}
+function guildCount(S,g){
+  const f = p => g==='rawman'? ofType(p,'raw')+ofType(p,'man') : g==='wonder'? builtW(p) : g==='money'? p.coins : ofType(p,g);
+  return Math.max(f(S.P.A),f(S.P.B));
+}
+function perCount(S,who,k){ const p=S.P[who]; return k==='wonder'?builtW(p):ofType(p,k); }
+function gainCard(S,who,id,chained){
+  const me=S.P[who], c=CARDS[id];
+  me.cards.push(id);
+  if(c.coins) addCoins(S,who,c.coins);
+  if(c.per) addCoins(S,who,c.per.n*perCount(S,who,c.per.k));
+  if(c.t==='gld' && c.g!=='wonder' && c.g!=='money') addCoins(S,who,guildCount(S,c.g));
+  if(chained && hasTok(me,'urban')) { addCoins(S,who,4); log(S,who,'gains 4 coins from Urbanism.'); }
+  if(c.sh) military(S,who,c.sh+(c.t==='mil'&&hasTok(me,'strat')?1:0));
+  if(c.sci) science(S,who,c.sci);
+}
+function gainToken(S,who,t){
+  const me=S.P[who]; me.tok.push(t);
+  if(t==='agri'||t==='urban') addCoins(S,who,6);
+  if(t==='law') checkSci(S,who);
+  S.fx.push({k:'token',who,t});
+  log(S,who,'takes the '+TOKENS[t].n+' progress token.');
+}
+function takeSlot(S,i,who,how,w){ const s=S.slots[i]; s.t=1; s.by=who; s.how=how; S.fx.push({k:'take',i,who,how,c:s.c,w}); reveal(S); }
+
+// ---- scoring
+function milVP(m){ m=Math.abs(m); return m>=6?10:m>=3?5:m>=1?2:0; }
+function scoreOf(S,who){
+  const p=S.P[who], sc={civ:0,sci:0,com:0,gld:0,won:0,tok:0,mil:0,coin:0};
+  p.cards.forEach(id=>{ const c=CARDS[id]; const v=c.vp||0;
+    if(c.t==='civ') sc.civ+=v; else if(c.t==='sci') sc.sci+=v; else if(c.t==='com') sc.com+=v;
+    if(c.t==='gld') sc.gld += c.g==='wonder'?2*guildCount(S,'wonder') : c.g==='money'?Math.floor(guildCount(S,'money')/3) : guildCount(S,c.g);
+  });
+  p.won.forEach(w=>{ if(w.b) sc.won+=WONDERS[w.id].vp||0; });
+  if(hasTok(p,'agri')) sc.tok+=4; if(hasTok(p,'philo')) sc.tok+=7; if(hasTok(p,'math')) sc.tok+=3*p.tok.length;
+  if((who==='A'&&S.mil>0)||(who==='B'&&S.mil<0)) sc.mil=milVP(S.mil);
+  sc.coin=Math.floor(p.coins/3);
+  sc.total=Object.values(sc).reduce((a,b)=>a+b,0);
+  return sc;
+}
+function finalScore(S){
+  const a=scoreOf(S,'A'), b=scoreOf(S,'B'); S.score={A:a,B:b};
+  let w = a.total>b.total?'A':b.total>a.total?'B':(a.civ>b.civ?'A':b.civ>a.civ?'B':'tie');
+  S.winner={who:w,how:'civil'};
+  log(S,w==='tie'?null:w, w==='tie'?'The game ends in a shared victory!':'wins a civilian victory, '+Math.max(a.total,b.total)+' to '+Math.min(a.total,b.total)+'.');
+}
+
+// ---- flow
+function actor(S){
+  if(S.phase==='draft') return DRAFT_SEQ[S.draft.step];
+  if(S.phase==='play') return S.cur;
+  if(S.phase==='pending') return S.pending[0]&&S.pending[0].who;
+  if(S.phase==='choose') return S.chooser;
+  return null;
+}
+function settle(S){
+  if(S.winner){ if(!S.score){ S.score={A:scoreOf(S,'A'),B:scoreOf(S,'B')}; } S.phase='over'; S.pending=[]; return; }
+  if(S.pending.length){ S.phase='pending'; return; }
+  if(!S.slots.some(s=>!s.t)){
+    S.again=false;
+    if(S.age===3){ finalScore(S); S.phase='over'; return; }
+    S.chooser = S.mil>0?'B':S.mil<0?'A':S.lastTurn;
+    S.phase='choose'; return;
+  }
+  S.phase='play';
+  if(S.again){ S.again=false; S.cur=S.lastTurn; S.fx.push({k:'again',who:S.cur}); log(S,S.cur,'plays again.'); }
+  else S.cur=opp(S.lastTurn);
+}
+
+function apply(S0, a){
+  if(a.type==='revert') return revert(S0,a.by);
+  const S=apply0(S0,a);
+  if(['draft','build','discard','wonder','start'].includes(a.type)){
+    const keep=clone(S0); keep.hist=[]; keep.log=[]; keep.fx=[]; keep.vote=null; keep.undo=null;
+    const lab=S.log.find(l=>l.v===S.v)||{w:actor(S0),t:'moved.'};
+    S.hist=(S0.hist||[]).concat([{s:JSON.stringify(keep),w:lab.w,t:lab.t}]).slice(-8);
+  } else S.hist=S0.hist||[];
+  S.vote=null;
+  return S;
+}
+function revert(S0,by){
+  const h=S0.hist||[]; if(!h.length) throw new Error('Nothing to go back to');
+  const last=h[h.length-1], R=JSON.parse(last.s);
+  R.v=S0.v+1; R.hist=h.slice(0,-1); R.vote=null; R.mode=S0.mode; R.names=S0.names; R.id=S0.id; R.created=S0.created;
+  R.log=S0.log.slice(); R.fx=[{k:'undo',label:last,by:by||null}];
+  log(R,by||null,by?'went back a turn.':'The game went back a turn.');
+  return R;
+}
+function apply0(S0, a){
+  const who = actor(S0);
+  if(!who) throw new Error('No one can act now');
+  const S=clone(S0); S.v=S0.v+1; S.fx=[]; S.undo=null; S.lastActor=who;
+  const me=S.P[who];
+  switch(a.type){
+    case 'draft': {
+      if(S.phase!=='draft'||!draftOptions(S).includes(a.w)) throw new Error('Bad pick');
+      S.draft.picked[a.w]=who; me.won.push({id:a.w,b:0}); S.draft.step++;
+      log(S,who,'drafts '+WONDERS[a.w].n+'.'); S.fx.push({k:'draft',who,w:a.w});
+      if(S.draft.step>=8){ setupAge(S,1); S.cur='A'; S.lastTurn='A'; }
+      return S;
+    }
+    case 'build': case 'discard': case 'wonder': {
+      if(S.phase!=='play'||!access(S,a.i)) throw new Error('Card not available');
+      const id=S.slots[a.i].c; S.lastTurn=who;
+      if(a.type==='build'){
+        const q=cardQuote(S,who,id); if(!q.ok) throw new Error('Cannot afford');
+        pay(S,who,q); takeSlot(S,a.i,who,'build');
+        log(S,who,'builds '+CARDS[id].n+(q.chain?' for free (chain)':q.total?' for '+q.total+' coins':'')+'.');
+        gainCard(S,who,id,!!q.chain);
+        if(q.chain) S.fx.push({k:'chain',who,c:id});
+      } else if(a.type==='discard'){
+        const v=discardValue(S,who); takeSlot(S,a.i,who,'discard'); S.discard.push(id); addCoins(S,who,v);
+        log(S,who,'sells '+CARDS[id].n+' for '+v+' coins.');
+      } else {
+        const wo=me.won.find(w=>w.id===a.w&&!w.b&&!w.gone); if(!wo||S.built>=7) throw new Error('Wonder unavailable');
+        const q=wonderQuote(S,who,a.w); if(!q.ok) throw new Error('Cannot afford wonder');
+        const W=WONDERS[a.w];
+        pay(S,who,q); takeSlot(S,a.i,who,'wonder',a.w); wo.b=1; wo.under=id; S.built++;
+        log(S,who,'builds '+W.n+'!'); S.fx.push({k:'wonder',who,w:a.w});
+        if(W.coins) addCoins(S,who,W.coins);
+        if(W.steal){ const d=loseCoins(S,opp(who),W.steal); if(d) log(S,opp(who),'loses '+d+' coins.'); }
+        if(W.sh) military(S,who,W.sh);
+        if(!S.winner){
+          if(W.destroy && S.P[opp(who)].cards.some(c=>CARDS[c].t===W.destroy)) S.pending.push({k:'destroy',who,t:W.destroy});
+          if(W.library && S.box.length) S.pending.push({k:'library',who,opts:shuffle(S.box,S).slice(0,3)});
+          if(W.maus && S.discard.length) S.pending.push({k:'maus',who});
+        }
+        if(W.again||hasTok(me,'theo')) S.again=true;
+        if(S.built===7){ ['A','B'].forEach(p=>S.P[p].won.forEach(w=>{ if(!w.b && !w.gone){ w.gone=1; log(S,p,'loses '+WONDERS[w.id].n+' (seven wonders built).'); } })); }
+      }
+      settle(S); return S;
+    }
+    case 'token': {
+      const pd=S.pending[0]; if(!pd||(pd.k!=='token'&&pd.k!=='library')) throw new Error('No token choice');
+      const src = pd.k==='token'?S.board:pd.opts; if(!src.includes(a.t)) throw new Error('Bad token');
+      S.pending.shift();
+      if(pd.k==='token') S.board=S.board.filter(t=>t!==a.t); else S.box=S.box.filter(t=>t!==a.t);
+      gainToken(S,who,a.t); settle(S); return S;
+    }
+    case 'destroy': {
+      const pd=S.pending[0]; if(!pd||pd.k!=='destroy') throw new Error('No destroy');
+      const o=S.P[opp(who)]; const ix=o.cards.indexOf(a.c);
+      if(ix<0||CARDS[a.c].t!==pd.t) throw new Error('Bad target');
+      S.pending.shift(); o.cards.splice(ix,1); S.discard.push(a.c);
+      log(S,who,'tears down '+S.names[opp(who)]+'’s '+CARDS[a.c].n+'.'); S.fx.push({k:'destroy',who,c:a.c});
+      settle(S); return S;
+    }
+    case 'maus': {
+      const pd=S.pending[0]; if(!pd||pd.k!=='maus') throw new Error('No mausoleum');
+      const ix=S.discard.indexOf(a.c); if(ix<0) throw new Error('Not in discard');
+      S.pending.shift(); S.discard.splice(ix,1);
+      log(S,who,'rebuilds '+CARDS[a.c].n+' from the discard pile for free.'); S.fx.push({k:'maus',who,c:a.c});
+      gainCard(S,who,a.c,false); settle(S); return S;
+    }
+    case 'skip': { // safety valve for a pending choice with no valid target
+      if(S.phase!=='pending') throw new Error('Nothing to skip'); S.pending.shift(); settle(S); return S;
+    }
+    case 'start': {
+      if(S.phase!=='choose') throw new Error('Not choosing');
+      S.cur=a.who; S.lastTurn=a.who; log(S,who,'chooses '+S.names[a.who]+' to begin the next age.');
+      setupAge(S,S.age+1); return S;
+    }
+  }
+  throw new Error('Unknown action');
+}
+
+return { RES,RN,SCN,TYPES,CARDS,WONDERS,TOKENS,LAYOUT,DRAFT_SEQ, opp,clone,seedOf,newGame,apply,actor,access,accessibleList,
+  uncovers,prod,flexes,price,chains,cardQuote,wonderQuote,discardValue,canWonder,symbols,scoreOf,milVP,ofType,builtW,
+  hasTok,draftOptions,guildCount,quote };
+})();
+
+/*@@ENGINE-END@@*/
+/*@@PROTO-BEGIN@@*/
+// ===== PROTOCOL: compact moves + messages, shared by sound and internet =====
+const P = (() => {
+const CK = Object.keys(E.CARDS), TK = Object.keys(E.TOKENS);
+const b36 = (n,w) => n.toString(36).padStart(w,'0');
+// FNV-1a over a canonical snapshot of everything that matters for play
+function canon(S){
+  return JSON.stringify([S.P, S.slots.map(x=>[x.c,x.t,x.up]), S.mil, S.loot, S.board, S.box, S.discard, S.pending,
+    S.phase, S.age, S.cur, S.rng, S.built, S.draft.step, S.winner, S.again]);
+}
+function fnv(str){ let h=0x811c9dc5; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; } return h>>>0; }
+const check = S => (fnv(canon(S))%36).toString(36);
+const shortHash = s => b36(fnv('md:'+s)%1679616,4);
+function newGid(){ let g=''; const a=new Uint8Array(5); (self.crypto||crypto).getRandomValues(a); for(const x of a) g+=(x%36).toString(36); return g; }
+const cleanName = s => String(s||'').replace(/[^A-Za-z0-9 ._-]/g,'').trim().slice(0,8);
+
+// action <-> code (2-3 chars), relative to the state the move is played on
+function encode(S,a){
+  switch(a.type){
+    case 'draft': return 'd'+S.draft.pool.indexOf(a.w);
+    case 'build': return 'b'+a.i.toString(36);
+    case 'discard': return 's'+a.i.toString(36);
+    case 'wonder': return 'w'+a.i.toString(36)+S.P[E.actor(S)].won.findIndex(w=>w.id===a.w);
+    case 'token': return 't'+TK.indexOf(a.t);
+    case 'destroy': return 'x'+b36(CK.indexOf(a.c),2);
+    case 'maus': return 'm'+b36(CK.indexOf(a.c),2);
+    case 'start': return 'p'+a.who;
+    case 'skip': return 'k';
+    case 'revert': return 'u'+(a.by||'-');
+  }
+  throw new Error('Unencodable move');
+}
+function decode(S,c){
+  const k=c[0], r=c.slice(1);
+  switch(k){
+    case 'd': return {type:'draft',w:S.draft.pool[+r]};
+    case 'b': return {type:'build',i:parseInt(r,36)};
+    case 's': return {type:'discard',i:parseInt(r,36)};
+    case 'w': return {type:'wonder',i:parseInt(r[0],36),w:(S.P[E.actor(S)].won[+r[1]]||{}).id};
+    case 't': return {type:'token',t:TK[+r]};
+    case 'x': return {type:'destroy',c:CK[parseInt(r,36)]};
+    case 'm': return {type:'maus',c:CK[parseInt(r,36)]};
+    case 'p': return {type:'start',who:r};
+    case 'k': return {type:'skip'};
+    case 'u': return {type:'revert',by:r==='-'?null:r};
+  }
+  throw new Error('Unknown move code '+c);
+}
+// Build the state for a game record: G = {gid, names, moves:[code...]}
+function replay(G, upto){
+  let S=E.newGame({gid:G.gid,a:G.names.A,b:G.names.B,created:G.created});
+  const n = upto==null?G.moves.length:upto;
+  for(let i=0;i<n;i++) S=E.apply(S,decode(S,G.moves[i]));
+  return S;
+}
+// ---- messages (each <= 16 chars)
+const msgN = (G) => 'N'+G.gid+'1'+G.hostSeat+cleanName(G.names[G.hostSeat]);
+const msgJ = (G) => 'J'+G.gid+cleanName(G.names[E.opp(G.hostSeat)]);
+const msgM = (G,i,chk) => 'M'+G.gid+b36(i,2)+G.moves[i]+chk;
+const msgX = (G,seat) => 'X'+G.gid+seat;
+const msgY = (G,seat) => 'Y'+G.gid+seat;
+function parse(t){
+  t=String(t||'').trim(); if(t.length<7||t.length>16) return null;
+  const type=t[0], gid=t.slice(1,6); if(!/^[0-9a-z]{5}$/.test(gid)) return null;
+  const rest=t.slice(6);
+  if(type==='N'){ if(rest.length<2||!/[AB]/.test(rest[1])) return null; return {type,gid,opts:rest[0],hostSeat:rest[1],name:cleanName(rest.slice(2))||'Host'}; }
+  if(type==='J') return {type,gid,name:cleanName(rest)||'Guest'};
+  if(type==='M'){ if(rest.length<4) return null; return {type,gid,i:parseInt(rest.slice(0,2),36),code:rest.slice(2,-1),chk:rest.slice(-1)}; }
+  if(type==='X'||type==='Y'){ if(!/^[AB]$/.test(rest)) return null; return {type,gid,seat:rest}; }
+  return null;
+}
+return {encode,decode,replay,check,shortHash,newGid,cleanName,msgN,msgJ,msgM,msgX,msgY,parse,fnv};
+})();
+
+/*@@PROTO-END@@*/
+/*@@NET-BEGIN@@*/
+// ===== TRANSPORTS: internet relay (ntfy.sh) and sound (ggwave) =====
+const sleep = ms => new Promise(r => setTimeout(r, ms));
+const NET = (() => {
+  const BASE = 'https://ntfy.sh';
+  const topicOf = gid => 'marvels-' + gid + '-' + P.shortHash(gid);
+  let es = null, esGid = null, status = 'off', seen = new Set(), sent = new Set(), outbox = [], flushing = false, lastErr = '';
+  let onText = () => {}, onStatus = () => {};
+  const emit = () => onStatus();
+  function connect(gid){
+    if (es && esGid === gid) return;
+    disconnect(); esGid = gid; status = 'connecting'; emit();
+    try { es = new EventSource(BASE + '/' + topicOf(gid) + '/sse?since=all'); }
+    catch (e) { status = 'error'; lastErr = e.message; emit(); return; }
+    es.onopen = () => { status = 'online'; emit(); flush(); };
+    es.onerror = () => { status = navigator.onLine === false ? 'offline' : 'reconnecting'; emit(); };
+    es.onmessage = ev => {
+      let d; try { d = JSON.parse(ev.data); } catch (_) { return; }
+      if ((d.event && d.event !== 'message') || typeof d.message !== 'string') return;
+      if (d.id) { if (seen.has(d.id)) return; seen.add(d.id); }
+      if (sent.has(d.message)) return;              // our own echo
+      if (status !== 'online') { status = 'online'; emit(); }
+      d.message.split('\n').forEach(t => { t = t.trim(); if (t) onText(t, 'internet'); });
+    };
+  }
+  function disconnect(){ if (es) { es.close(); es = null; } esGid = null; status = 'off'; emit(); }
+  // Batch lines into as few POSTs as possible (each up to ~3500 chars)
+  function publish(gid, lines){
+    let cur = [], len = 0;
+    const push = () => { if (cur.length) outbox.push({gid, body: cur.join('\n')}); cur = []; len = 0; };
+    for (const l of lines) { if (len + l.length + 1 > 3500) push(); cur.push(l); len += l.length + 1; }
+    push(); flush();
+  }
+  async function flush(){
+    if (flushing) return; flushing = true;
+    while (outbox.length) {
+      const o = outbox[0]; sent.add(o.body);
+      try {
+        const r = await fetch(BASE + '/' + topicOf(o.gid), {method: 'POST', body: o.body});
+        if (!r.ok) throw new Error('relay said ' + r.status);
+        outbox.shift(); lastErr = '';
+      } catch (e) {
+        lastErr = e.message || String(e); emit();
+        await sleep(5000);
+        if (navigator.onLine === false) break;
+      }
+    }
+    flushing = false; emit();
+  }
+  addEventListener('online', () => flush());
+  return { connect, disconnect, publish, topicOf,
+    set onText(f){ onText = f; }, set onStatus(f){ onStatus = f; },
+    get status(){ return status; }, get pending(){ return outbox.length; }, get lastErr(){ return lastErr; }, get gid(){ return esGid; } };
+})();
+
+// Sound transport: speaker -> mic chirps. Adapted from Chirp Tac Toe.
+const SND = (() => {
+  const RATE = 48000;
+  const PROTOS = [
+    ['GGWAVE_PROTOCOL_AUDIBLE_FAST', 'Audible, fast (recommended)'],
+    ['GGWAVE_PROTOCOL_AUDIBLE_FASTEST', 'Audible, fastest'],
+    ['GGWAVE_PROTOCOL_AUDIBLE_NORMAL', 'Audible, most reliable (slowest)'],
+    ['GGWAVE_PROTOCOL_ULTRASOUND_FAST', 'Ultrasonic, fast (near-silent, experimental)'],
+    ['GGWAVE_PROTOCOL_ULTRASOUND_FASTEST', 'Ultrasonic, fastest (experimental)'],
+    ['GGWAVE_PROTOCOL_ULTRASOUND_NORMAL', 'Ultrasonic, most reliable (experimental)']
+  ];
+  let opt = {proto: 'GGWAVE_PROTOCOL_AUDIBLE_FAST', vol: 50};
+  try { Object.assign(opt, JSON.parse(localStorage.getItem('md.snd') || '{}')); } catch (_) {}
+  const saveOpt = () => { try { localStorage.setItem('md.snd', JSON.stringify(opt)); } catch (_) {} };
+  let ctx = null, gg = null, inst = null, stream = null, src = null, proc = null, feed = null;
+  let started = false, listening = false, sending = false, queue = [], lastHeard = '', lastSent = '', level = 0, err = '';
+  let onText = () => {}, onStatus = () => {}, onLevel = () => {};
+  const emit = () => onStatus();
+  const available = () => typeof ggwave_factory === 'function';
+  // <audio> plays through the loudspeaker even with the iPhone silent switch on
+  const player = new Audio(); player.playsInline = true; player.preload = 'auto';
+  let unlocked = false;
+  function wavBlob(f){
+    const n = f.length, buf = new ArrayBuffer(44 + n * 2), v = new DataView(buf);
+    const w = (o, s) => { for (let i = 0; i < s.length; i++) v.setUint8(o + i, s.charCodeAt(i)); };
+    w(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); w(8, 'WAVE'); w(12, 'fmt ');
+    v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
+    v.setUint32(24, RATE, true); v.setUint32(28, RATE * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true);
+    w(36, 'data'); v.setUint32(40, n * 2, true);
+    for (let i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.max(-1, Math.min(1, f[i])) * 32767, true);
+    return new Blob([buf], {type: 'audio/wav'});
+  }
+  async function unlock(){                      // call from a tap: plays a silent clip
+    if (unlocked) return;
+    try { const u = URL.createObjectURL(wavBlob(new Float32Array(2400))); player.src = u; player.volume = 1; await player.play(); unlocked = true; }
+    catch (e) { err = 'Speaker unlock: ' + (e.message || e); }
+  }
+  async function play(f){
+    const secs = f.length / RATE;
+    try {
+      const u = URL.createObjectURL(wavBlob(f)); player.src = u; player.currentTime = 0;
+      await player.play();
+      await new Promise(res => { player.onended = res; setTimeout(res, secs * 1000 + 1500); });
+      URL.revokeObjectURL(u);
+    } catch (e) {
+      err = 'Audio element failed, used Web Audio';
+      await ctx.resume();
+      const b = ctx.createBuffer(1, f.length, RATE); b.getChannelData(0).set(f);
+      const s = ctx.createBufferSource(); s.buffer = b; s.connect(ctx.destination);
+      await new Promise(res => { s.onended = res; s.start(); setTimeout(res, secs * 1000 + 800); });
+    }
+  }
+  async function engine(){
+    if (inst !== null) return;                  // instance 0 is valid: never test with !inst
+    if (!available()) throw new Error('Sound library did not load. Open the game once with internet, then try again.');
+    const AC = window.AudioContext || window.webkitAudioContext;
+    try { ctx = new AC({sampleRate: RATE}); } catch (_) { ctx = new AC(); }
+    gg = await ggwave_factory(); if (gg.disableLog) gg.disableLog();
+    const p = gg.getDefaultParameters(); p.sampleRateInp = RATE; p.sampleRateOut = RATE;
+    inst = gg.init(p);
+  }
+  const session = t => { try { if (navigator.audioSession) navigator.audioSession.type = t; } catch (_) {} };
+  function decodeChunk(c){
+    const r = gg.decode(inst, new Int8Array(new Float32Array(c).buffer));
+    if (r && r.length) { const t = new TextDecoder('utf-8').decode(r); lastHeard = t.replace(/\n/g, ' | '); emit(); t.split('\n').forEach(x => { x = x.trim(); if (x) onText(x, 'sound'); }); }
+  }
+  function feeder(inRate){                      // decode at 48 kHz, resampling other mic rates
+    if (inRate === RATE) return decodeChunk;
+    const step = inRate / RATE, acc = new Float32Array(1024); let pos = 0, prev = 0, n = 0;
+    return d => { const L = d.length;
+      while (pos < L) { const i = Math.floor(pos), t = pos - i, a = i === 0 ? prev : d[i - 1], b = d[i];
+        acc[n++] = a + (b - a) * t; if (n === 1024) { decodeChunk(acc); n = 0; } pos += step; }
+      pos -= L; prev = d[L - 1]; };
+  }
+  async function openMic(){
+    feed = feeder(ctx.sampleRate);
+    stream = await navigator.mediaDevices.getUserMedia({audio: {echoCancellation: false, noiseSuppression: false, autoGainControl: false}});
+    src = ctx.createMediaStreamSource(stream);
+    proc = ctx.createScriptProcessor(1024, 1, 1);
+    proc.onaudioprocess = e => { const d = e.inputBuffer.getChannelData(0); let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] * d[i];
+      level = Math.sqrt(s / (d.length / 4)); onLevel(level); feed(d); };
+    src.connect(proc); proc.connect(ctx.destination);
+    listening = true; emit();
+  }
+  function closeMic(){
+    try { if (proc) { proc.onaudioprocess = null; proc.disconnect(); } if (src) src.disconnect(); if (stream) stream.getTracks().forEach(t => t.stop()); } catch (_) {}
+    proc = src = stream = null; listening = false; level = 0; onLevel(0); emit();
+  }
+  async function start(){                       // must be called from a tap
+    if (started) return true;
+    try {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) throw new Error('No microphone access here. Open the game in Safari or Chrome over https.');
+      await unlock(); await engine();
+      session('auto');                          // never 'play-and-record': it routes to the earpiece
+      await ctx.resume(); await openMic();
+      started = true; err = ''; emit(); pump(); return true;
+    } catch (e) {
+      err = e && e.name === 'NotAllowedError' ? 'Microphone blocked. Allow it in your browser settings.' : (e.message || String(e));
+      emit(); return false;
+    }
+  }
+  function stop(){ closeMic(); started = false; queue = []; try { if (ctx) ctx.suspend(); } catch (_) {} emit(); }
+  function send(text){ queue.push(text); pump(); }
+  async function pump(){
+    if (sending || !started || !queue.length) return;
+    sending = true; emit();
+    while (queue.length && started) {
+      const text = queue.shift();
+      try {
+        closeMic(); try { await ctx.suspend(); } catch (_) {}
+        session('playback'); await sleep(400);
+        const w = gg.encode(inst, text, gg.ProtocolId[opt.proto] ?? gg.ProtocolId.GGWAVE_PROTOCOL_AUDIBLE_FAST, opt.vol);
+        await play(new Float32Array(w.buffer.slice(w.byteOffset, w.byteOffset + w.byteLength)));
+        lastSent = text.replace(/\n/g, ' | ');
+        try { (window.__sndLog = window.__sndLog || []).push(text); } catch (_) {}
+      } catch (e) { err = 'Send failed: ' + (e.message || e); }
+      session('auto'); await sleep(150);
+      try { await ctx.resume(); if (started) await openMic(); }
+      catch (e) { err = 'Mic did not restart. Turn sound off and on.'; started = false; }
+      emit();
+    }
+    sending = false; emit();
+  }
+  async function test(){ if (!started) return; send('speaker test'); }
+  function diag(extra){
+    return 'audio ' + (ctx ? ctx.state + ' @ ' + ctx.sampleRate + ' Hz' : 'off') + ' · mic ' + (listening ? 'on' : sending ? 'paused (sending)' : 'off') +
+      ' · session ' + (navigator.audioSession ? navigator.audioSession.type : 'n/a') + ' · decoder ' + (inst !== null ? 'ready' : available() ? 'not started' : 'missing') +
+      (extra || '') + ' · heard: ' + (lastHeard || '—') + (lastSent ? ' · sent: ' + lastSent : '') + (err ? ' · ' + err : '');
+  }
+  return { PROTOS, available, start, stop, send, test, diag, unlock,
+    get opt(){ return opt; }, setOpt(k, v){ opt[k] = v; saveOpt(); emit(); },
+    get started(){ return started; }, get sending(){ return sending; }, get queued(){ return queue.length; }, get err(){ return err; },
+    set onText(f){ onText = f; }, set onStatus(f){ onStatus = f; }, set onLevel(f){ onLevel = f; } };
+})();
+/*@@NET-END@@*/
+/*@@UI-BEGIN@@*/
+{
+const $ = s => document.querySelector(s);
+const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const {CARDS, WONDERS, TOKENS, RN, SCN, TYPES, RES} = E;
+const ROM = ['','I','II','III'];
+const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+// ---------- prefs (this device only) ----------
+const LS = {get(k,d){ try{ const v=localStorage.getItem('marvels.'+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } },
+            set(k,v){ try{ localStorage.setItem('marvels.'+k, JSON.stringify(v)); }catch(e){} }};
+const prefs = Object.assign({coach:true, flip:true, gate:true, recap:true, seats:{}, seen:{}}, LS.get('prefs',{}));
+if(!prefs.dev){ prefs.dev=Math.random().toString(36).slice(2,12); }
+const savePrefs = () => LS.set('prefs', prefs);
+savePrefs();
+
+// ---------- state ----------
+// ---------- games store (this phone) ----------
+let games = LS.get('games', {}) || {};
+let G = null, S = null, applied = 0;
+let myName = LS.get('name','');
+const ui = {sheet:null, sel:null, gate:null, lastActor:null, overSeen:null, toastQ:[], lastFx:0, prevRects:null, home:true, joining:null, invite:null, hseat:'A', joinBox:false, soundAsk:false};
+const seat = () => G && G.role!=='local' ? G.mySeat : null;
+
+// ---------- icons ----------
+const LAUREL = (() => { let p=''; for(const sd of [-1,1]) for(let k=0;k<6;k++){ const a=(25+k*24)*Math.PI/180*sd, x=12+8.2*Math.sin(a), y=12-8.2*Math.cos(a)+1, rot=(25+k*24)*sd+(sd>0?40:-40);
+  p+=`<ellipse cx="${x.toFixed(2)}" cy="${y.toFixed(2)}" rx="1.4" ry="3" transform="rotate(${rot.toFixed(1)} ${x.toFixed(2)} ${y.toFixed(2)})"/>`; }
+  return `<circle cx="12" cy="13" r="7.4" fill="#2f6fb5"/><g fill="#4f9a4f" stroke="#2c5e2c" stroke-width=".5">${p}</g>`; })();
+const SYM = {
+ W:'<rect x="2.5" y="7" width="17" height="10" rx="5" fill="#a0703f" stroke="#5e3c1b" stroke-width=".8"/><circle cx="17.5" cy="12" r="4.4" fill="#e2bd86" stroke="#5e3c1b" stroke-width=".9"/><circle cx="17.5" cy="12" r="2" fill="none" stroke="#8a5a2b" stroke-width=".8"/>',
+ C:'<rect x="3" y="6.5" width="18" height="11" rx="1.5" fill="#c9573b" stroke="#7a2c1a" stroke-width=".9"/><path d="M3 12h18M9 6.5V12M15 12v5.5" stroke="#7a2c1a" stroke-width="1"/>',
+ S:'<path d="M3.5 18l2.5-8 5-4 6.5 3 3 9z" fill="#a7adb3" stroke="#4d5358" stroke-width=".9"/><path d="M6 10l5.5 3 6-4M11.5 13v5" stroke="#5f666b" stroke-width=".9" fill="none"/>',
+ G:'<path d="M10 2.5h4v4.5l3.2 4v8.5a2 2 0 0 1-2 2H8.8a2 2 0 0 1-2-2V11L10 7z" fill="#8fdcef" stroke="#2c7d95" stroke-width="1"/><path d="M9 13.5h6" stroke="#fff" stroke-width="1.2" opacity=".8"/>',
+ P:'<path d="M6 4h11v15a2 2 0 0 1-2 2H5" fill="#efe0ae" stroke="#8a6a2a"/><path d="M5 21a2 2 0 0 1-2-2V6h3" fill="#e2cf92" stroke="#8a6a2a"/><path d="M9 8h6M9 11h6M9 14h4" stroke="#8a6a2a"/>',
+ shield:'<path d="M12 2.5l7.5 3V11c0 5.2-3.2 8.6-7.5 10.5C7.7 19.6 4.5 16.2 4.5 11V5.5z" fill="#c0392b" stroke="#6e1a10" stroke-width="1"/><path d="M12 5.5v13M7.5 10h9" stroke="#f6d0c8" stroke-width="1.4"/>',
+ laurel:LAUREL,
+ quill:'<path d="M19 3c-7 2-11 8-12 15l1.8 1C10 13 14 7.5 19 3z" fill="#fff" stroke="#233" stroke-width="1"/><path d="M8 18.5L5.5 21.5" stroke="#233" stroke-width="1.6"/>',
+ mortar:'<path d="M4.5 12h15l-2.4 6.5H6.9z" fill="#d8cdb8" stroke="#233" stroke-width="1"/><path d="M13 12l5-8" stroke="#233" stroke-width="2.2" stroke-linecap="round"/>',
+ compass:'<path d="M12 5L7 20M12 5l5 15M8.6 15h6.8" stroke="#233" stroke-width="1.7" fill="none"/><circle cx="12" cy="4.5" r="1.8" fill="#233"/>',
+ wheel:'<circle cx="12" cy="12" r="7.5" fill="none" stroke="#233" stroke-width="1.8"/><circle cx="12" cy="12" r="1.6" fill="#233"/><path d="M12 4.5v15M4.5 12h15M6.7 6.7l10.6 10.6M17.3 6.7L6.7 17.3" stroke="#233" stroke-width="1"/>',
+ astro:'<circle cx="12" cy="12" r="7.5" fill="#e9f0ff" stroke="#233" stroke-width="1.4"/><ellipse cx="12" cy="12" rx="7.5" ry="2.8" fill="none" stroke="#233"/><ellipse cx="12" cy="12" rx="2.8" ry="7.5" fill="none" stroke="#233"/>',
+ sundial:'<path d="M3.5 16a8.5 8.5 0 0 1 17 0z" fill="#efe3c5" stroke="#233"/><path d="M12 16L8 7" stroke="#233" stroke-width="1.8"/><path d="M3 18.5h18" stroke="#233" stroke-width="1.6"/>',
+ scales:'<path d="M12 4v15M7 19.5h10M4.5 7h15" stroke="#233" stroke-width="1.5"/><path d="M4.5 7l-2.5 5h5zM19.5 7L17 12h5z" fill="#efe3c5" stroke="#233"/>',
+ link:'<rect x="2.8" y="9" width="11" height="6" rx="3" fill="none" stroke="currentColor" stroke-width="2" transform="rotate(-35 8.3 12)"/><rect x="10.2" y="9" width="11" height="6" rx="3" fill="none" stroke="currentColor" stroke-width="2" transform="rotate(-35 15.7 12)"/>',
+ again:'<path d="M18.5 8.5A7.5 7.5 0 1 0 19.5 13" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M14.5 8.5h5v-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/>',
+ menu:'<path d="M4 7h16M4 12h16M4 17h16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+ book:'<path d="M4 5c3-1 6-1 8 1v14c-2-2-5-2-8-1zM20 5c-3-1-6-1-8 1v14c2-2 5-2 8-1z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+ pyramid:'<path d="M12 4l9 15H3z" fill="#e5b44f" stroke="#6b4a0e" stroke-width="1"/><path d="M12 4l3 15" stroke="#6b4a0e"/>',
+ cards:'<rect x="4" y="5" width="11" height="15" rx="2" fill="#e8d7ae" stroke="#6b4a0e" transform="rotate(-12 9.5 12.5)"/><rect x="9" y="4" width="11" height="15" rx="2" fill="#f6ecd5" stroke="#6b4a0e"/>',
+ token:'<circle cx="12" cy="12" r="8" fill="#4caf6e" stroke="#1e6b3a" stroke-width="1.4"/><circle cx="12" cy="12" r="4" fill="#c7f0d0"/>',
+ break:'<rect x="5" y="4" width="14" height="17" rx="2" fill="#e8d7ae" stroke="#6b4a0e"/><path d="M11 4l-2 6 4 2-3 9" fill="none" stroke="#c0392b" stroke-width="2"/>',
+ grave:'<path d="M6 21V10a6 6 0 0 1 12 0v11z" fill="#c9c2b5" stroke="#4d4740"/><path d="M12 9v6M9.5 11.5h5" stroke="#4d4740" stroke-width="1.5"/>',
+ undo:'<path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
+};
+document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+Object.entries(SYM).map(([k,v])=>`<symbol id="i-${k}" viewBox="0 0 24 24">${v}</symbol>`).join('')+'</defs></svg>');
+const ic = (k,c='') => `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${k}"/></svg>`;
+const coinIc = (n,neg) => `<span class="coin${neg?' neg':''}">${neg?'−':''}${n}</span>`;
+const vpIc = n => `<span class="vp" title="${n} points">${ic('laurel')}<b>${n}</b></span>`;
+const sciIc = s => `<span class="sci" title="${SCN[s]}"><svg viewBox="0 0 24 24"><use href="#i-${s}"/></svg></span>`;
+const TOKA = {agri:'Ag',archi:'Ar',econ:'Ec',law:'Lw',mason:'Ms',math:'Mt',philo:'Ph',strat:'St',theo:'Th',urban:'Ur'};
+const tokIc = t => `<i class="tk" title="${TOKENS[t].n}">${TOKA[t]}</i>`;
+const KIND = {wonder:'wonder',man:'grey card',raw:'brown card',mil:'red card',com:'yellow card',civ:'blue card',sci:'green card',rawman:'brown + grey card',money:'3 coins'};
+const kindIc = k => k==='wonder'?ic('pyramid'):k==='money'?coinIc(3):k==='rawman'?'<i class="cc t-raw"></i><i class="cc t-man"></i>':`<i class="cc t-${k}"></i>`;
+const OWL = '<svg viewBox="0 0 48 48" class="owl" aria-hidden="true"><circle cx="24" cy="24" r="23" fill="#1f4b7c"/><circle cx="24" cy="24" r="21" fill="none" stroke="#e5b44f" stroke-width="2"/><path d="M14 36c0-12 4-20 10-20s10 8 10 20z" fill="#b98a4e"/><path d="M14 18l4 4M34 18l-4 4" stroke="#b98a4e" stroke-width="4" stroke-linecap="round"/><circle cx="19.5" cy="25" r="4.6" fill="#fff"/><circle cx="28.5" cy="25" r="4.6" fill="#fff"/><circle cx="20" cy="25.5" r="2.2" fill="#1b1b1b"/><circle cx="28" cy="25.5" r="2.2" fill="#1b1b1b"/><path d="M22.5 29l1.5 2.5 1.5-2.5z" fill="#e5b44f"/><path d="M18 34h12" stroke="#7a5528" stroke-width="1.4"/></svg>';
+
+// ---------- card text ----------
+const resList = s => { const m={}; for(const r of s) m[r]=(m[r]||0)+1; return Object.entries(m).map(([r,n])=>(n>1?n+' ':'')+RN[r]).join(', '); };
+const unlocks = tok => Object.values(CARDS).filter(c=>c.free===tok);
+const chainSource = tok => Object.values(CARDS).filter(c=>c.chain===tok);
+function costHTML(c){ return (c.cc?coinIc(c.cc):'')+[...c.cr].map(r=>ic(r)).join(''); }
+function effHTML(c){
+  const p=[];
+  if(c.prod) p.push([...c.prod].map(r=>ic(r)).join(''));
+  if(c.flex) p.push([...c.flex].map(r=>ic(r)).join('<span style="opacity:.6">/</span>'));
+  if(c.sh) p.push(ic('shield').repeat(c.sh));
+  if(c.sci) p.push(sciIc(c.sci));
+  if(c.fix) p.push([...c.fix].map(r=>ic(r)).join('')+coinIc(1));
+  if(c.coins) p.push(coinIc(c.coins));
+  if(c.steal) p.push(coinIc(c.steal,true));
+  if(c.per) p.push(coinIc(c.per.n)+'/'+kindIc(c.per.k));
+  if(c.g) p.push(kindIc(c.g));
+  if(c.destroy) p.push(ic('break'));
+  if(c.library) p.push(ic('token'));
+  if(c.maus) p.push(ic('grave'));
+  if(c.again) p.push(ic('again'));
+  if(c.vp) p.push(vpIc(c.vp));
+  return p.join(' ');
+}
+function describe(c){
+  const L=[];
+  if(c.prod) L.push(`Adds ${resList(c.prod)} to your production. Production isn’t a pile you collect: it’s a permanent supply you use for free on <b>every</b> build, and it’s never spent. It also makes ${resList([...new Set(c.prod)].join(''))} pricier for your rival to buy.`);
+  if(c.flex) L.push(`On every build, counts as one of: ${[...c.flex].map(r=>RN[r]).join(' or ')} (picked for you automatically, whichever saves most). It doesn’t raise your rival’s prices.`);
+  if(c.sh) L.push(`${c.sh} shield${c.sh>1?'s':''}: moves the conflict pawn ${c.sh} space${c.sh>1?'s':''} toward your rival's capital.`);
+  if(c.sci) L.push(`Science symbol: ${SCN[c.sci]}. A matching pair earns a progress token; 6 different symbols win the game instantly.`);
+  if(c.fix) L.push(`From now on you buy ${[...c.fix].map(r=>RN[r]).join(' and ')} from the bank for just 1 coin each.`);
+  if(c.coins) L.push(`Take ${c.coins} coins now.`);
+  if(c.steal) L.push(`Your rival loses ${c.steal} coins.`);
+  if(c.per) L.push(`Take ${c.per.n} coin${c.per.n>1?'s':''} now for each ${KIND[c.per.k]} you have (counted when built).`);
+  if(c.g) L.push(c.g==='wonder'?'At game end: 2 points per wonder in the city with the most built wonders.'
+    : c.g==='money'?'At game end: 1 point per 3 coins in the richest city.'
+    : `At game end: 1 point per ${KIND[c.g]} in whichever city has the most. You also take 1 coin per such card right away.`);
+  if(c.destroy) L.push(`Discard one ${c.destroy==='raw'?'brown':'grey'} card from your rival's city.`);
+  if(c.library) L.push('Draw 3 random progress tokens from those not in play and keep one.');
+  if(c.maus) L.push('Pick any card from the discard pile and build it for free.');
+  if(c.again) L.push('Play again: take another turn immediately.');
+  if(c.vp) L.push(`Worth ${c.vp} point${c.vp>1?'s':''} at game end.`);
+  if(c.chain) { const u=unlocks(c.chain); if(u.length) L.push(`Chain: lets you build ${u.map(x=>x.n+' (Age '+ROM[Math.min(3,x.a)]+')').join(', ')} for free later.`); }
+  if(c.free) { const s=chainSource(c.free); if(s.length) L.push(`Free if you already own ${s.map(x=>x.n).join(' or ')}.`); }
+  return L;
+}
+
+// ---------- perspective ----------
+const actorNow = () => S ? E.actor(S) : null;
+const isNet = () => !!(G && G.role!=='local');
+const watching = () => !!(isNet() && G.oneSeat && G.oneSeat!==G.mySeat);
+const bothHere = () => !!(G && (G.role==='local' || (G.oneSeat && G.oneSeat===G.mySeat)));
+function viewSeat(){ if(!S) return 'A'; if(isNet() && !G.oneSeat && G.mySeat) return G.mySeat; if(prefs.flip){ const a=actorNow(); if(a) return a; return ui.lastActor||G.mySeat||'A'; } return (G&&G.mySeat)||'A'; }
+function canAct(){ const a=actorNow(); if(!a||!G) return false; if(G.role==='local') return true; if(!G.mySeat) return false; if(G.oneSeat) return G.oneSeat===G.mySeat; return a===G.mySeat; }
+const nm = w => esc(S.names[w]);
+const pricer = () => canAct()? actorNow() : viewSeat();
+const modeLabel = () => !G?'':G.role==='local'?'one phone':watching()?'watching live':G.oneSeat?'one phone (both sides)':'two phones';
+
+// ---------- coach ----------
+function evalCard(i, who){
+  const S_=S, id=S_.slots[i].c, c=CARDS[id], me=S_.P[who], o=E.opp(who), q=E.cardQuote(S_,who,id), why=[];
+  const myMil = who==='A'?S_.mil:-S_.mil, ageW={1:3,2:2,3:.6}[S_.age]||1;
+  let v=0;
+  const oSyms=E.symbols(S_.P[o]), mySyms=E.symbols(me);
+  if(c.sci && !oSyms.has(c.sci) && oSyms.size>=5){ v+=60; why.push(`denies ${nm(o)} a science win`); }
+  if(c.sh && -myMil + c.sh >= 9 - 0 && E.cardQuote(S_,o,id).ok){ v+=40; why.push(`${nm(o)} could win militarily with it`); }
+  if(q.ok){
+    if(c.prod){ v+=c.prod.length*ageW; const pr=E.prod(me); const fresh=[...new Set(c.prod)].filter(r=>!pr[r]); if(fresh.length){ v+=1; why.push(`your first ${fresh.map(r=>RN[r]).join('/')}`); } else why.push('more production'); }
+    if(c.flex){ v+=ageW*1.3; why.push('flexible production'); }
+    if(c.fix){ v+=ageW*.8; why.push('cheaper trading'); }
+    if(c.vp) { v+=c.vp*.85; if(c.vp>=5) why.push(c.vp+' points'); }
+    if(c.sh){ v+=c.sh*1.3 + (myMil<=-4?3:0); if(myMil + c.sh + (E.hasTok(me,'strat')?1:0) >= 9){ v+=100; why.unshift('wins the game by conquest!'); } else if(myMil<=-4) why.push('pushes the pawn away from your capital'); else why.push(c.sh+' shield'+(c.sh>1?'s':'')); }
+    if(c.sci){ if(!mySyms.has(c.sci)){ v+=2.6; if(mySyms.size>=5){ v+=100; why.unshift('wins the game by science!'); } else why.push('a new science symbol'); } else if(S_.board.length){ v+=4; why.push('completes a pair: progress token!'); } else v+=1; }
+    if(c.coins){ v+=c.coins/3; if(me.coins<4) why.push('cash you need'); }
+    if(c.per){ const n=c.per.n*({wonder:E.builtW(me)}[c.per.k]??E.ofType(me,c.per.k)); v+=n/3; if(n>=4) why.push('+'+n+' coins'); }
+    if(c.t==='gld'){ v+=3; why.push('guild points'); }
+    if(c.chain && unlocks(c.chain).length && S_.age<3){ v+=1; }
+    if(q.chain){ v+=1.5; why.unshift('free through your chain'); }
+    else if(q.total===0) why.unshift('free');
+    v -= q.total/3;
+  } else v -= 5;
+  const u=E.uncovers(S_,i).length;
+  return {i, v, why, q, u};
+}
+function suggestion(who){
+  if(!S||S.phase!=='play') return null;
+  const list=E.accessibleList(S).map(i=>evalCard(i,who)).sort((a,b)=>b.v-a.v);
+  return list[0]||null;
+}
+function coachContent(){
+  if(!S) return null;
+  const a=actorNow(), mine=canAct(), who=a, o=a?E.opp(a):null;
+  if(S.phase==='over') return {t:'Game over', p:'Tap the scoreboard button below to see how the points broke down, or start a rematch from the menu.'};
+  if(S.phase==='draft'){
+    const n=S.draft.step, picksLeft=E.DRAFT_SEQ.slice(n).filter((x,k)=>x===a && (k===0||E.DRAFT_SEQ[n+k-1]===a)).length;
+    return {t:`Wonder draft${mine?'':' — waiting'}`, p: n===0
+      ? `Each of you will own 4 wonders. Pick order: one, then two for the other player, then the last one. Wonders with ${ic('again')} (play again) or big point values are strong first picks; cheap ones are easier to finish.`
+      : `${nm(a)} is picking${picksLeft>1?' two wonders in a row':''}. Read each wonder’s cost: you’ll pay it later using your own resources or coins.`};
+  }
+  if(S.phase==='choose') return {t:'New age', p:`${nm(S.chooser)} has the weaker army (or played last), so they choose who starts Age ${ROM[S.age+1]}. Going first lets you grab the best open card; going second means your rival opens cards for you.`};
+  if(S.phase==='pending'){ const k=S.pending[0].k;
+    return {t:'Make a choice', p: k==='token'?'Pick a progress token. These are permanent powers; they’re rare, so choose one that fits your plan.'
+      : k==='library'?'Keep one of these 3 secret progress tokens.' : k==='destroy'?`Choose which of ${nm(o)}’s cards to tear down. Hit the resource they rely on most.`
+      : 'Pick a card from the discard pile to build for free.'}; }
+  // play
+  const sg=suggestion(who), myMil=who==='A'?S.mil:-S.mil, oSyms=E.symbols(S.P[o]), warn=[];
+  if(oSyms.size>=5) warn.push(`${nm(o)} has ${oSyms.size} different science symbols. One more new one wins them the game.`);
+  if(myMil<=-6) warn.push(`The conflict pawn is ${9+myMil} space${9+myMil===1?'':'s'} from ${nm(who)}’s capital. Shields stop a conquest.`);
+  const intro = !mine ? (watching()?'You\u2019re watching live. Tap any card to read it while they play.':'') : S.age===1 && S.P.A.cards.length+S.P.B.cards.length<4
+    ? `Glowing cards are open. Tap one, then choose: <b>build</b> it (pay its cost), <b>sell</b> it for coins, or spend it to <b>build one of your wonders</b> (you pay the wonder’s cost; the card is used up). Resource cards (brown, grey) are best early.`
+    : S.age===2 && E.accessibleList(S).length>=5 && S.slots.filter(s=>s.t).length<3 ? 'Age II: pricier cards with more points. Look for free builds from your chains.'
+    : S.age===3 && S.slots.filter(s=>s.t).length<3 ? 'Final age: points, guilds and big military cards. Count what your rival needs and deny it.' : '';
+  return {t: mine?`${nm(who)}, your move`:`${nm(who)} is thinking`, p:[intro, ...warn.map(w=>`<span class="warn">${w}</span>`)].filter(Boolean).join(' ') || (mine?'Tap a card to see what it costs you and what it does.':'Tap any card to study it while you wait.'), sg: mine?sg:null};
+}
+
+// ---------- rendering ----------
+function render(prev){
+  const app=$('#app');
+  if(!S || ui.home){ app.innerHTML=homeHTML(); renderLayer(); return; }
+  if(prev && prev.id===S.id && prev.age===S.age && prev.phase!=='draft') ui.prevRects=captureRects(); else ui.prevRects=null;
+  const vs=viewSeat(), os=E.opp(vs);
+  const top=`<header class="top"><button class="iconbtn" data-act="menu" aria-label="Menu">${ic('menu')}</button>
+    <h1>Marvels<small>${S.phase==='draft'?'Wonder draft':S.phase==='over'?'Game over':'Age '+ROM[S.age]} · ${modeLabel()}</small></h1>
+    ${syncHTML()}<button class="iconbtn" data-act="rules" aria-label="Rules">${ic('book')}</button></header><div class="meander"></div>`;
+  let mid='';
+  if(S.phase==='draft') mid=draftHTML();
+  else mid=`<div class="boardhead"><h2 class="cin">Age ${ROM[S.age]}</h2><span class="mini">${S.slots.filter(s=>!s.t).length} cards left · ${S.built}/7 wonders</span>
+      <button data-act="discards">Discards (${S.discard.length})</button></div><div id="pyr">${S.slots.map((s,i)=>s.t?'':cardHTML(s,i)).join('')}</div>`;
+  app.innerHTML = top + bannersHTML() + cityHTML(os,false) + trackHTML(vs) + tokensHTML() + coachHTML() + mid + cityHTML(vs,true) + `<div class="meander" style="margin-top:12px"></div>`;
+  layoutPyr();
+  renderLayer();
+  runFx(prev);
+}
+function syncHTML(){
+  if(!G || G.role==='local') return `<button class="sync" data-act="link"><i class="dot"></i>One phone</button>`;
+  const parts=[]; let cls='';
+  if(G.net.internet){ const st=NET.status; parts.push(st==='online'?'Online':st==='connecting'?'Connecting':st==='off'?'Online off':'Reconnecting'); cls=st==='online'?'on':'warn'; }
+  if(G.net.sound){ parts.push(SND.started?(SND.sending?'Chirping':'Sound'):'Sound off'); if(SND.started&&!cls) cls='on'; if(!SND.started) cls='warn'; }
+  if(!parts.length){ parts.push('Not linked'); cls='warn'; }
+  if(G.warn) cls='warn';
+  return `<button class="sync" data-act="link"><i class="dot ${cls}"></i>${parts.join(' + ')}</button>`;
+}
+function bannersHTML(){
+  const bar=(txt,act,label,cls='')=>`<div class="bar2 ${cls}"><div>${txt}</div>${act?`<button class="pill" data-act="${act}">${label}</button>`:''}</div>`;
+  let h='';
+  if(isNet() && G.role==='host' && !G.joined && S.phase!=='over') h+=bar(`Code <span class="code">${G.gid}</span> \u00b7 waiting for the other phone to join`,'link','How');
+  if(G.warn) h+=bar(`<b>Out of step.</b> ${esc(G.warn)}`,'resend','Resend','bad');
+  if(isNet() && G.net.sound && !SND.started) h+=bar('Sound is off','soundon','Turn on');
+  return h;
+}
+function cityHTML(who, isMe){
+  const p=S.P[who], pr=E.prod(p), fl=E.flexes(p), sy=[...E.symbols(p)], sc=E.scoreOf(S,who), act=actorNow()===who;
+  return `<section class="city ${isMe?'me':'opp'} ${act?'active':''}" id="city-${who}" data-act="city" data-who="${who}" aria-label="${nm(who)}'s city">
+   <div class="crow1"><span class="pname">${nm(who)}</span>${act?'<span class="turnpip">'+(S.phase==='play'?'turn':'choosing')+'</span>':''}
+    <span class="stat" id="coin-${who}" title="Coins">${coinIc(p.coins)}</span><span class="stat" title="Points so far">${vpIc(sc.total)}</span></div>
+   <div class="crow2"><span style="font-size:12px;color:var(--dim)">Makes</span>${RES.map(r=>`<span class="res ${pr[r]?'':'zero'}" title="${RN[r]}">${ic(r)}${pr[r]}</span>`).join('')}${fl.map(f=>`<span class="res flex" title="one of">${[...f].map(r=>ic(r)).join('')}</span>`).join('')}</div>
+   <div class="crow3"><span>${['raw','man','civ','sci','com','mil','gld'].map(t=>{const n=E.ofType(p,t);return n?`<i class="cc t-${t}">${n}</i>`:''}).join('')||'<span style="color:var(--dim);font-size:13px">No buildings yet</span>'}</span>
+    <span class="syms">${sy.map(sciIc).join('')}</span><span>${p.tok.map(tokIc).join(' ')}</span></div>
+   <div class="wrow">${p.won.map(w=>wonderMini(w)).join('')}${'<div class="wmini" style="opacity:.25"></div>'.repeat(Math.max(0,4-p.won.length))}</div></section>`;
+}
+function wonderMini(w){ const W=WONDERS[w.id];
+  return `<div class="wmini ${w.b?'built':''} ${w.gone?'gone':''}" data-act="winfo" data-w="${w.id}"><b>${W.n.replace(/^The /,'')}</b><div class="wc">${w.b?effHTML(W):costHTML(W)}</div></div>`; }
+function trackHTML(vs){
+  const os=E.opp(vs), pos=vs==='A'?S.mil:-S.mil;
+  let cells='';
+  for(let k=-9;k<=9;k++){ const a=Math.abs(k); const z=a===9?'cap':a===0?'mid':a>=6?'z3':a>=3?'z2':'z1';
+    let loot=''; const side=k<0?vs:os;
+    if(a===4 && !S.loot[side+'2']) loot=`<span class="loot">${coinIc(2,true)}</span>`;
+    if(a===7 && !S.loot[side+'5']) loot=`<span class="loot">${coinIc(5,true)}</span>`;
+    cells+=`<div class="cell ${z}">${loot}</div>`; }
+  const vp=[]; for(let k=-9;k<=9;k++){ const a=Math.abs(k); vp.push(a===0||a===9?'':a===1?'2':a===3?'5':a===6?'10':''); }
+  return `<section class="track" data-act="trackinfo" aria-label="Conflict track"><div class="tlabels"><span><b>${nm(vs)}</b>’s capital</span><span>Conflict</span><span><b>${nm(os)}</b>’s capital</span></div>
+   <div class="cells">${cells}<div class="pawn" id="pawn" style="left:${(pos+9)/19*100}%"><svg viewBox="0 0 22 40"><path d="M11 2c3 0 5 2.4 5 5.3 0 2-1 3.6-2.5 4.5L16 30H6l2.5-18.2C7 10.9 6 9.3 6 7.3 6 4.4 8 2 11 2z" fill="#c0392b" stroke="#fff" stroke-width="1.4"/><rect x="3" y="30" width="16" height="6" rx="2" fill="#7d1f15" stroke="#fff" stroke-width="1.2"/></svg></div></div>
+   <div class="tvp">${vp.map(x=>`<span>${x}</span>`).join('')}</div></section>`;
+}
+function tokensHTML(){
+  if(!S.board.length) return '';
+  return `<section class="tokens"><span class="lbl">Progress tokens</span>${S.board.map(t=>`<button class="tokbtn" data-act="tinfo" data-t="${t}">${tokIc(t)}<span>${TOKENS[t].n}</span></button>`).join('')}</section>`;
+}
+function coachHTML(){
+  if(!prefs.coach) return '';
+  const c=coachContent(); if(!c) return '';
+  let sg='';
+  if(c.sg){ const card=CARDS[S.slots[c.sg.i].c]; sg=`<button class="sug" data-act="open" data-i="${c.sg.i}"><b>Try: ${card.n}</b> — ${esc(c.sg.why.slice(0,2).join(', ')||(c.sg.q.ok?'solid value for its cost':'sell it for coins'))}${c.sg.q.ok?'':' (sell it)'}</button>`; }
+  return `<section class="coach" aria-live="polite">${OWL}<div><h3 class="cin">${c.t}</h3><p>${c.p}</p>${sg}</div><button class="x" data-act="coachoff" aria-label="Hide coach">hide</button></section>`;
+}
+function cardHTML(s,i){
+  const c=CARDS[s.c], acc=E.access(S,i);
+  if(!s.up) return `<div class="card back ${c.a===4?'bg':'b'+S.age}" data-act="open" data-i="${i}"><span>${c.a===4?'':ROM[S.age]}</span></div>`;
+  let tag='';
+  if(acc && S.phase==='play'){ const q=E.cardQuote(S,pricer(),s.c);
+    tag = q.chain?`<i class="tag free">${ic('link')}</i>` : !q.ok?'<i class="tag no">✕</i>' : q.total===0?'<i class="tag free">Free</i>':`<i class="tag pay">${q.total}</i>`; }
+  return `<div class="card up t-${c.t} ${acc&&S.phase==='play'?'acc':''}" data-act="open" data-i="${i}" role="button" tabindex="0" aria-label="${c.n}">
+    <div class="band">${costHTML(c)}</div><div class="eff">${effHTML(c)}</div><div class="nm">${c.n}</div>${tag}</div>`;
+}
+function layoutPyr(){
+  const el=$('#pyr'); if(!el||!S||!S.slots.length) return;
+  const W=el.clientWidth, u=W/12.3, cw=Math.min(2*u-4, 92), ch=Math.round(cw*1.38), rh=Math.round(ch*.57);
+  const rows=Math.max(...S.slots.map(s=>s.r))+1;
+  el.style.height=(ch+(rows-1)*rh+8)+'px'; el.style.setProperty('--cw',cw+'px');
+  const uu=(cw+4)/2;
+  el.querySelectorAll('.card').forEach(n=>{ const s=S.slots[+n.dataset.i];
+    Object.assign(n.style,{width:cw+'px',height:ch+'px',left:(W/2+(s.x-1)*uu+2)+'px',top:(s.r*rh+4)+'px',zIndex:s.r+1}); });
+}
+new ResizeObserver(()=>layoutPyr()).observe(document.body);
+function draftHTML(){
+  const opts=E.draftOptions(S), a=actorNow(), mine=canAct(), step=S.draft.step, round=step<4?0:1;
+  const pool=S.draft.pool.slice(round*4,round*4+4);
+  const seq=E.DRAFT_SEQ.slice(round*4,round*4+4).map((w,k)=>`<i class="${round*4+k<step?'done':round*4+k===step?'now':''}">${nm(w)}</i>`).join('');
+  return `<div class="boardhead"><h2 class="cin">Choose wonders</h2><span class="mini">Round ${round+1} of 2</span></div>
+   <div class="seq">${seq}</div>
+   <div class="draft">${pool.map(w=>{ const W=WONDERS[w], own=S.draft.picked[w];
+     return `<button class="wcard ${own?'taken':''} ${ui.sel===w?'sel':''}" data-act="${own?'winfo':'dsel'}" data-w="${w}" ${!own&&!mine?'aria-disabled="true"':''}>
+       ${own?`<span class="owner">${nm(own)}</span>`:''}<h3 class="cin">${W.n}</h3><div class="wcost">${costHTML(W)}</div><div class="weff">${effHTML(W)}</div><p>${describe(W).join(' ')}</p></button>`; }).join('')}</div>`;
+}
+function homeHTML(){
+  const hero=`<svg class="hero" viewBox="0 0 440 210" aria-hidden="true"><defs><linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#173c66"/><stop offset="1" stop-color="#d8653f"/></linearGradient><linearGradient id="gd" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f7d98a"/><stop offset="1" stop-color="#a8791f"/></linearGradient></defs>
+   <rect width="440" height="210" rx="18" fill="url(#sky)"/><circle cx="220" cy="150" r="58" fill="#f7d98a" opacity=".9"/>
+   <path d="M30 186l70-92 70 92z" fill="#8a5a2b"/><path d="M100 94l70 92h-30z" fill="#6b431f"/>
+   <g transform="translate(250 92)"><path d="M0 26h120v8H0zM6 34h108v60H6z" fill="#e9d9b4"/><path d="M60 0L-4 26h128z" fill="url(#gd)"/>${[14,36,58,80,102].map(x=>`<rect x="${x-5}" y="36" width="10" height="56" fill="#f6ecd5" stroke="#b9a27a"/>`).join('')}</g>
+   <path d="M196 186V108l8-6 8 6v78z" fill="#f6ecd5"/><path d="M200 102l4-14 4 14z" fill="#f7d98a"/><circle cx="204" cy="86" r="5" fill="#fff6c8"><animate attributeName="opacity" values="1;.4;1" dur="2s" repeatCount="indefinite"/></circle>
+   <rect y="186" width="440" height="24" fill="#122f52"/><path d="M0 186h440" stroke="#e5b44f" stroke-width="2"/></svg>`;
+  const list=Object.values(games).sort((a,b)=>(b.updated||0)-(a.updated||0));
+  const snd=SND.available();
+  return `<div class="home"><div class="meander"></div>${hero}<h1 class="cin">Marvels of the Ancients</h1><p class="tag2">A duel of two civilizations across three ages.</p>
+   <div class="panel"><label for="myname" style="margin-top:0">Your name</label><input type="text" id="myname" maxlength="8" value="${esc(myName)}" placeholder="Up to 8 letters" autocomplete="off">
+    <div class="grid2"><button class="btn main" data-act="hostnet">Host online</button><button class="btn main" data-act="joinnet">Join online</button>
+     ${snd?'<button class="btn alt" data-act="hostsnd">Host by sound</button><button class="btn alt" data-act="joinsnd">Join by sound</button>':''}</div>
+    ${ui.joinBox?`<div class="joinbox"><label for="jcode">Game code from the other phone</label><div style="display:flex;gap:8px"><input type="text" id="jcode" maxlength="5" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="e.g. k3x9q"><button class="btn won" data-act="joingo" style="flex:none">Join</button></div></div>`:''}
+    <div class="actions"><button class="btn alt" data-act="local">Pass and play on one phone</button></div>
+    <details class="adv"><summary>Options</summary>
+     <label>When hosting, I play as</label><div class="seg"><button data-act="hseat" data-s="A" class="${ui.hseat==='A'?'on':''}">Player 1 (first)</button><button data-act="hseat" data-s="B" class="${ui.hseat==='B'?'on':''}">Player 2</button></div>
+     <label for="name2">Other player\u2019s name (one phone)</label><input type="text" id="name2" maxlength="8" value="${esc(LS.get('name2','Player 2'))}" autocomplete="off">
+    </details>
+    <p class="sub" style="text-align:center;margin-bottom:0"><button data-act="primer" style="text-decoration:underline;color:#7a4a00;min-height:40px">How to play</button></p></div>
+   ${list.length?`<div class="panel" style="margin-top:14px"><h3 class="cin" style="margin-top:0">Your games</h3>${list.map(g=>`<div class="grow"><div class="gi"><b>${esc(g.names.A)} vs ${esc(g.names.B)}</b><span>${esc(g.sum||'')}</span><span class="sub">${g.role==='local'?'One phone':(g.net.internet?'Online':'')+(g.net.internet&&g.net.sound?' + ':'')+(g.net.sound?'Sound':'')+(!g.net.internet&&!g.net.sound?'Not linked':'')} \u00b7 code <span class="code">${g.gid}</span></span></div><button class="pill" data-act="gopen" data-g="${g.gid}">Open</button><button class="pill ghost" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">\u2715</button></div>`).join('')}</div>`:''}
+  </div>`;
+}
+
+// ---------- overlays (modal layer) ----------
+function renderLayer(){
+  const L=$('#layer'); let h='';
+  if(S && !ui.home){
+    h+=turnbarHTML();
+    const a=actorNow();
+    if(S.phase==='over' && ui.overSeen!==S.v && !voteOK()) h+=overHTML();
+    else if(isNet() && !G.mySeat) h+=waitJoinHTML();
+    else if(ui.gate) h+=`<div class="gate"><div>${ui.recap&&prefs.recap?recapHTML(ui.recap,true):''}${OWL.replace('class="owl"','style="width:90px;height:90px"')}<h2 class="cin">Pass to ${nm(ui.gate)}</h2><p style="color:var(--dim)">It’s ${nm(ui.gate)}’s turn. Board flips to their side.</p><button class="btn won" data-act="gateok" style="margin:16px auto 0;min-width:220px">I’m ${nm(ui.gate)}, let’s go</button></div></div>`;
+    else if((S.phase==='pending'||S.phase==='choose') && !ui.peek) h+=choiceHTML();
+  }
+  if(ui.sheet) h+=sheetHTML();
+  if(ui.invite && !ui.home) h+=`<div class="toast" style="bottom:150px"><div class="tx"><div><b>New game invite</b><div>${esc(ui.invite.name)} started a new game (code <span class="code">${ui.invite.gid}</span>).</div></div></div><div class="actions" style="grid-template-columns:1fr 1fr"><button class="btn won" data-act="invjoin">Join it</button><button class="btn alt" data-act="invno">Not now</button></div></div>`;
+  if(ui.recap && prefs.recap && !ui.gate && !ui.sheet && S && !ui.home) h+=recapHTML(ui.recap,false);
+  if(ui.toastQ.length) h+=`<div class="toast" role="status"><div class="tx">${OWL.replace('class="owl"','style="width:34px;height:34px;flex:none"')}<div><b>${ui.toastQ[0].t}</b><div>${ui.toastQ[0].p}</div></div><button class="pill" data-act="toastok">Got it</button></div></div>`;
+  L.innerHTML=h;
+}
+function turnbarHTML(){
+  const a=actorNow(), mine=canAct();
+  let msg='', small='';
+  if(S.phase==='over'){ msg=S.winner.who==='tie'?'Shared victory':`${nm(S.winner.who)} wins`; small={military:'Military supremacy',science:'Scientific supremacy',civil:'Civilian victory'}[S.winner.how]; }
+  else if(S.phase==='draft'){ msg=mine?`${nm(a)}: pick a wonder`:`Waiting for ${nm(a)}`; small=mine?'Tap a wonder, then confirm':'They’re drafting'; }
+  else if(S.phase==='play'){ msg=mine?`${nm(a)}’s turn`:`Waiting for ${nm(a)}`; small=mine?'Tap a glowing card':(isNet()?'Their move appears here as soon as it arrives':''); }
+  else { msg=mine?`${nm(a)}: make a choice`:`${nm(a)} is choosing`; }
+  if(watching() && S.phase!=='over'){ msg='Watching live'; small=`${nm(G.oneSeat)}\u2019s phone is playing both sides`; }
+  const undoOK=canUndo(), vo=voteOK(), waitV=vo && Object.keys(S.vote.yes).length===1;
+  let btn='';
+  if(S.phase==='over') btn=`<button class="pill" data-act="showover">Scores</button>`;
+  else if(S.phase==='draft' && mine && ui.sel && E.draftOptions(S).includes(ui.sel)) btn=`<button class="pill" data-act="dpick">Take ${WONDERS[ui.sel].n.replace(/^The /,'')}</button>`;
+  else if((S.phase==='pending'||S.phase==='choose') && ui.peek) btn=`<button class="pill" data-act="unpeek">Back to choice</button>`;
+  return `<div class="turnbar"><div class="in"><div class="msg">${msg}${small?`<small>${small}</small>`:''}</div>
+   ${undoOK?`<button class="pill ghost" data-act="undo" aria-label="Go back a turn">${ic('undo')}</button>`:''}<button class="pill ghost" data-act="log">Log</button>${btn}</div></div>`;
+}
+function canUndo(){ return !!(S && S.hist && S.hist.length && (S.mode==='two' ? !!seat() : !watching())); }
+function voteOK(){ return !!(S && S.vote && S.vote.v===S.v && S.vote.yes); }
+const lastTurnLabel = () => { const h=S.hist[S.hist.length-1]; return h ? (h.w?nm(h.w)+' ':'')+esc(h.t) : ''; };
+function castVote(w){
+  ui.sheet=null; act({type:'revert', by:w||null});
+}
+function dropVote(w){ meta(N=>{ N.vote=null; N.log.push({w,t:'keeps playing (no take-back).',v:N.v}); }); }
+function voteSheet(){
+  const by=S.mode==='two'?seat():'';
+  return `<h2 class="cin">Go back a turn?</h2><p>This rewinds the game to just before: <b>${lastTurnLabel()}</b></p><p class="sub">Any follow-up choices from that turn (tokens, tear-downs) are undone too. You can go back up to ${S.hist.length} turn${S.hist.length>1?'s':''}.${S.mode==='two'?' The other phone updates right away.':''}</p>
+   <div class="actions"><button class="btn main" data-act="vote" data-s="${by}">${ic('undo')} Go back a turn</button><button class="btn alt" data-act="close">Never mind</button></div>`;
+}
+function voteModalHTML(){
+  const asker=Object.keys(S.vote.yes)[0];
+  return `<div class="scrim center"><div class="sheet">${OWL.replace('class="owl"','style="width:54px;height:54px;float:right"')}<h2 class="cin">${nm(asker)} wants to go back a turn</h2><p>That would rewind to just before: <b>${lastTurnLabel()}</b></p>
+   <div class="actions"><button class="btn won" data-act="vote" data-s="${seat()}">Agree, go back</button><button class="btn alt" data-act="novote" data-s="${seat()}">No, keep playing</button></div></div></div>`;
+}
+function waitJoinHTML(){
+  return `<div class="scrim center"><div class="sheet"><h2 class="cin">Joining game ${G.gid}\u2026</h2><p>Waiting for the host\u2019s invite. ${G.net.internet?'Check the code matches the one on the other phone. If they just started, this takes a moment.':''}${G.net.sound?' Hold the phones close; ask the host to tap Resend in their Link menu.':''}</p>
+   <p class="sub" id="netst">${G.net.internet?'Internet: '+NET.status:''}</p>
+   <div class="actions"><button class="btn alt" data-act="link">Link settings</button><button class="btn alt" data-act="joincancel">Cancel</button></div></div></div>`;
+}
+function choiceHTML(){
+  const a=actorNow(), mine=canAct(), o=E.opp(a);
+  let title='', body='';
+  if(S.phase==='choose'){ title=`Who starts Age ${ROM[S.age+1]}?`;
+    body = mine?`<p class="sub">${nm(a)} decides (weaker army${S.mil===0?', or played last':''}).</p><div class="actions"><button class="btn won" data-act="start" data-s="${a}">${nm(a)} goes first</button><button class="btn alt" data-act="start" data-s="${o}">${nm(o)} goes first</button></div>` : '';
+  } else { const pd=S.pending[0];
+    if(pd.k==='token'||pd.k==='library'){ title=pd.k==='token'?'Science pair! Take a progress token':'The Great Library: keep one';
+      const list=pd.k==='token'?S.board:pd.opts;
+      body=`<div class="pickgrid">${list.map(t=>`<button class="pick" ${mine?`data-act="pickt" data-t="${t}"`:'disabled'}>${tokIc(t)}<b>${TOKENS[t].n}</b><span>${TOKENS[t].d}</span></button>`).join('')}</div>`; }
+    else if(pd.k==='destroy'){ title=`Tear down one of ${nm(o)}’s ${pd.t==='raw'?'brown':'grey'} cards`;
+      body=pickList(S.P[o].cards.filter(c=>CARDS[c].t===pd.t),'destroy',c=>`Tear down ${CARDS[c].n}`,mine); }
+    else if(pd.k==='maus'){ title='The Mausoleum: rebuild a discarded card free';
+      body=pickList([...new Set(S.discard)],'maus',c=>`Rebuild ${CARDS[c].n} for free`,mine); }
+  }
+  return `<div class="scrim center"><div class="sheet"><div class="sx"><button class="close" data-act="peek" aria-label="Close and look at the board">✕</button></div><h2 class="cin">${title}</h2>${mine?'':`<p class="sub">Waiting for ${nm(a)} to choose…</p>`}${body}
+    <div class="actions"><button class="btn alt" data-act="peek">Look at the board first</button></div></div></div>`;
+}
+function pickList(list, actName, label, mine){
+  return `<p class="sub">Tap a card to read it${mine?', then confirm':''}.</p><div class="clist">${list.map(c=>{ const C=CARDS[c], open=ui.csel===c;
+    return `<div><button class="citem t-${C.t}" data-act="csel" data-c="${c}" aria-expanded="${open}" style="width:100%;text-align:left${open?';box-shadow:inset 4px 0 0 var(--c),inset 0 0 0 2px var(--c)':''}"><b>${C.n}</b><span class="e">${effHTML(C)}</span></button>
+     ${open?`<div class="box" style="margin:4px 0 8px"><div class="sub">${TYPES[C.t]} \u00b7 Age ${ROM[Math.min(3,C.a)]}</div><ul class="lines">${describe(C).map(l=>`<li>${l}</li>`).join('')}</ul>${C.t==='gld'?guildNow(C,actorNow()):''}
+       ${mine?`<button class="btn main" style="width:100%" data-act="${actName}" data-c="${c}">${label(c)}</button>`:''}</div>`:''}</div>`; }).join('')}</div>`;
+}
+function overHTML(){
+  const w=S.winner, sc=S.score||{A:E.scoreOf(S,'A'),B:E.scoreOf(S,'B')};
+  const rows=[['civ','Civic (blue)'],['sci','Science (green)'],['com','Commerce (yellow)'],['gld','Guilds'],['won','Wonders'],['tok','Progress tokens'],['mil','Military'],['coin','Treasury (coins ÷3)']];
+  const how={military:'conquered the enemy capital',science:'collected six different science symbols',civil:'built the greatest civilization'}[w.how];
+  return `<div class="scrim center"><div class="sheet"><div class="sx"><button class="close" data-act="closeover" aria-label="Close">✕</button></div><div class="banner"><svg viewBox="0 0 120 80"><g transform="translate(24 2) scale(3)" >${LAUREL.replace('fill="#2f6fb5"','fill="#e5b44f"')}</g></svg>
+   <h2 class="cin">${w.who==='tie'?'A shared victory!':nm(w.who)+' wins!'}</h2><p class="sub">${w.who==='tie'?'Points and blue cards are tied.':nm(w.who)+' '+how+'.'}</p></div>
+   ${w.how==='civil'?'':'<p class="sub">Supremacy ends the game instantly; points are shown just for fun.</p>'}
+   <table class="score"><tr><th></th><th>${nm('A')}</th><th>${nm('B')}</th></tr>${rows.map(([k,l])=>`<tr><td>${l}</td><td data-count="${sc.A[k]}">${sc.A[k]}</td><td data-count="${sc.B[k]}">${sc.B[k]}</td></tr>`).join('')}
+   <tr class="tot"><td>Total</td><td data-count="${sc.A.total}">${sc.A.total}</td><td data-count="${sc.B.total}">${sc.B.total}</td></tr></table>
+   <div class="actions"><button class="btn won" data-act="rematch">Rematch</button><button class="btn alt" data-act="closeover">Look at the board</button></div></div></div>`;
+}
+
+// ---------- sheets ----------
+function sheetHTML(){
+  const s=ui.sheet; let h='';
+  const X='<div class="sx"><button class="close" data-act="close" aria-label="Close">✕</button></div>';
+  if(s.k==='card') h=cardSheet(s.i);
+  else if(s.k==='cinfo') h=ownedSheet(s.c, s.who);
+  else if(s.k==='winfo') h=wonderSheet(s.w);
+  else if(s.k==='tinfo'){ const T=TOKENS[s.t]; h=`<div class="shead">${tokIc(s.t).replace('class="tk"','class="tk" style="width:52px;height:52px;font-size:18px"')}<div><h2 class="cin">${T.n}</h2><div class="sub">Progress token</div></div></div><p>${T.d}</p><p class="sub">Earn one by owning two cards with the same science symbol. Each symbol pair only earns one token.</p>`; }
+  else if(s.k==='city') h=citySheet(s.who);
+  else if(s.k==='menu') h=menuHTML();
+  else if(s.k==='rules') h=rulesHTML();
+  else if(s.k==='primer') h=primerHTML(s.n||0);
+  else if(s.k==='log') h=`<h2 class="cin">Game log</h2><div>${S.log.slice().reverse().map(l=>`<p style="border-bottom:1px solid #e6d5b0;padding-bottom:6px">${l.w?'<b>'+nm(l.w)+'</b> ':''}${esc(l.t)}</p>`).join('')}</div>`;
+  else if(s.k==='discards') h=`<h2 class="cin">Discard pile</h2><p class="sub">Sold cards land here. The Mausoleum can rebuild one.</p><div class="clist">${S.discard.map(c=>`<div class="citem t-${CARDS[c].t}" data-act="cinfo" data-c="${c}" role="button" tabindex="0" style="cursor:pointer"><b>${CARDS[c].n}</b><span class="e">${effHTML(CARDS[c])}</span></div>`).join('')||'<p>Empty.</p>'}</div>`;
+  else if(s.k==='trackinfo') h=`<h2 class="cin">Conflict track</h2><p>Every shield you build pushes the pawn toward your rival’s capital.</p><ul class="lines"><li>Entering the red zones loots your rival: they lose 2 coins, then 5 coins (each once).</li><li>Reaching their capital (9 spaces) wins the game on the spot.</li><li>Otherwise, at game end the pawn’s position is worth 2, 5 or 10 points to whoever it favours.</li></ul><p class="sub">Right now: ${S.mil===0?'the pawn is centred':nm(S.mil>0?'A':'B')+' leads by '+Math.abs(S.mil)}.</p>`;
+  else if(s.k==='link') h=linkSheet();
+  else if(s.k==='listen') h=listenSheet();
+  else if(s.k==='upgrade') h=upgradeSheet();
+  else if(s.k==='vote') h=voteSheet();
+  else if(s.k==='confirm') h=`<h2 class="cin">${s.title}</h2><p>${s.text}</p><div class="actions"><button class="btn main" data-act="confirmok">${s.ok}</button><button class="btn alt" data-act="close">Cancel</button></div>`;
+  const back = s.back ? `<button class="pill ghost" data-act="back" style="margin-bottom:8px">\u2190 Back</button>` : '';
+  return `<div class="scrim" data-act="scrim"><div class="sheet" role="dialog" aria-modal="true">${X}${back}${h}</div></div>`;
+}
+function cardSheet(i){
+  const s=S.slots[i], c=CARDS[s.c];
+  if(!s.up) return `<h2 class="cin">Face-down card</h2><p>${c.a===4?'A purple <b>guild</b> card. Guilds only appear in Age III (3 of the 7 are mixed in) and reward whichever city is strongest in one area. Open the rules for the full list.':'An Age '+ROM[S.age]+' card.'} It flips face-up as soon as no card overlaps it.</p>`;
+  const acc=E.access(S,i), who=pricer(), can=canAct()&&S.phase==='play'&&acc, q=E.cardQuote(S,who,s.c), me=S.P[who];
+  let costBox='';
+  if(q.chain){ const src=me.cards.find(id=>CARDS[id].chain===c.free); costBox=`<div class="box good">${ic('link')} <b>Free for ${nm(who)}</b>: you own ${CARDS[src].n}, which chains into this card.${E.hasTok(me,'urban')?' Urbanism pays you 4 coins too.':''}</div>`; }
+  else if(!c.cc && !c.cr) costBox=`<div class="box good"><b>Costs nothing.</b></div>`;
+  else {
+    const pr=E.prod(me), lines=[];
+    if(c.cc) lines.push(`${c.cc} coin${c.cc>1?'s':''} paid to the bank.`);
+    if(c.cr){ const have=[...c.cr].filter((r,k,a)=>a.slice(0,k+1).filter(x=>x===r).length<=pr[r]);
+      if(have.length) lines.push(`✓ Covered free by ${nm(who)}’s production: ${resList(have.join(''))}.`);
+      const buy=Object.entries(q.buy||{});
+      if(buy.length) lines.push('Must buy from the bank: '+buy.map(([r,n])=>`${n} ${RN[r]} at ${q.prices[r]} each <span class="sub">(${q.prices[r]===1?'your depot price':'2 + '+(q.prices[r]-2)+' that '+nm(E.opp(who))+' makes'})</span>`).join('; ')+'.');
+      else if(!q.saved) lines.push('Your own production (and flexible cards) cover every resource.');
+      if(q.saved) lines.push(`Masonry saves you ${q.saved} resource${q.saved>1?'s':''}.`); }
+    costBox=`<div class="box ${q.ok?'good':'bad'}"><b>${nm(who)} pays ${q.total} coin${q.total===1?'':'s'}</b> (has ${me.coins})<ul class="lines">${lines.map(l=>`<li>${l}</li>`).join('')}</ul></div>`;
+  }
+  let acts='';
+  if(acc && S.phase==='play'){
+    const u=E.uncovers(S,i), downs=u.filter(j=>!S.slots[j].up).length;
+    acts+=`<p class="sub">${u.length?`Taking it opens ${u.length} card${u.length>1?'s':''} for ${nm(E.opp(who))}${downs?` (${downs} face-down, flipped when opened)`:''}.`:'Taking it opens no new cards.'}</p>`;
+    if(prefs.coach){ const ev=evalCard(i,who); if(ev.why.length) acts+=`<p class="sub">${OWL.replace('class="owl"','style="width:22px;height:22px;vertical-align:-6px"')} Coach: ${esc(ev.why.join(', '))}.</p>`; }
+    if(can){
+      const dv=E.discardValue(S,who);
+      acts+=`<div class="actions"><button class="btn main" data-act="build" data-i="${i}" ${q.ok?'':'disabled'}>Build${q.ok?` · ${q.total?q.total+(q.total===1?' coin':' coins'):'free'}`:`<small>need ${q.total-me.coins} more coins</small>`}</button>
+       <button class="btn alt" data-act="discard" data-i="${i}">Sell for ${dv} coins <small>(2 + 1 per yellow card)</small></button>`;
+      if(E.canWonder(S,who)){
+        acts+=`<h3 class="cin" style="margin:6px 0 0">Or spend it to build a wonder</h3><div class="box" style="margin:2px 0"><b>How this works:</b> you give up this card and get <u>none</u> of its effect. Instead it becomes the \u201cbuilding permit\u201d for one of your wonders. You pay the <b>wonder\u2019s</b> cost (not the card\u2019s), the wonder\u2019s powers kick in right away, and the card is slid face-down under the wonder, out of the game.<br><span class="sub">Good when this card is useless to you, or when you want to keep it away from ${nm(E.opp(who))}.</span></div>`+me.won.filter(w=>!w.b&&!w.gone).map(w=>{ const wq=E.wonderQuote(S,who,w.id), W=WONDERS[w.id];
+          return `<button class="btn won" data-act="wonder" data-i="${i}" data-w="${w.id}" ${wq.ok?'':'disabled'} style="flex-direction:column;gap:2px"><span>Build ${W.n} \u00b7 ${wq.ok?(wq.total?wq.total+(wq.total===1?' coin':' coins'):'free'):'need '+(wq.total-me.coins)+' more coin'+(wq.total-me.coins===1?'':'s')}</span><small style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:center">Gives: ${effHTML(W)}</small></button>`; }).join('');
+      } else if(S.built>=7) acts+=`<p class="sub">All seven wonders are built; no more can be.</p>`;
+      acts+='</div>';
+    }
+  } else if(S.phase==='play') acts=`<p class="sub">Covered by another card. Take the cards overlapping it first.</p>`;
+  return `<div class="shead t-${c.t}"><span class="sw"></span><div><h2 class="cin">${c.n}</h2><div class="sub">${TYPES[c.t]} · Age ${ROM[Math.min(3,c.a)]}</div></div></div>
+    <div class="big-eff">${effHTML(c)}</div><ul class="lines">${describe(c).map(l=>`<li>${l}</li>`).join('')}</ul>
+    ${c.t==='gld'?guildNow(c,who):''}<p><span class="sub">Cost:</span> ${costHTML(c)||'free'}</p>${costBox}${acts}`;
+}
+function guildNow(c,who){
+  const f=p=>c.g==='rawman'?E.ofType(p,'raw')+E.ofType(p,'man'):c.g==='wonder'?E.builtW(p):c.g==='money'?p.coins:E.ofType(p,c.g);
+  const a=f(S.P.A), b=f(S.P.B), n=Math.max(a,b), pts=c.g==='wonder'?2*n:c.g==='money'?Math.floor(n/3):n, coins=(c.g==='wonder'||c.g==='money')?0:n;
+  const what=c.g==='money'?'coins':c.g==='wonder'?'built wonders':KIND[c.g]+'s';
+  return `<div class="box"><b>Right now:</b> ${nm('A')} has ${a} ${what}, ${nm('B')} has ${b}. The higher count (${n}) is what counts, even if it\u2019s your rival\u2019s. Built today it would pay <b>${coins} coin${coins===1?'':'s'}</b> and be worth about <b>${pts} point${pts===1?'':'s'}</b>; the final value is counted at game end.</div>`;
+}
+function ownedSheet(id, who){
+  const c=CARDS[id], where = who ? `In ${nm(who)}\u2019s city` : 'In the discard pile';
+  let extra='';
+  if(who && c.chain){ const u=unlocks(c.chain); if(u.length) extra+=`<div class="box good">${ic('link')} ${nm(who)} can build ${u.map(x=>'<b>'+x.n+'</b>').join(' or ')} for free when it shows up.</div>`; }
+  if(c.t==='gld') extra+=guildNow(c, who||actorNow()||'A');
+  if(c.prod && who){ const pr=E.prod(S.P[who]); extra+=`<p class="sub">${nm(who)}’s total production is now ${[...new Set(c.prod)].map(r=>pr[r]+' '+RN[r]).join(', ')}. That amount is available for free on every single build.</p>`; }
+  return `<div class="shead t-${c.t}"><span class="sw"></span><div><h2 class="cin">${c.n}</h2><div class="sub">${TYPES[c.t]} \u00b7 Age ${ROM[Math.min(3,c.a)]} \u00b7 ${where}</div></div></div>
+    <div class="big-eff">${effHTML(c)}</div><ul class="lines">${describe(c).map(l=>`<li>${l}</li>`).join('')}</ul>${extra}<p><span class="sub">Original cost:</span> ${costHTML(c)||'free'}</p>`;
+}
+function wonderSheet(wid){
+  const W=WONDERS[wid]; let owner=null, st=null;
+  for(const p of ['A','B']){ const w=S.P[p].won.find(x=>x.id===wid); if(w){ owner=p; st=w; } }
+  let extra='';
+  if(owner && !st.b && !st.gone){ const q=E.wonderQuote(S,owner,wid); extra=`<div class="box ${q.ok?'good':'bad'}">${nm(owner)} would pay <b>${q.total} coin${q.total===1?'':'s'}</b> right now (has ${S.P[owner].coins}).${E.hasTok(S.P[owner],'archi')?' Architecture saves 2 resources.':''}</div><p class="sub"><b>How to build it:</b> on your turn, tap any open card in the pyramid and choose \u201cBuild ${W.n}\u201d. You pay this wonder\u2019s cost; the card you picked is used up as its building permit (you don\u2019t get the card\u2019s effect). Any card works, so a card you don\u2019t need is perfect for it.</p>`; }
+  return `<div class="shead t-won"><span class="sw"></span><div><h2 class="cin">${W.n}</h2><div class="sub">Wonder${owner?' · '+nm(owner)+(st.b?' · built':st.gone?' · lost':''):''}</div></div></div>
+   <div class="big-eff">${effHTML(W)}</div><ul class="lines">${describe(W).map(l=>`<li>${l}</li>`).join('')}</ul><p><span class="sub">Cost:</span> ${costHTML(W)}</p>${extra}
+   <p class="sub">Only 7 of the 8 drafted wonders can ever be built. When the 7th goes up, the last one is lost.</p>`;
+}
+function citySheet(who){
+  const p=S.P[who], sc=E.scoreOf(S,who), order=['raw','man','civ','sci','com','mil','gld'];
+  const groups=order.map(t=>{ const cs=p.cards.filter(id=>CARDS[id].t===t); return cs.length?`<h3 class="cin">${TYPES[t]}s</h3><div class="clist">${cs.map(id=>`<div class="citem t-${t}" data-act="cinfo" data-c="${id}" data-who="${who}" role="button" tabindex="0" style="cursor:pointer"><b>${CARDS[id].n}</b><span class="e">${effHTML(CARDS[id])}</span></div>`).join('')}</div>`:''; }).join('');
+  return `<h2 class="cin">${nm(who)}’s city</h2><p class="sub" style="margin-top:0">Tap any card or wonder to read it.</p><div class="box"><b>How resources work:</b> brown and grey cards don’t hand you items each turn. Each one is a permanent supply: whenever you build, every resource you produce is used for free, then it’s all available again for the next build. ${nm(who)}’s production: ${RES.map(r=>`<span class="res" style="color:var(--pink)">${ic(r)}${E.prod(p)[r]}</span>`).join(' ')}</div><p class="sub">${p.coins} coins · ${sc.total} points so far · chains: ${[...E.chains(p)].length}</p>
+   <table class="score"><tr><td>Blue</td><td>${sc.civ}</td><td>Green</td><td>${sc.sci}</td><td>Yellow</td><td>${sc.com}</td></tr><tr><td>Guilds</td><td>${sc.gld}</td><td>Wonders</td><td>${sc.won}</td><td>Tokens</td><td>${sc.tok}</td></tr><tr><td>Military</td><td>${sc.mil}</td><td>Coins</td><td>${sc.coin}</td><td></td><td></td></tr></table>
+   ${p.tok.length?`<h3 class="cin">Progress tokens</h3>${p.tok.map(t=>`<p>${tokIc(t)} <b>${TOKENS[t].n}</b>: ${TOKENS[t].d}</p>`).join('')}`:''}
+   <h3 class="cin">Wonders</h3><div class="clist">${p.won.map(w=>`<div class="citem t-won" data-act="winfo" data-w="${w.id}" role="button" tabindex="0" style="cursor:pointer"><b>${WONDERS[w.id].n}${w.b?' ✓':w.gone?' (lost)':''}</b><span class="e">${effHTML(WONDERS[w.id])}</span></div>`).join('')||'<p>None yet.</p>'}</div>
+   ${groups||'<p>No buildings yet.</p>'}`;
+}
+function menuHTML(){
+  const net=isNet();
+  let link='';
+  if(!net) link=`<p class="sub">Both players share this phone. Want to each use your own phone?</p><div class="actions"><button class="btn won" data-act="upgrade">Play on two phones\u2026</button></div>`;
+  else {
+    link=`<p class="sub">Code <span class="code">${G.gid}</span> \u00b7 you are <b>${nm(G.mySeat)}</b> \u00b7 ${modeLabel()}</p><div class="actions"><button class="btn alt" data-act="link">Connection & sound\u2026</button>`;
+    if(watching()) link+=`<button class="btn alt" data-act="takeover">Take over: play both sides on this phone</button>`;
+    else if(G.oneSeat) link+=`<button class="btn won" data-act="twophones">Switch back to two phones</button>`;
+    else link+=`<button class="btn alt" data-act="onephone">Switch to one phone<small>this phone plays both sides; the other watches</small></button>`;
+    link+='</div>';
+  }
+  return `<h2 class="cin">Menu</h2><h3 class="cin">Phones</h3>${link}
+   <h3 class="cin">Help</h3>
+   <div class="row"><span>Coach tips & suggestions</span><button class="switch ${prefs.coach?'on':''}" data-act="pref" data-p="coach" aria-label="Coach"></button></div>
+   <div class="row"><span>Flip board to whoever\u2019s turn it is</span><button class="switch ${prefs.flip?'on':''}" data-act="pref" data-p="flip" aria-label="Flip"></button></div>
+   <div class="row"><span>\u201cPass the phone\u201d screen</span><button class="switch ${prefs.gate?'on':''}" data-act="pref" data-p="gate" aria-label="Pass screen"></button></div>
+   <div class="row"><span>Turn recap animation<br><small class="sub">What each turn added: production, coins, points</small></span><button class="switch ${prefs.recap?'on':''}" data-act="pref" data-p="recap" aria-label="Turn recap"></button></div>
+   <div class="row"><span>Reset one-time rule tips</span><button class="pill ghost" data-act="resettips">Reset</button></div>
+   ${net?'':`<h3 class="cin">Players</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input type="text" id="rnA" maxlength="8" value="${nm('A')}" aria-label="Player 1 name"><input type="text" id="rnB" maxlength="8" value="${nm('B')}" aria-label="Player 2 name"></div><div class="actions"><button class="btn alt" data-act="rename">Save names</button></div>`}
+   <div class="actions"><button class="btn alt" data-act="rules">Rules & icon guide</button><button class="btn alt" data-act="primer">Quick tutorial</button>
+   <button class="btn alt" data-act="home">Home: all games</button><button class="btn alt" data-act="askrematch">New game, same players</button></div>`;
+}
+function linkSheet(){
+  if(!isNet()) return `<h2 class="cin">One phone</h2><p>This game is pass-and-play on this phone. To use two phones, open the menu and choose <b>Play on two phones</b>; the other phone catches up on every move so far.</p><div class="actions"><button class="btn won" data-act="upgrade">Play on two phones\u2026</button></div>`;
+  const snd=SND.available();
+  return `<h2 class="cin">Connection</h2><p class="sub">Game code <span class="code" style="font-size:20px">${G.gid}</span> \u00b7 you are <b>${nm(G.mySeat||G.hostSeat||'A')}</b></p>
+   <div class="row"><span><b>Internet</b><br><small class="sub" id="netst">${netLine()}</small></span><button class="switch ${G.net.internet?'on':''}" data-act="tnet" aria-label="Internet"></button></div>
+   ${snd?`<div class="row"><span><b>Sound</b><br><small class="sub">Chirps from speaker to microphone. Keep phones within a metre or so.</small></span><button class="switch ${G.net.sound?'on':''}" data-act="tsnd" aria-label="Sound"></button></div>
+   <details class="adv"><summary>Sound settings & diagnostics</summary>
+   <label class="sub" for="sproto" style="display:block;margin-top:6px">Sound mode (each phone hears every mode automatically)</label>
+   <select id="sproto">${SND.PROTOS.map(([k,l])=>`<option value="${k}" ${SND.opt.proto===k?'selected':''}>${l}</option>`).join('')}</select>
+   <label class="sub" for="svol" style="display:block;margin-top:10px">Chirp volume</label><input type="range" id="svol" min="5" max="100" step="5" value="${SND.opt.vol}">
+   <div class="meter"><i id="lvl"></i></div>
+   <div class="actions" style="grid-template-columns:1fr 1fr"><button class="btn alt" data-act="stest" ${SND.started?'':'disabled'}>Test speaker</button><button class="btn alt" data-act="resendsnd" ${SND.started&&G.net.sound?'':'disabled'}>Resend by sound</button></div>
+   <button class="btn alt" style="width:100%;margin-top:8px" data-act="fullsnd" ${SND.started&&G.net.sound?'':'disabled'}>Send the whole game by sound</button>
+   <p class="diag" id="diag">${esc(SND.diag(' \u00b7 move #'+G.moves.length))}</p></details>`:''}
+   <div class="actions"><button class="btn main" data-act="resend">Resend everything</button></div>
+   <p class="sub">After a long break (the relay keeps moves ~12 hours), tap Resend everything on either phone.</p>`;
+}
+function netLine(){ if(!G||!G.net.internet) return 'Off'; const st=NET.status; return (st==='online'?'Connected to the relay':st==='connecting'?'Connecting\u2026':st==='off'?'Off':'Reconnecting\u2026')+(NET.pending?` \u00b7 ${NET.pending} waiting to send`:'')+(NET.lastErr?' \u00b7 '+NET.lastErr:''); }
+function listenSheet(){
+  return `<h2 class="cin">Listening for an invite\u2026</h2><p>On the other phone, tap <b>Host by sound</b> (or <b>Resend by sound</b> in its Link menu). Hold the phones close, speaker toward microphone.</p>
+   <div class="meter"><i id="lvl"></i></div><p class="diag" id="diag">${esc(SND.diag())}</p>
+   <label class="sub" for="sproto">Sound mode for my replies</label><select id="sproto">${SND.PROTOS.map(([k,l])=>`<option value="${k}" ${SND.opt.proto===k?'selected':''}>${l}</option>`).join('')}</select>
+   <div class="actions"><button class="btn alt" data-act="joinsndcancel">Cancel</button></div>`;
+}
+function upgradeSheet(){
+  const snd=SND.available(), seatSel=ui.upSeat||'A', via=ui.upVia||'internet';
+  return `<h2 class="cin">Play on two phones</h2><p class="sub">This phone becomes the host. The other phone joins and catches up on every move so far.</p>
+   <h3 class="cin">Who is holding this phone?</h3><div class="seg"><button data-act="upseat" data-s="A" class="${seatSel==='A'?'on':''}">${nm('A')}</button><button data-act="upseat" data-s="B" class="${seatSel==='B'?'on':''}">${nm('B')}</button></div>
+   <h3 class="cin">Connect by</h3><div class="seg" style="grid-template-columns:repeat(${snd?3:1},1fr)"><button data-act="upvia" data-v="internet" class="${via==='internet'?'on':''}">Internet</button>${snd?`<button data-act="upvia" data-v="sound" class="${via==='sound'?'on':''}">Sound</button><button data-act="upvia" data-v="both" class="${via==='both'?'on':''}">Both</button>`:''}</div>
+   <div class="actions"><button class="btn won" data-act="upgo">Start hosting</button></div>`;
+}
+function rulesHTML(){
+  const g=(a,b)=>`<span>${a}</span><span>${b}</span>`;
+  return `<h2 class="cin">How to play</h2><p class="sub">Two rivals, three ages, 20 cards per age.</p>
+  <details open><summary>Three ways to win</summary><ul class="lines"><li><b>Military:</b> push the conflict pawn into your rival’s capital. Instant win.</li><li><b>Science:</b> own 6 of the 7 different science symbols. Instant win.</li><li><b>Civilian:</b> otherwise, most points after Age III wins (tie: most blue points).</li></ul></details>
+  <details><summary>Your turn</summary><p>Take one <b>open</b> card (nothing overlapping it) and do one thing with it:</p><ul class="lines"><li><b>Build it</b> into your city by paying its cost.</li><li><b>Sell it</b> for 2 coins + 1 per yellow card you own.</li><li><b>Build a wonder</b>: the card you took becomes a building permit. Pay the <i>wonder’s</i> cost (the card’s own cost and effect don’t matter), get the wonder’s powers, and slide the card face-down under it. Any card works, so this is a great use for a card you don’t need.</li></ul><p>Face-down cards flip as soon as they’re uncovered. Then it’s your rival’s turn, unless you earned <b>Play again</b>.</p></details>
+  <details><summary>Paying: resources, trading, chains</summary><ul class="lines"><li>Your brown and grey cards produce resources every turn. They’re never spent.</li><li>Missing a resource? Buy it from the bank: <b>2 coins + 1 for each of that resource your rival produces</b> (brown/grey cards only). Yellow depots fix a price at 1.</li><li><b>Chains:</b> some cards show a link. If you own the earlier card, the later one is free. Card details tell you which.</li></ul></details>
+  <details><summary>Card colours</summary><div class="glossary">${g('<i class="cc t-raw">&nbsp;</i>','Brown: raw materials (Wood, Clay, Stone)')}${g('<i class="cc t-man">&nbsp;</i>','Grey: manufactured goods (Glass, Papyrus)')}${g('<i class="cc t-civ">&nbsp;</i>','Blue: civic buildings, points')}${g('<i class="cc t-sci">&nbsp;</i>','Green: science symbols, some points')}${g('<i class="cc t-com">&nbsp;</i>','Yellow: coins, trade discounts, flexible resources')}${g('<i class="cc t-mil">&nbsp;</i>','Red: shields for the conflict track')}${g('<i class="cc t-gld">&nbsp;</i>','Purple: guilds (Age III), points for the city strongest in something')}</div></details>
+  <details><summary>Military</summary><p>Each shield moves the pawn one space toward your rival. Entering their red zones loots 2, then 5 of their coins. Reach the capital (9) to win. At game end the pawn is worth 2, 5 or 10 points.</p></details>
+  <details><summary>Science & progress tokens</summary><p>Each green card has one of 7 symbols. Own <b>two of the same</b> and you take a progress token from the board (a permanent power). Own <b>six different</b> and you win instantly.</p>${Object.values(TOKENS).map(t=>`<p>${tokIc(t.id)} <b>${t.n}:</b> ${t.d}</p>`).join('')}</details>
+  <details><summary>Wonders</summary><p>Before Age I you draft 4 wonders each (order: 1-2-1, then the reverse). To build one, take any open card on your turn and spend it as the wonder’s building permit: you pay the wonder’s cost, get its powers, and the card is used up (its own effect is ignored). Only 7 can ever be built, so the last one unbuilt is lost.</p>${Object.values(WONDERS).map(w=>`<p><b>${w.n}</b> ${costHTML(w)}: ${describe(w).join(' ')}</p>`).join('')}</details>
+  <details><summary>Guilds (purple, Age III only)</summary><p>Three of the seven guilds are shuffled into Age III. Each one looks at <b>both</b> cities and rewards you based on whichever has the most of one thing, so a guild can cash in on your rival\u2019s strength. Most also pay coins the moment you build them. Points are counted at game end.</p>${Object.values(CARDS).filter(c=>c.t==='gld').map(c=>`<p><b>${c.n}</b> ${costHTML(c)}: ${describe(c).join(' ')}</p>`).join('')}<p class="sub">Tip: guilds are pricey (4\u20135 resources). Taking one also denies it to your rival.</p></details>
+  <details><summary>Ages & final scoring</summary><p>When the pyramid is empty, the age ends. The player with the weaker army chooses who starts the next one (if armies are level, whoever took the last card chooses). After Age III, add up blue, green, yellow, guild and wonder points, progress tokens, military, and 1 point per 3 coins.</p></details>
+  <details><summary>Icon guide</summary><div class="glossary">${RES.map(r=>g(ic(r),RN[r])).join('')}${g(coinIc(3),'Coins')}${g(vpIc(4),'Victory points')}${g(ic('shield'),'Shield')}${g(ic('link'),'Free through a chain')}${g(ic('again'),'Play again')}${g(ic('break'),'Tear down a rival card')}${g(ic('grave'),'Build from discard pile')}${g(ic('token'),'Take a progress token')}${Object.keys(SCN).map(s=>g(sciIc(s),'Science: '+SCN[s])).join('')}</div></details>`;
+}
+const PRIMER=[
+ ['Your goal','Build a civilization over three ages. Win by <b>conquest</b>, by <b>science</b> (6 different symbols), or by having the most <b>points</b> at the end.'],
+ ['The card pyramid','Each age deals 20 cards in a pyramid. You may take any <b>glowing</b> card: one with nothing overlapping it. Taking cards uncovers others, so watch what you open for your rival.'],
+ ['One card, three choices','With the card you take: <b>build</b> it (pay its cost), <b>sell</b> it for coins, or spend it as the permit to <b>build one of your wonders</b> (you pay the wonder’s cost instead, and the card itself is used up).'],
+ ['Resources & trading','Brown and grey cards are a permanent supply, not items you collect. Each build uses your production for free, and it’s never spent. Missing a resource? Buy it for 2 coins + 1 per copy your rival produces. Early resource cards make everything cheaper later.'],
+ ['Chains, military, science','Linked cards build free later. Red cards push the conflict pawn; get it to their capital and you win. Green symbols: pairs earn progress tokens.'],
+ ['The coach has your back','Keep the owl on: it explains every situation, prices every card for you, warns about threats and suggests a move. Tap any card for full details.']];
+function primerHTML(n){ const [t,p]=PRIMER[n];
+  return `<div style="text-align:center">${OWL.replace('class="owl"','style="width:64px;height:64px"')}</div><h2 class="cin" style="text-align:center">${t}</h2><p style="font-size:17px">${p}</p><p class="sub" style="text-align:center">${n+1} / ${PRIMER.length}</p>
+   <div class="actions">${n<PRIMER.length-1?`<button class="btn main" data-act="primer" data-n="${n+1}">Next</button>`:`<button class="btn main" data-act="close">Let’s play</button>`}${n>0?`<button class="btn alt" data-act="primer" data-n="${n-1}">Back</button>`:''}</div>`; }
+
+// ---------- one-time tips ----------
+const TIPS = {
+  prod:['How resources work','Brown and grey cards don’t give you items each turn. They’re a permanent supply: every build uses your production for free, and it’s never spent. The row next to “Makes” shows your total.'],
+  reveal:['Cards flip over','A face-down card turns face-up once nothing overlaps it. Now anyone can see it.'],
+  trade:['You just traded','Missing resources are bought from the bank: 2 coins + 1 for each one your rival produces. Your own resource cards make this cheaper.'],
+  chain:['Chain build!','You owned the earlier card in the chain, so this one was free. Card details always show what a card unlocks.'],
+  loot:['Looting!','The conflict pawn entered a red zone, so the losing side dropped coins. Each loot token triggers only once.'],
+  pair:['Science pair','Two matching science symbols earn a progress token. Collecting 6 different symbols wins instantly.'],
+  again:['Play again','That wonder grants an extra turn right now.'],
+  wonder:['Wonder built','Only 7 of the 8 wonders can be built. Once the 7th goes up, the last one is lost for good.'],
+  age:['A new age','New pyramid, pricier cards. The player behind on the conflict track chose who starts.']
+};
+let recapTimer=null;
+function computeRecap(P,N){
+  if(!P || P.id!==N.id || N.v<=P.v || (N.fx||[]).some(f=>f.k==='undo')) return null;
+  if(!(N.fx||[]).some(f=>['take','token','maus','destroy'].includes(f.k))) return null;
+  const head=N.log.filter(l=>l.v>P.v && l.v<=N.v).slice(0,3);
+  const players=['A','B'].map(w=>{
+    const a=P.P[w], b=N.P[w], chips=[], pa=E.prod(a), pb=E.prod(b);
+    b.cards.filter(c=>!a.cards.includes(c)).forEach(c=>chips.push(`<span class="rc t-${CARDS[c].t}"><i class="cc t-${CARDS[c].t}"></i>${CARDS[c].n}</span>`));
+    a.cards.filter(c=>!b.cards.includes(c)).forEach(c=>chips.push(`<span class="rc bad">Lost ${CARDS[c].n}</span>`));
+    RES.forEach(r=>{ const d=pb[r]-pa[r]; if(d) chips.push(`<span class="rc ${d>0?'good':'bad'}">${d>0?'+':'\u2212'}${Math.abs(d)} ${ic(r)} production</span>`); });
+    const fa=E.flexes(a).length, fb=E.flexes(b); if(fb.length>fa) chips.push(`<span class="rc good">+ ${[...fb[fb.length-1]].map(r=>ic(r)).join('/')} production (one of)</span>`);
+    const dc=b.coins-a.coins; if(dc) chips.push(`<span class="rc ${dc>0?'good':'bad'}">${coinIc(Math.abs(dc),dc<0)} coins</span>`);
+    b.won.forEach(x=>{ const y=a.won.find(z=>z.id===x.id); if(x.b&&y&&!y.b) chips.push(`<span class="rc gold">${ic('pyramid')} ${WONDERS[x.id].n}</span>`); });
+    b.tok.filter(t=>!a.tok.includes(t)).forEach(t=>chips.push(`<span class="rc good">${tokIc(t)} ${TOKENS[t].n}</span>`));
+    const sa=E.symbols(a), sb=[...E.symbols(b)].filter(s=>!sa.has(s)); sb.forEach(s=>chips.push(`<span class="rc good">${sciIc(s)} new symbol</span>`));
+    const dv=E.scoreOf(N,w).total-E.scoreOf(P,w).total; if(dv) chips.push(`<span class="rc ${dv>0?'good':'bad'}">${vpIc(Math.abs(dv))} ${dv>0?'points':'points lost'}</span>`);
+    return {w, chips, prod:pb, changed:RES.filter(r=>pb[r]!==pa[r])};
+  });
+  const dm=N.mil-P.mil; let mil='';
+  if(dm){ const tow=dm>0?'B':'A'; mil=`<span class="rc bad">${ic('shield').repeat(Math.min(3,Math.abs(dm)))} Pawn moves ${Math.abs(dm)} toward ${nm(tow)}\u2019s capital</span>`; }
+  return {head, players, mil, v:N.v};
+}
+function recapHTML(r, inGate){
+  const ps=r.players.filter(p=>p.chips.length);
+  return `<div class="${inGate?'recap ingate':'recap'}" ${inGate?'':'data-act="recapok"'} role="status"><div class="rtitle cin">Last turn</div>
+   ${r.head.map(l=>`<div class="rhead">${l.w?'<b>'+nm(l.w)+'</b> ':''}${esc(l.t)}</div>`).join('')}
+   ${ps.map((p,k)=>`<div class="rrow"><div class="rname">${nm(p.w)}</div><div class="rchips">${p.chips.map((c,j)=>c.replace('class="rc','style="animation-delay:'+(.15+k*.35+j*.12).toFixed(2)+'s" class="rc')).join('')}</div>
+     ${p.changed.length?`<div class="rprod"><span class="sub">Production now (free on every build, never used up):</span> ${RES.map(x=>`<span class="res ${p.prod[x]?'':'zero'} ${p.changed.includes(x)?'pulse':''}">${ic(x)}${p.prod[x]}</span>`).join(' ')}</div>`:''}</div>`).join('')}
+   ${r.mil?`<div class="rchips" style="margin-top:6px">${r.mil}</div>`:''}
+   ${inGate?'':'<div class="rtap">Tap to close</div>'}</div>`;
+}
+function tip(k){ if(!prefs.coach || prefs.seen[k] || !TIPS[k]) return; prefs.seen[k]=1; savePrefs(); ui.toastQ.push({t:TIPS[k][0],p:TIPS[k][1]}); }
+
+// ---------- animation ----------
+function captureRects(){ const m={}; document.querySelectorAll('#pyr .card').forEach(n=>{ m[n.dataset.i]=n.getBoundingClientRect(); }); return m; }
+function runFx(prev){
+  if(!S || S.v===ui.lastFx) return; const first=!ui.lastFx; ui.lastFx=S.v;
+  if(first || !prev) return;
+  const fx=S.fx||[], layer=$('#fx');
+  for(const f of fx){
+    if(f.k==='take' && ui.prevRects && ui.prevRects[f.i]) flyCard(f, ui.prevRects[f.i]);
+    if(f.k==='take' && f.how==='build' && (CARDS[f.c].prod||CARDS[f.c].flex)) tip('prod');
+    if(f.k==='reveal'){ const n=document.querySelector(`#pyr .card[data-i="${f.i}"]`); if(n){ n.classList.add('flip'); } tip('reveal'); }
+    if(f.k==='coins') floatAt(document.getElementById('coin-'+f.who), (f.d>0?'+':'−')+Math.abs(f.d), f.d>0?'#f7d98a':'#ff9f86');
+    if(f.k==='mil'){ const pw=$('#pawn'), vs=viewSeat(); if(pw && !RM){ const pf=vs==='A'?f.from:-f.from, pt=vs==='A'?f.to:-f.to; pw.style.transition='none'; pw.style.left=((pf+9)/19*100)+'%'; pw.offsetWidth; pw.style.transition=''; pw.style.left=((pt+9)/19*100)+'%'; } }
+    if(f.k==='loot'){ tip('loot'); }
+    if(f.k==='wonder'){ const n=document.querySelector(`#city-${f.who} .wmini[data-w="${f.w}"]`); if(n) n.classList.add('glow'); sparks(n); tip('wonder'); }
+    if(f.k==='pair'||f.k==='token'){ sparks($('.tokens')||document.getElementById('city-'+f.who)); if(f.k==='pair') tip('pair'); }
+    if(f.k==='chain') tip('chain');
+    if(f.k==='trade') tip('trade');
+    if(f.k==='again'){ splash('Play again!', nm(f.who)); tip('again'); }
+    if(f.k==='age'){ splash('Age '+ROM[f.age], ['','The dawn of cities','The rise of empires','The age of glory'][f.age]); if(f.age>1) tip('age'); }
+    if(f.k==='undo') toastNow(f.by?`${nm(f.by)} went back a turn`:'Went back a turn', `Undone: ${f.label?(f.label.w?nm(f.label.w)+' ':'')+esc(f.label.t):'the last turn'}`);
+  }
+  if(S.phase==='over' && prev.phase!=='over') { confetti(); }
+  if(ui.toastQ.length) renderLayer();
+}
+function flyCard(f, r){
+  if(RM) return; const c=CARDS[f.c];
+  let dest = f.how==='wonder'? document.querySelector(`#city-${f.who} .wmini[data-w="${f.w}"]`) : f.how==='discard'? document.getElementById('coin-'+f.who) : document.getElementById('city-'+f.who);
+  if(!dest) return; const d=dest.getBoundingClientRect();
+  const n=document.createElement('div'); n.className='fly'; n.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background:var(--${c.t});`;
+  n.innerHTML=`<div style="font-size:${r.width*.3}px">${f.how==='discard'?coinIc(E.discardValue(S,f.who)):f.how==='wonder'?ic('pyramid'):(c.prod?ic(c.prod[0]):c.flex?ic(c.flex[0]):c.sci?sciIc(c.sci):c.sh?ic('shield'):c.vp?vpIc(c.vp):coinIc(c.coins||1))}</div>`;
+  $('#fx').appendChild(n);
+  const dx=d.left+d.width/2-(r.left+r.width/2), dy=d.top+d.height/2-(r.top+r.height/2);
+  n.animate([{transform:'translate(0,0) rotate(0) scale(1)',opacity:1},{transform:`translate(${dx*.5}px,${dy*.5-60}px) rotate(${f.who==='A'?-12:12}deg) scale(1.15)`,opacity:1,offset:.45},{transform:`translate(${dx}px,${dy}px) rotate(0) scale(.25)`,opacity:.2}],{duration:850,easing:'cubic-bezier(.4,0,.2,1)'}).onfinish=()=>n.remove();
+}
+function floatAt(el,text,color){ if(!el||RM) return; const r=el.getBoundingClientRect(); const n=document.createElement('div'); n.className='float'; n.textContent=text; n.style.cssText=`left:${r.left+r.width/2-12}px;top:${r.top-6}px;color:${color}`; $('#fx').appendChild(n); setTimeout(()=>n.remove(),1400); }
+function splash(t,s){ if(RM) return; const n=document.createElement('div'); n.className='splash'; n.innerHTML=`<div>${esc(t)}<small>${s}</small></div>`; $('#fx').appendChild(n); setTimeout(()=>n.remove(),1900); }
+function sparks(el){ if(!el||RM) return; const r=el.getBoundingClientRect(); for(let k=0;k<16;k++){ const n=document.createElement('div'); n.className='spark'; const a=Math.random()*Math.PI*2, d=30+Math.random()*50;
+  n.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+r.height/2}px;--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px`; $('#fx').appendChild(n); setTimeout(()=>n.remove(),950); } }
+function confetti(){ if(RM) return; const cols=['#e5b44f','#c0392b','#2f6fb5','#2f8f5b','#7d4aa0','#f7f0e1']; for(let k=0;k<90;k++){ const n=document.createElement('div'); n.className='confetti';
+  n.style.cssText=`left:${Math.random()*100}vw;background:${cols[k%6]};animation-duration:${2.2+Math.random()*2}s;animation-delay:${Math.random()*.8}s`; $('#fx').appendChild(n); setTimeout(()=>n.remove(),5200); } }
+function countUp(){ if(ui.countedV===S.v) return; ui.countedV=S.v; document.querySelectorAll('[data-count]').forEach((n,k)=>{ const to=+n.dataset.count; if(RM){ n.textContent=to; return; } n.textContent='0'; const t0=performance.now()+k*40;
+  const step=t=>{ const p=Math.min(1,Math.max(0,(t-t0)/900)); n.textContent=Math.round(to*p*(2-p)); if(p<1) requestAnimationFrame(step); }; requestAnimationFrame(step); }); }
+let toastTimer=null;
+function toastNow(t,p){ ui.toastQ.push({t,p}); renderLayer(); clearTimeout(toastTimer); toastTimer=setTimeout(()=>{ ui.toastQ.shift(); renderLayer(); },3500); }
+
+// ---------- state changes & sync ----------
+function setState(N, local){
+  const P=S; const pa=P&&P.id===N.id?E.actor(P):null;
+  S=N; saveStore();
+  const na=E.actor(S);
+  if(local && S.mode==='pass' && prefs.flip && prefs.gate && pa && na && na!==pa && S.phase!=='over') ui.gate=na;
+  if((S.fx||[]).some(f=>f.k==='undo') || !P || P.id!==S.id) ui.recap=null;
+  if(prefs.recap){ const r=computeRecap(P,S); if(r && r.players.some(p=>p.chips.length)){ ui.recap=r; clearTimeout(recapTimer); recapTimer=setTimeout(()=>{ if(ui.recap===r && !ui.gate){ ui.recap=null; renderLayer(); } }, RM?6000:5200); } }
+  if(na) ui.lastActor=na;
+  if(S.phase!=='play') ui.sheet = ui.sheet && ['menu','rules','log','city','winfo','tinfo','syncinfo','primer','discards','trackinfo','vote','cinfo'].includes(ui.sheet.k)?ui.sheet:null;
+  else if(ui.sheet && ui.sheet.k==='card' && S.slots[ui.sheet.i] && S.slots[ui.sheet.i].t) ui.sheet=null;
+  if(ui.sheet && ui.sheet.k==='vote' && P && P.vote && P.vote.v===P.v && !voteOK()) ui.sheet=null;
+  if(!P || P.phase!=='draft' || S.phase!=='draft') ui.sel=null;
+  if(S.phase!=='pending' && S.phase!=='choose') ui.peek=false;
+  render(P);
+  if(S.phase==='over' && ui.overSeen!==S.v) setTimeout(countUp,60);
+}
+// ---------- store ----------
+function summarize(g,s){
+  try{ s=s||P.replay(g); }catch(e){ return; }
+  const a=E.actor(s), n=g.names;
+  g.sum = s.phase==='over' ? (s.winner.who==='tie'?'Finished: shared victory':`Finished: ${n[s.winner.who]} won`)
+    : !g.mySeat && g.role==='join' ? 'Waiting for the host\u2019s invite'
+    : s.phase==='draft' ? `Drafting \u00b7 ${n[a]} to pick` : `Age ${ROM[s.age]} \u00b7 ${n[a]}\u2019s turn`;
+}
+function saveStore(){ if(G && S){ G.updated=Date.now(); summarize(G,S); } LS.set('games',games); LS.set('cur', G && !ui.home ? G.gid : null); }
+function decorate(N){ N.mode=(G.role==='local'||G.oneSeat)?'pass':'two'; N.names=Object.assign({},G.names); return N; }
+function makeGame(o){ const gid=o.gid||P.newGid();
+  return Object.assign({created:Date.now(),updated:Date.now(),names:{A:'Player 1',B:'Player 2'},moves:[],role:'local',hostSeat:null,mySeat:null,oneSeat:null,xAt:0,hadX:false,
+    net:{internet:false,sound:false},joined:false,sentJnet:false,sentJsnd:false,exp:{},buf:{},warn:null,sndLast:[]},o,{gid}); }
+function safeReplay(g){
+  let s=E.newGame({gid:g.gid,a:g.names.A,b:g.names.B,created:g.created});
+  for(let i=0;i<g.moves.length;i++){ try{ s=E.apply(s,P.decode(s,g.moves[i])); }catch(e){ g.moves.length=i; g.warn='Some moves couldn\u2019t be played. Tap Resend on the other phone.'; break; } }
+  return s;
+}
+function openGame(gid){
+  G=games[gid]; if(!G) return;
+  S=decorate(safeReplay(G)); applied=G.moves.length;
+  ui.home=false; ui.overSeen=S.phase==='over'?S.v:null; ui.lastFx=S.v; ui.gate=null; ui.recap=null; ui.sheet=null; ui.sel=null; ui.lastActor=E.actor(S);
+  if(G.net.internet) NET.connect(G.gid); else NET.disconnect();
+  saveStore(); render();
+}
+function goHome(){ ui.home=true; ui.sheet=null; if(!(ui.joining)) { NET.disconnect(); if(SND.started) SND.stop(); } G=null; S=null; saveStore(); render(); }
+// ---------- local moves ----------
+function act(a){
+  if(a.type==='revert' ? !canUndo() : !canAct()) return;
+  if(a.type==='revert') a.by = isNet()? G.mySeat : null;
+  let code, N;
+  try{ code=P.encode(S,a); N=E.apply(S,a); }catch(e){ toastNow('Not allowed', esc(e.message)); return; }
+  G.moves.push(code); applied=G.moves.length; decorate(N);
+  setState(N,true);
+  if(isNet()) sendMove(G.moves.length-1);
+}
+function castVote(){ ui.sheet=null; act({type:'revert'}); }
+function meta(fn){ fn(G); decorate(S); saveStore(); render(); }
+function sendMove(i){
+  const m=P.msgM(G,i,P.check(S));
+  if(G.net.internet){ const lines=[m]; if(G.role==='join'&&!G.sentJnet&&G.hostSeat){ lines.unshift(P.msgJ(G)); G.sentJnet=true; } NET.publish(G.gid,lines); }
+  if(G.net.sound && SND.started){ const lines=[m]; if(G.role==='join'&&!G.sentJsnd){ lines.unshift(P.msgJ(G)); G.sentJsnd=true; } chirp(lines); }
+  saveStore();
+}
+function chirp(lines){           // pack short messages into chirps of up to ~120 characters
+  const out=[]; let cur='';
+  for(const l of lines){ if(cur && cur.length+1+l.length>120){ out.push(cur); cur=''; } cur=cur?cur+'\n'+l:l; }
+  if(cur) out.push(cur);
+  out.forEach(p=>SND.send(p)); G.sndLast=(G.sndLast||[]).concat(out).slice(-3); saveStore();
+}
+function checksOf(g){ let s=E.newGame({gid:g.gid,a:g.names.A,b:g.names.B}); return g.moves.map(c=>{ s=E.apply(s,P.decode(s,c)); return P.check(s); }); }
+const hello = () => G.role==='join' ? (G.hostSeat?P.msgJ(G):null) : P.msgN(G);
+function fullSync(){
+  const h=hello(); if(!h) return [];
+  const ch=checksOf(G), lines=[h]; G.moves.forEach((c,i)=>lines.push(P.msgM(G,i,ch[i])));
+  if(G.oneSeat) lines.push(P.msgX(G,G.oneSeat)); else if(G.hadX) lines.push(P.msgY(G,G.mySeat));
+  return lines;
+}
+function sendAll(lines){ if(!lines.length) return; if(G.net.internet) NET.publish(G.gid,lines); if(G.net.sound&&SND.started) chirp(lines); }
+function resend(){
+  if(!isNet()) return; let did=[];
+  if(G.net.internet){ NET.publish(G.gid,fullSync()); did.push('internet'); }
+  if(G.net.sound && SND.started){ const last=(G.sndLast&&G.sndLast.length)?G.sndLast:[hello()].filter(Boolean); last.forEach(p=>SND.send(p)); did.push('sound'); }
+  G.warn=null; saveStore(); render();
+  toastNow(did.length?'Resent':'Nothing to resend with', did.length?`Sent again by ${did.join(' and ')}.`:'Turn on internet or sound in Link settings.');
+}
+// ---------- incoming ----------
+function onText(text, via){
+  const m=P.parse(text); if(!m) return;
+  let g=games[m.gid];
+  if(!g){
+    if(m.type!=='N') return;
+    if(ui.joining && via==='sound'){ g=games[m.gid]=makeGame({gid:m.gid,role:'join',net:{internet:false,sound:true}}); applyN(g,m); ui.joining=null; openGame(m.gid); toastNow('Joined!', `You\u2019re playing ${esc(m.name)}. Moves will chirp between the phones.`); return; }
+    if(G && isNet() && !ui.home){ ui.invite=Object.assign({},m,{via}); renderLayer(); }
+    return;
+  }
+  const cur = g===G; let changed=false, rewrite=false, newMoves=false;
+  if(m.type==='N'){ if(g.role==='join' && !g.hostSeat){ applyN(g,m); changed=true; if(cur) toastNow('Connected', `Joined ${esc(m.name)}\u2019s game.`); } }
+  else if(m.type==='J'){ if(g.role==='host'){ const s=E.opp(g.hostSeat); if(g.names[s]!==m.name||!g.joined){ const first=!g.joined; g.names[s]=m.name; g.joined=true; changed=true; if(first&&cur) toastNow(`${esc(m.name)} joined`, 'Connected. Moves now appear on both phones.'); } } }
+  else if(m.type==='M'){
+    if(m.i < g.moves.length){ const mine=g.moves[m.i];
+      if(mine===m.code){ /* already have it */ }
+      else if(mine[0]==='u' && m.code[0]!=='u'){ g.moves.length=m.i; g.moves.push(m.code); g.exp[m.i]=m.chk; rewrite=changed=newMoves=true; if(cur) toastNow('Take-back cancelled','Your take-back crossed with their move, so their move stands.'); }
+      else if(m.code[0]==='u' && mine[0]!=='u'){ /* their take-back lost the race; they will roll back */ }
+      else { g.warn=`The phones disagree about move ${m.i+1}. Tap Resend on the other phone.`; changed=true; }
+    } else {
+      g.buf[m.i]={code:m.code,chk:m.chk};
+      while(g.buf[g.moves.length]){ const k=g.moves.length, b=g.buf[k]; g.exp[k]=b.chk; g.moves.push(b.code); delete g.buf[k]; changed=newMoves=true; }
+    }
+  }
+  else if(m.type==='X'){ if(g.oneSeat!==m.seat){ g.oneSeat=m.seat; g.hadX=true; changed=true; if(cur && g.mySeat!==m.seat) toastNow('Watching live', `${esc(g.names[m.seat])} is playing both sides on their phone. You\u2019ll see every move here.`); } }
+  else if(m.type==='Y'){ if(g.oneSeat){ g.oneSeat=null; changed=true; if(cur) toastNow('Two phones again','Normal turns resume.'); } }
+  if(!changed) return;
+  if(cur) syncCurrent(rewrite, newMoves); else { summarize(g); LS.set('games',games); }
+}
+function applyN(g,m){ g.hostSeat=m.hostSeat; g.mySeat=E.opp(m.hostSeat); g.names[m.hostSeat]=m.name; g.names[g.mySeat]=P.cleanName(myName)||'Guest';
+  if(g.net.internet && !g.sentJnet){ NET.publish(g.gid,[P.msgJ(g)]); g.sentJnet=true; } }
+function syncCurrent(rewrite, newMoves){
+  let N=S, start=applied;
+  if(rewrite){ N=E.newGame({gid:G.gid,a:G.names.A,b:G.names.B,created:G.created}); start=0; }
+  for(let i=start;i<G.moves.length;i++){
+    try{ N=E.apply(N,P.decode(N,G.moves[i])); }
+    catch(e){ G.moves.length=i; G.warn=`Move ${i+1} from the other phone couldn\u2019t be played here. Tap Resend on their phone.`; break; }
+    const x=G.exp[i]; if(x){ if(x!==P.check(N)) G.warn=`Move ${i+1} doesn\u2019t match the other phone. Tap Resend on either phone.`; else { delete G.exp[i]; if(i===G.moves.length-1) G.warn=null; } }
+  }
+  applied=G.moves.length; decorate(N);
+  if(newMoves){ try{ if(navigator.userActivation && navigator.userActivation.hasBeenActive && navigator.vibrate) navigator.vibrate(40); }catch(_){} }
+  if(N!==S) setState(N,false); else { saveStore(); render(); }
+}
+NET.onText=onText; SND.onText=onText;
+function refreshLive(){
+  refreshSync();
+  const d=$('#diag'); if(d) d.textContent=SND.diag(G?' \u00b7 move #'+G.moves.length:'');
+  const n=$('#netst'); if(n) n.textContent=G&&G.net.internet?(ui.sheet&&ui.sheet.k==='link'?netLine():'Internet: '+NET.status):(G&&!G.mySeat?'':'Off');
+}
+NET.onStatus=refreshLive; SND.onStatus=refreshLive;
+SND.onLevel=lv=>{ const el=$('#lvl'); if(el) el.style.width=Math.min(100,Math.round(lv*500))+'%'; };
+function refreshSync(){ const el=document.querySelector('.sync'); if(el) el.outerHTML=syncHTML(); }
+
+// ---------- events ----------
+function openSheet(s){ ui.sheet=s; renderLayer(); }
+function closeSheet(){ ui.sheet=null; renderLayer(); }
+function saveName(){ const el=$('#myname'); if(el){ myName=P.cleanName(el.value); LS.set('name',myName); } const e2=$('#name2'); if(e2) LS.set('name2',P.cleanName(e2.value)||'Player 2'); }
+function hostGame(via){
+  saveName();
+  const hs=ui.hseat, g=makeGame({role:'host',hostSeat:hs,mySeat:hs,net:{internet:via!=='sound',sound:via!=='internet'}});
+  g.names[hs]=myName||'Host'; g.names[E.opp(hs)]='Guest';
+  games[g.gid]=g; openGame(g.gid);
+  const n=P.msgN(g); if(g.net.internet) NET.publish(g.gid,[n]); if(g.net.sound && SND.started) chirp([n]);
+  if(prefs.coach && !prefs.seen.primer){ prefs.seen.primer=1; savePrefs(); openSheet({k:'primer',n:0}); }
+}
+async function soundStartOrWarn(){ const ok=await SND.start(); if(!ok) toastNow('Sound didn’t start', esc(SND.err||'Microphone unavailable.')); refreshLive(); return ok; }
+document.addEventListener('click', ev=>{
+  const t=ev.target.closest('[data-act]'); if(!t) return;
+  const a=t.dataset.act, d=t.dataset;
+  if(a==='scrim'){ if(ev.target===t) closeSheet(); return; }
+  switch(a){
+    case 'close': closeSheet(); break;
+    case 'open': openSheet({k:'card',i:+d.i}); break;
+    case 'build': closeSheet(); act({type:'build',i:+d.i}); break;
+    case 'discard': closeSheet(); act({type:'discard',i:+d.i}); break;
+    case 'wonder': closeSheet(); act({type:'wonder',i:+d.i,w:d.w}); break;
+    case 'dsel': if(!canAct()){ openSheet({k:'winfo',w:d.w}); break; } ui.sel=d.w; render(); break;
+    case 'dpick': if(ui.sel) act({type:'draft',w:ui.sel}); break;
+    case 'winfo': openSheet({k:'winfo',w:d.w,back:ui.sheet&&ui.sheet.k==='city'?ui.sheet:null}); ev.stopPropagation(); break;
+    case 'cinfo': openSheet({k:'cinfo',c:d.c,who:d.who||null,back:ui.sheet&&['city','discards'].includes(ui.sheet.k)?ui.sheet:null}); break;
+    case 'back': openSheet(ui.sheet.back); break;
+    case 'recapok': ui.recap=null; clearTimeout(recapTimer); renderLayer(); break;
+    case 'tinfo': openSheet({k:'tinfo',t:d.t}); break;
+    case 'city': if(ev.target.closest('.wmini')) return; openSheet({k:'city',who:d.who}); break;
+    case 'trackinfo': openSheet({k:'trackinfo'}); break;
+    case 'pickt': act({type:'token',t:d.t}); break;
+    case 'destroy': ui.csel=null; act({type:'destroy',c:d.c}); break;
+    case 'maus': ui.csel=null; act({type:'maus',c:d.c}); break;
+    case 'csel': ui.csel = ui.csel===d.c ? null : d.c; renderLayer(); break;
+    case 'start': act({type:'start',who:d.s}); break;
+    case 'peek': ui.peek=true; renderLayer(); break;
+    case 'unpeek': ui.peek=false; renderLayer(); break;
+    case 'undo': openSheet({k:'vote'}); break;
+    case 'vote': castVote(); break;
+    case 'log': openSheet({k:'log'}); break;
+    case 'discards': openSheet({k:'discards'}); break;
+    case 'menu': openSheet({k:'menu'}); break;
+    case 'rules': openSheet({k:'rules'}); break;
+    case 'primer': openSheet({k:'primer',n:+(d.n||0)}); break;
+    case 'link': openSheet({k:'link'}); break;
+    case 'coachoff': prefs.coach=false; savePrefs(); render(); toastNow('Coach hidden','Turn it back on anytime from the menu.'); break;
+    case 'pref': prefs[d.p]=!prefs[d.p]; savePrefs(); render(); break;
+    case 'resettips': prefs.seen={}; savePrefs(); toastNow('Tips reset','One-time rule tips will show again.'); break;
+    case 'toastok': ui.toastQ.shift(); renderLayer(); break;
+    case 'gateok': ui.gate=null; ui.recap=null; render(); break;
+    case 'rename': { const A=P.cleanName($('#rnA').value)||'Player 1', B=P.cleanName($('#rnB').value)||'Player 2'; meta(g=>{ g.names={A,B}; }); closeSheet(); break; }
+    case 'home': goHome(); break;
+    // ----- home screen
+    case 'hseat': ui.hseat=d.s; document.querySelectorAll('[data-act=hseat]').forEach(b=>b.classList.toggle('on',b.dataset.s===d.s)); break;
+    case 'hostnet': hostGame('internet'); break;
+    case 'hostsnd': soundStartOrWarn().then(ok=>{ if(ok) hostGame('sound'); }); break;
+    case 'joinnet': saveName(); ui.joinBox=true; render(); setTimeout(()=>{ const c=$('#jcode'); if(c) c.focus(); },60); break;
+    case 'joingo': { saveName(); const code=($('#jcode').value||'').trim().toLowerCase();
+      if(!/^[0-9a-z]{5}$/.test(code)){ toastNow('Check the code','Game codes are 5 letters or numbers.'); break; }
+      if(!games[code]) games[code]=makeGame({gid:code,role:'join',net:{internet:true,sound:false}}); else games[code].net.internet=true;
+      ui.joinBox=false; openGame(code); break; }
+    case 'joincancel': { const g=G; if(g && !g.mySeat){ delete games[g.gid]; } goHome(); break; }
+    case 'joinsnd': saveName(); soundStartOrWarn().then(ok=>{ if(ok){ ui.joining={any:true}; openSheet({k:'listen'}); } }); break;
+    case 'joinsndcancel': ui.joining=null; SND.stop(); closeSheet(); break;
+    case 'local': { saveName(); const g=makeGame({role:'local'}); g.names={A:myName||'Player 1',B:LS.get('name2','Player 2')}; games[g.gid]=g; openGame(g.gid);
+      if(prefs.coach && !prefs.seen.primer){ prefs.seen.primer=1; savePrefs(); openSheet({k:'primer',n:0}); } break; }
+    case 'gopen': openGame(d.g); break;
+    case 'gdel': ui.pending=()=>{ const g=games[d.g]; delete games[d.g]; if(G&&G.gid===d.g) goHome(); else { LS.set('games',games); render(); } };
+      openSheet({k:'confirm',title:'Delete this game?',text:`${esc(games[d.g].names.A)} vs ${esc(games[d.g].names.B)} (code ${d.g}) will be removed from this phone.`,ok:'Delete'}); break;
+    // ----- linking
+    case 'tnet': if(!isNet()) break; G.net.internet=!G.net.internet;
+      if(G.net.internet){ NET.connect(G.gid); NET.publish(G.gid,fullSync()); } else NET.disconnect();
+      saveStore(); render(); renderLayer(); break;
+    case 'tsnd': if(!isNet()) break;
+      if(G.net.sound){ G.net.sound=false; SND.stop(); saveStore(); render(); }
+      else soundStartOrWarn().then(ok=>{ if(ok){ G.net.sound=true; saveStore(); render(); } });
+      break;
+    case 'soundon': soundStartOrWarn().then(()=>render()); break;
+    case 'stest': SND.test(); break;
+    case 'resend': resend(); break;
+    case 'resendsnd': { const last=(G.sndLast&&G.sndLast.length)?G.sndLast:[hello()].filter(Boolean); last.forEach(p=>SND.send(p)); toastNow('Resending by sound', last.length+' chirp'+(last.length===1?'':'s')+' queued.'); break; }
+    case 'fullsnd': { const lines=fullSync(); chirp(lines); toastNow('Sending the whole game', `${lines.length} messages in a few chirps. Keep the phones close.`); break; }
+    case 'onephone': G.oneSeat=G.mySeat; G.xAt=G.moves.length; G.hadX=true; sendAll([P.msgX(G,G.mySeat)]); decorate(S); saveStore(); ui.sheet=null; render();
+      toastNow('One phone','This phone now plays both sides. The other phone watches live.'); break;
+    case 'takeover': G.oneSeat=G.mySeat; G.xAt=G.moves.length; G.hadX=true; sendAll([P.msgX(G,G.mySeat)]); decorate(S); saveStore(); ui.sheet=null; render(); break;
+    case 'twophones': { const ch=checksOf(G), lines=[P.msgY(G,G.mySeat)]; for(let i=G.xAt||0;i<G.moves.length;i++) lines.push(P.msgM(G,i,ch[i]));
+      G.oneSeat=null; sendAll(lines); decorate(S); saveStore(); ui.sheet=null; ui.gate=null; render(); toastNow('Two phones again','The other phone is catching up on the moves made meanwhile.'); break; }
+    case 'upgrade': ui.upSeat=ui.upSeat||'A'; openSheet({k:'upgrade'}); break;
+    case 'upseat': ui.upSeat=d.s; renderLayer(); break;
+    case 'upvia': ui.upVia=d.v; renderLayer(); break;
+    case 'upgo': { const via=ui.upVia||'internet', s=ui.upSeat||'A';
+      const go=()=>{ G.role='host'; G.hostSeat=G.mySeat=s; G.net={internet:via!=='sound',sound:via!=='internet'}; G.joined=false; G.oneSeat=null;
+        if(G.net.internet) NET.connect(G.gid); sendAll(fullSync()); decorate(S); saveStore(); ui.sheet=null; render();
+        toastNow('Hosting', `Code <span class="code">${G.gid}</span>. The other phone joins ${via==='sound'?'by sound':'with this code'} and catches up on every move.`); };
+      if(via!=='internet') soundStartOrWarn().then(ok=>{ if(ok) go(); }); else go(); break; }
+    case 'invjoin': { const m=ui.invite; ui.invite=null; const net={internet:m.via==='internet'||(G&&G.net.internet),sound:m.via==='sound'||(G&&G.net.sound)};
+      if(!games[m.gid]){ const g=games[m.gid]=makeGame({gid:m.gid,role:'join',net}); applyN(g,m); }
+      openGame(m.gid); break; }
+    case 'invno': ui.invite=null; renderLayer(); break;
+    case 'confirmok': { const f=ui.pending; ui.pending=null; closeSheet(); if(f) f(); break; }
+    case 'askrematch': ui.pending=()=>rematch(); openSheet({k:'confirm',title:'New game?',text:isNet()?'Starts a fresh game with the same players. The other phone gets an invite to join it.':'Starts a fresh game with the same players. This game stays in your list.',ok:'New game'}); break;
+    case 'rematch': rematch(); break;
+    case 'showover': ui.overSeen=null; renderLayer(); setTimeout(countUp,60); break;
+    case 'closeover': ui.overSeen=S.v; renderLayer(); break;
+  }
+});
+document.addEventListener('change', ev=>{
+  if(ev.target.id==='sproto') SND.setOpt('proto', ev.target.value);
+  if(ev.target.id==='svol') SND.setOpt('vol', +ev.target.value);
+});
+function rematch(){
+  const old=G, net=isNet();
+  const g=makeGame({role:net?'host':'local',hostSeat:net?old.mySeat:null,mySeat:net?old.mySeat:null,names:Object.assign({},old.names),net:Object.assign({},old.net)});
+  games[g.gid]=g;
+  const n=net?P.msgN(g):null;
+  if(net && old.net.internet) NET.publish(old.gid,[n]);       // the other phone is still listening on the old game
+  ui.overSeen=null; openGame(g.gid);
+  if(net){ if(g.net.internet) NET.publish(g.gid,[n]); if(g.net.sound && SND.started) chirp([n]); }
+}
+document.addEventListener('keydown', ev=>{ if(ev.key==='Escape' && ui.sheet) closeSheet();
+  if((ev.key==='Enter'||ev.key===' ') && ev.target.matches('.citem[data-act]')){ ev.preventDefault(); ev.target.click(); }
+  if((ev.key==='Enter'||ev.key===' ') && ev.target.matches('.card[data-i]')){ ev.preventDefault(); openSheet({k:'card',i:+ev.target.dataset.i}); }
+  if(ev.key==='Enter' && ev.target.id==='jcode'){ ev.preventDefault(); const b=document.querySelector('[data-act=joingo]'); if(b) b.click(); } });
+if('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
+window.__MD = { get G(){ return G; }, get S(){ return S; }, get games(){ return games; }, onText, NET, SND, P };
+{ const cur=LS.get('cur',null); if(cur && games[cur]) openGame(cur); else render(); }
+}
+/*@@UI-END@@*/
+</script>
+</body>
+</html>
