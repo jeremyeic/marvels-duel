@@ -61,6 +61,8 @@ h1,h2,h3,.cin{font-family:Cinzel,serif;letter-spacing:.02em}
 .turnflash.calm{animation:tflashc 1.3s ease-out}
 @keyframes tflash{0%{opacity:0}12%{opacity:1}35%{opacity:.15}52%{opacity:.9}100%{opacity:0}}
 @keyframes tflashc{0%{opacity:0}25%{opacity:.6}100%{opacity:0}}
+.alertbox{margin:2px 0 8px;padding:10px 12px;border-radius:12px;background:rgba(107,74,14,.08)}
+.alertbox .btn{min-height:40px;padding:8px}
 .syncw{display:flex;align-items:center;gap:6px}
 .iconbtn.qrs{width:34px;height:34px}.iconbtn.qrs svg{width:18px;height:18px}.iconbtn.qrs.busy svg{animation:spin 1s linear infinite}
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -747,6 +749,7 @@ const msgJ = (G) => 'J'+G.gid+cleanName(G.names[E.opp(G.hostSeat)]);
 const msgM = (G,i,chk) => 'M'+G.gid+b36(i,2)+G.moves[i]+chk;
 const msgX = (G,seat) => 'X'+G.gid+seat;
 const msgY = (G,seat) => 'Y'+G.gid+seat;
+const msgA = (G,seat,id) => 'A'+G.gid+seat+(id||'-');   // my turn-alert id (8 chars) or '-' for off
 function parse(t){
   t=String(t||'').trim(); if(t.length<7||t.length>16) return null;
   const type=t[0], gid=t.slice(1,6); if(!/^[0-9a-z]{5}$/.test(gid)) return null;
@@ -755,9 +758,10 @@ function parse(t){
   if(type==='J') return {type,gid,name:cleanName(rest)||'Guest'};
   if(type==='M'){ if(rest.length<4) return null; return {type,gid,i:parseInt(rest.slice(0,2),36),code:rest.slice(2,-1),chk:rest.slice(-1)}; }
   if(type==='X'||type==='Y'){ if(!/^[AB]$/.test(rest)) return null; return {type,gid,seat:rest}; }
+  if(type==='A'){ if(!/^[AB]([0-9a-z]{8}|-)$/.test(rest)) return null; return {type,gid,seat:rest[0],id:rest[1]==='-'?null:rest.slice(1)}; }
   return null;
 }
-return {encode,decode,replay,check,shortHash,stateHash,newGid,cleanName,msgN,msgJ,msgM,msgX,msgY,parse,fnv};
+return {encode,decode,replay,check,shortHash,stateHash,newGid,cleanName,msgN,msgJ,msgM,msgX,msgY,msgA,parse,fnv};
 })();
 
 /*@@PROTO-END@@*/
@@ -814,6 +818,22 @@ const NET = (() => {
   return { connect, disconnect, publish, topicOf,
     set onText(f){ onText = f; }, set onStatus(f){ onStatus = f; },
     get status(){ return status; }, get pending(){ return outbox.length; }, get lastErr(){ return lastErr; }, get gid(){ return esGid; } };
+})();
+
+// Turn alerts: a push through ntfy to the other player's own alert topic (they subscribe in the ntfy app).
+const ALERT = (() => {
+  const BASE = 'https://ntfy.sh';
+  const topic = id => 'marvels-turn-' + id;
+  async function push(id, title, message, click){
+    // JSON to the root URL as text/plain: a "simple" request, so no CORS preflight.
+    const body = JSON.stringify({topic: topic(id), title, message, click, tags: ['crown'], priority: 4});
+    for (let k = 0; k < 3; k++) {
+      try { const r = await fetch(BASE + '/', {method: 'POST', body}); if (r.ok) return true; } catch (_) {}
+      await new Promise(r => setTimeout(r, 4000));
+    }
+    return false;
+  }
+  return {topic, push, BASE};
 })();
 
 // Sound transport: speaker -> mic chirps. Adapted from Chirp Tac Toe.
@@ -962,7 +982,9 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 // ---------- prefs (this device only) ----------
 const LS = {get(k,d){ try{ const v=localStorage.getItem('marvels.'+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } },
             set(k,v){ try{ localStorage.setItem('marvels.'+k, JSON.stringify(v)); }catch(e){} }};
-const prefs = Object.assign({coach:true, flip:true, gate:true, recap:true, flash:true, seats:{}, seen:{}}, LS.get('prefs',{}));
+const prefs = Object.assign({coach:true, flip:true, gate:true, recap:true, flash:true, alerts:false, seats:{}, seen:{}}, LS.get('prefs',{}));
+function alertId(){ let id=LS.get('alertId',null); if(!/^[0-9a-z]{8}$/.test(id||'')){ const r=crypto.getRandomValues(new Uint8Array(8)); id=[...r].map(x=>(x%36).toString(36)).join(''); LS.set('alertId',id); } return id; }
+const myAlert = () => prefs.alerts ? alertId() : null;
 if(!prefs.dev){ prefs.dev=Math.random().toString(36).slice(2,12); }
 const savePrefs = () => LS.set('prefs', prefs);
 savePrefs();
@@ -1252,9 +1274,10 @@ function homeHTML(){
      ${snd?'<button class="btn alt" data-act="hostsnd">Host by sound</button><button class="btn alt" data-act="joinsnd">Join by sound</button>':''}</div>
     ${ui.joinBox?`<div class="joinbox"><label for="jcode">Game code from the other phone</label><div style="display:flex;gap:8px"><input type="text" id="jcode" maxlength="5" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="e.g. k3x9q"><button class="btn won" data-act="joingo" style="flex:none">Join</button></div></div>`:''}
     <div class="actions"><button class="btn alt" data-act="local">Pass and play on one phone</button></div>
-    <details class="adv"><summary>Options</summary>
+    <details class="adv" ${ui.optsOpen?'open':''}><summary>Options</summary>
      <label>When hosting, I play as</label><div class="seg"><button data-act="hseat" data-s="A" class="${ui.hseat==='A'?'on':''}">Player 1 (first)</button><button data-act="hseat" data-s="B" class="${ui.hseat==='B'?'on':''}">Player 2</button></div>
      <label for="name2">Other player\u2019s name (one phone)</label><input type="text" id="name2" maxlength="8" value="${esc(LS.get('name2','Player 2'))}" autocomplete="off">
+     ${alertsHTML(true)}
     </details>
     <p class="sub" style="text-align:center;margin-bottom:0"><button data-act="primer" style="text-decoration:underline;color:#7a4a00;min-height:40px">How to play</button></p></div>
    ${list.length?`<div class="panel" style="margin-top:14px"><h3 class="cin" style="margin-top:0">Your games</h3>${list.map(g=>`<div class="grow"><div class="gi"><b>${esc(g.names.A)} vs ${esc(g.names.B)}</b><span>${esc(g.sum||'')}</span><span class="sub">${g.role==='local'?'One phone':(g.net.internet?'Online':'')+(g.net.internet&&g.net.sound?' + ':'')+(g.net.sound?'Sound':'')+(!g.net.internet&&!g.net.sound?'Not linked':'')} \u00b7 code <span class="code">${g.gid}</span></span></div><button class="pill" data-act="gopen" data-g="${g.gid}">Open</button><button class="pill ghost" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">\u2715</button></div>`).join('')}</div>`:''}
@@ -1474,6 +1497,7 @@ function linkSheet(){
   return `<h2 class="cin">Connection</h2><p class="sub">Game code <span class="code" style="font-size:20px">${G.gid}</span> \u00b7 you are <b>${nm(G.mySeat||G.hostSeat||'A')}</b></p>
    <div class="shash"><span><b style="font:inherit;color:inherit;letter-spacing:0">Game check</b><br><small class="sub">Move <span id="smove">${G.moves.length}</span>. Both phones should show the same code.</small></span><b id="shash">${P.stateHash(S)}</b></div>
    <div class="row"><span><b>Internet</b><br><small class="sub" id="netst">${netLine()}</small></span><button class="switch ${G.net.internet?'on':''}" data-act="tnet" aria-label="Internet"></button></div>
+   ${alertsHTML()}
    ${snd?`<div class="row"><span><b>Sound</b><br><small class="sub">Chirps from speaker to microphone. Keep phones within a metre or so.</small></span><button class="switch ${G.net.sound?'on':''}" data-act="tsnd" aria-label="Sound"></button></div>
    <details class="adv"><summary>Sound settings & diagnostics</summary>
    <label class="sub" for="sproto" style="display:block;margin-top:6px">Sound mode (each phone hears every mode automatically)</label>
@@ -1485,6 +1509,13 @@ function linkSheet(){
    <p class="diag" id="diag">${esc(SND.diag(' \u00b7 move #'+G.moves.length))}</p></details>`:''}
    <div class="actions"><button class="btn main" data-act="resend">Resend everything</button></div>
    <p class="sub">After a long break (the relay keeps moves ~12 hours), tap Resend everything on either phone.</p>`;
+}
+function alertsHTML(home){
+  const on=prefs.alerts, oth=home?undefined:G&&G.mySeat&&G.role!=='local'?(G.alertIds||{})[E.opp(G.mySeat)]:undefined;
+  const othLine = home||!G||G.role==='local'||!G.mySeat ? '' : oth ? ` · ${esc(G.names[E.opp(G.mySeat)])}’s alerts are on` : '';
+  return `<div class="row"><span><b>Turn alerts</b><br><small class="sub">A push from the ntfy app when it’s your turn${othLine}</small></span><button class="switch ${on?'on':''}" data-act="talert" aria-label="Turn alerts"></button></div>
+   ${on?`<div class="alertbox"><p class="sub" style="margin:0">In the free <b>ntfy</b> app, subscribe to <span class="code" style="font-size:14px;user-select:all;white-space:nowrap">${ALERT.topic(alertId())}</span> (server ntfy.sh). The other phone sends the alert when it passes the turn to you, so it needs Internet on.</p>
+   <div class="actions" style="grid-template-columns:1fr 1fr 1fr;margin-top:8px"><button class="btn alt" data-act="acopy">Copy</button><a class="btn alt" href="${ALERT.BASE}/${ALERT.topic(alertId())}" target="_blank" rel="noopener" style="text-align:center;text-decoration:none">Open</a><button class="btn alt" data-act="atest">Test</button></div></div>`:''}`;
 }
 function netLine(){ if(!G||!G.net.internet) return 'Off'; const st=NET.status; return (st==='online'?'Connected to the relay':st==='connecting'?'Connecting\u2026':st==='off'?'Off':'Reconnecting\u2026')+(NET.pending?` \u00b7 ${NET.pending} waiting to send`:'')+(NET.lastErr?' \u00b7 '+NET.lastErr:''); }
 function listenSheet(){
@@ -1666,16 +1697,26 @@ function act(a){
   if(a.type==='revert') a.by = isNet()? G.mySeat : null;
   let code, N;
   try{ code=P.encode(S,a); N=E.apply(S,a); }catch(e){ toastNow('Not allowed', esc(e.message)); return; }
+  const before=E.actor(S);
   G.moves.push(code); applied=G.moves.length; decorate(N);
   setState(N,true);
-  if(isNet()) sendMove(G.moves.length-1);
+  if(isNet()){ sendMove(G.moves.length-1); if(a.type!=='revert') turnAlert(before, N); }
+}
+function turnAlert(before, N){   // push to the other player's ntfy topic when the turn passes to them
+  if(!G.net.internet || G.oneSeat || !G.mySeat) return;
+  const other=E.opp(G.mySeat), id=(G.alertIds||{})[other]; if(!id) return;
+  const over=N.phase==='over', next=E.actor(N);
+  if(!over && (next!==other || before===other)) return;
+  const what=N.log.filter(l=>l.v===N.v).map(l=>(l.w?N.names[l.w]+' ':'')+l.t).join(' ').slice(0,180) || (N.names[G.mySeat]+' moved.');
+  const url=location.origin+location.pathname+'?open='+G.gid;
+  ALERT.push(id, over?'Marvels: game over':'Marvels: your turn', over?what+' Open to see the final score.':what, url);
 }
 function castVote(){ ui.sheet=null; act({type:'revert'}); }
 function meta(fn){ fn(G); decorate(S); saveStore(); render(); }
 function sendMove(i){
-  const m=P.msgM(G,i,P.check(S));
-  if(G.net.internet){ const lines=[m]; if(G.role==='join'&&!G.sentJnet&&G.hostSeat){ lines.unshift(P.msgJ(G)); G.sentJnet=true; } NET.publish(G.gid,lines); }
-  if(G.net.sound && SND.started){ const lines=[m]; if(G.role==='join'&&!G.sentJsnd){ lines.unshift(P.msgJ(G)); G.sentJsnd=true; } chirp(lines); }
+  const m=P.msgM(G,i,P.check(S)), al=alertLine();
+  if(G.net.internet){ const lines=[m]; if(al) lines.unshift(al); if(G.role==='join'&&!G.sentJnet&&G.hostSeat){ lines.unshift(P.msgJ(G)); G.sentJnet=true; } NET.publish(G.gid,lines); }
+  if(G.net.sound && SND.started){ const lines=[m]; if(al) lines.unshift(al); if(G.role==='join'&&!G.sentJsnd){ lines.unshift(P.msgJ(G)); G.sentJsnd=true; } chirp(lines); }
   saveStore();
 }
 function chirp(lines){           // pack short messages into chirps of up to ~120 characters
@@ -1686,10 +1727,17 @@ function chirp(lines){           // pack short messages into chirps of up to ~12
 }
 function checksOf(g){ let s=E.newGame({gid:g.gid,a:g.names.A,b:g.names.B}); return g.moves.map(c=>{ s=E.apply(s,P.decode(s,c)); return P.check(s); }); }
 const hello = () => G.role==='join' ? (G.hostSeat?P.msgJ(G):null) : P.msgN(G);
+function alertLine(g, force){   // tell the other phone where to push my turn alerts (only when it changed)
+  g=g||G; if(!g || !g.mySeat || g.role==='local') return null;
+  const want=myAlert()||'-'; if(!force && g.sentA===want) return null;
+  if(!force && want==='-' && !g.sentA) return null;   // never had alerts on: nothing to say
+  g.sentA=want; return P.msgA(g,g.mySeat,myAlert());
+}
 function fullSync(){
   const h=hello(); if(!h) return [];
   const ch=checksOf(G), lines=[h]; G.moves.forEach((c,i)=>lines.push(P.msgM(G,i,ch[i])));
   if(G.oneSeat) lines.push(P.msgX(G,G.oneSeat)); else if(G.hadX) lines.push(P.msgY(G,G.mySeat));
+  if(G.mySeat && (prefs.alerts || G.sentA)) lines.push(alertLine(G,true));
   return lines;
 }
 function sendAll(lines){ if(!lines.length) return; if(G.net.internet) NET.publish(G.gid,lines); if(G.net.sound&&SND.started) chirp(lines); }
@@ -1731,12 +1779,13 @@ function onText(text, via){
     }
   }
   else if(m.type==='X'){ if(g.oneSeat!==m.seat){ g.oneSeat=m.seat; g.hadX=true; changed=true; if(cur && g.mySeat!==m.seat) toastNow('Watching live', `${esc(g.names[m.seat])} is playing both sides on their phone. You\u2019ll see every move here.`); } }
+  else if(m.type==='A'){ if(m.seat!==g.mySeat){ g.alertIds=g.alertIds||{}; if((g.alertIds[m.seat]||null)!==m.id){ g.alertIds[m.seat]=m.id; changed=true; } } }
   else if(m.type==='Y'){ if(g.oneSeat){ g.oneSeat=null; changed=true; if(cur) toastNow('Two phones again','Normal turns resume.'); } }
   if(!changed) return;
   if(cur) syncCurrent(rewrite, newMoves); else { summarize(g); LS.set('games',games); }
 }
 function applyN(g,m){ g.hostSeat=m.hostSeat; g.mySeat=E.opp(m.hostSeat); g.names[m.hostSeat]=m.name; g.names[g.mySeat]=P.cleanName(myName)||'Guest';
-  if(g.net.internet && !g.sentJnet){ NET.publish(g.gid,[P.msgJ(g)]); g.sentJnet=true; } }
+  if(g.net.internet && !g.sentJnet){ NET.publish(g.gid,[P.msgJ(g),alertLine(g)].filter(Boolean)); g.sentJnet=true; } }
 function syncCurrent(rewrite, newMoves){
   let N=S, start=applied;
   if(rewrite){ N=E.newGame({gid:G.gid,a:G.names.A,b:G.names.B,created:G.created}); start=0; }
@@ -1768,7 +1817,7 @@ function hostGame(via){
   const hs=ui.hseat, g=makeGame({role:'host',hostSeat:hs,mySeat:hs,net:{internet:via!=='sound',sound:via!=='internet'}});
   g.names[hs]=myName||'Host'; g.names[E.opp(hs)]='Guest';
   games[g.gid]=g; openGame(g.gid);
-  const n=P.msgN(g); if(g.net.internet) NET.publish(g.gid,[n]); if(g.net.sound && SND.started) chirp([n]);
+  const n=[P.msgN(g),alertLine(g)].filter(Boolean); if(g.net.internet) NET.publish(g.gid,n); if(g.net.sound && SND.started) chirp(n);
   if(prefs.coach && !prefs.seen.primer){ prefs.seen.primer=1; savePrefs(); openSheet({k:'primer',n:0}); }
 }
 async function soundStartOrWarn(){ const ok=await SND.start(); if(!ok) toastNow('Sound didn’t start', esc(SND.err||'Microphone unavailable.')); refreshLive(); return ok; }
@@ -1808,6 +1857,13 @@ document.addEventListener('click', ev=>{
     case 'link': openSheet({k:'link'}); break;
     case 'coachoff': prefs.coach=false; savePrefs(); render(); toastNow('Coach hidden','Turn it back on anytime from the menu.'); break;
     case 'pref': prefs[d.p]=!prefs[d.p]; savePrefs(); render(); break;
+    case 'talert': { prefs.alerts=!prefs.alerts; savePrefs(); if(prefs.alerts) alertId();
+      if(G && isNet()){ const l=alertLine(); if(l) sendAll([l]); saveStore(); }
+      if(ui.home||!S){ ui.optsOpen=true; render(); } else renderLayer();
+      if(prefs.alerts && !prefs.seen.alerts){ prefs.seen.alerts=1; savePrefs(); toastNow('Turn alerts on', 'Install the free ntfy app, add a subscription with the topic shown here, then tap Test.'); }
+      break; }
+    case 'acopy': { const t=ALERT.topic(alertId()); (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>toastNow('Copied', esc(t)),()=>toastNow('Topic', esc(t))); break; }
+    case 'atest': ALERT.push(alertId(),'Marvels: test alert','Turn alerts work on this phone.',location.origin+location.pathname).then(ok=>toastNow(ok?'Test sent':'Couldn\u2019t send', ok?'You should get a notification from the ntfy app in a few seconds.':'Check the internet connection and try again.')); break;
     case 'resettips': prefs.seen={}; savePrefs(); toastNow('Tips reset','One-time rule tips will show again.'); break;
     case 'toastok': ui.toastQ.shift(); renderLayer(); break;
     case 'gateok': ui.gate=null; ui.recap=null; render(); break;
@@ -1887,7 +1943,8 @@ document.addEventListener('keydown', ev=>{ if(ev.key==='Escape' && ui.sheet) clo
   if(ev.key==='Enter' && ev.target.id==='jcode'){ ev.preventDefault(); const b=document.querySelector('[data-act=joingo]'); if(b) b.click(); } });
 if('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 window.__MD = { get G(){ return G; }, get S(){ return S; }, get games(){ return games; }, onText, NET, SND, P };
-{ const cur=LS.get('cur',null); if(cur && games[cur]) openGame(cur); else render(); }
+{ const q=new URLSearchParams(location.search).get('open'); if(q){ try{ history.replaceState(null,'',location.pathname); }catch(_){} }
+  const cur=(q&&games[q])?q:LS.get('cur',null); if(cur && games[cur]) openGame(cur); else render(); }
 }
 /*@@UI-END@@*/
 </script>
