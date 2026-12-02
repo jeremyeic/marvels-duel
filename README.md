@@ -14,6 +14,8 @@ conquest, by science, or on points.
   When sound is on, a small ↻ button in the top bar re-chirps the last move.
 - **Game check:** the Connection menu shows a 4-letter code for the current game state. Both phones should match.
 - The screen flashes when it becomes your turn in a two-phone game (Menu → turn off).
+- **Turn alerts:** turn on in Connection (or Options on the home screen), subscribe to the shown topic in the free
+  [ntfy app](https://ntfy.sh), and the other phone pushes a notification when it passes the turn to you.
 - Switch modes anytime from the menu: turn internet or sound on/off, switch to one phone (the other phone watches
   live), switch back, or upgrade a pass-and-play game to two phones.
 
@@ -29,4 +31,4 @@ break, tap *Resend everything* in the Link menu.
 Everything lives in one file, `src/marvels.src.html`, split into marked sections
 (`/*@@ENGINE-BEGIN@@*/` ... `/*@@UI-END@@*/`). `python3 build.py` writes the site files (index.html, sw.js, manifest, icons, README) next to it.
 
-Build: 20261201-1503-8282679e
+Build: 20261201-1947-ee24cfe9

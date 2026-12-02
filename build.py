@@ -94,6 +94,8 @@ conquest, by science, or on points.
   When sound is on, a small ↻ button in the top bar re-chirps the last move.
 - **Game check:** the Connection menu shows a 4-letter code for the current game state. Both phones should match.
 - The screen flashes when it becomes your turn in a two-phone game (Menu → turn off).
+- **Turn alerts:** turn on in Connection (or Options on the home screen), subscribe to the shown topic in the free
+  [ntfy app](https://ntfy.sh), and the other phone pushes a notification when it passes the turn to you.
 - Switch modes anytime from the menu: turn internet or sound on/off, switch to one phone (the other phone watches
   live), switch back, or upgrade a pass-and-play game to two phones.
 
