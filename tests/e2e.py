@@ -177,7 +177,7 @@ def t_grand_online(browser):
         if D is None and (ginfo(A) or {}).get('moves', 0) >= 15:
             D = new_phone(browser, 'Cy'); join_code(D, gid)
             check('grand: a phone that types the code mid-game is asked which player it is', wait(D, '__MD.ui.sheet && __MD.ui.sheet.k==="glseat"'))
-            if D.page.locator('[data-act=glpick]').count(): D.shot('grand-seat-sheet'); D.click('[data-act=glpick][data-s=C]')
+            if D.page.locator('[data-act=glpick]').count(): time.sleep(0.8); D.shot('grand-seat-sheet'); D.click('[data-act=glpick][data-s=C]')
             else: D.act('glpick', s='C')
             time.sleep(1.5)
             check('grand: it takes over the seat and catches up', D.ev('__MD.G.mySeat') == 'C' and ginfo(D)['hash'] == ginfo(A)['hash'], (ginfo(D), ginfo(A)))
@@ -214,6 +214,46 @@ def t_grand_alerts(browser):
     check('grand alerts: no alert for a player who is looking at the game', len(new) == 0, new)
     no_errors('grand alerts', *phones)
     for p in phones: p.close()
+
+def t_grand_onephone(browser, n=5, humans=3):
+    """A one-phone table set up and played to the end through the screens: pass-the-phone gate, card sheet, war, choices."""
+    ph = new_phone(browser, 'Ann'); rng = random.Random(11); L = ph.page.locator
+    ph.click('[data-act=gtsetup]'); ph.click('[data-act=gtn][data-n="%d"]' % n)
+    for i in range(1, humans): ph.click('[data-act=gttog][data-i="%d"]' % i); ph.page.fill('[data-gtname="%d"]' % i, ['', 'Bo', 'Cy', 'Di'][i])
+    ph.shot('grand-setup'); ph.click('[data-act=gtgo]'); time.sleep(0.4)
+    check('grand one phone: the table starts with %d players, %d of them people' % (n, humans),
+          ph.ev('__MD.G.kind==="g" && __MD.G.n') == n and ph.ev('Object.keys(__MD.G.bots).length') == n - humans)
+    last, stuck, steps, wars, picks = None, 0, 0, 0, 0
+    while steps < 700:
+        steps += 1
+        st = ph.ev("(()=>{const S=__MD.S; return S? [S.age,S.round,S.phase,S.v,document.getElementById('layer').innerHTML.length] : null })()")
+        stuck = stuck + 1 if st == last else 0; last = st
+        if stuck > 5: ph.shot('grand-stuck'); break
+        if L('#layer [data-act=gtwarok]').count(): wars += 1; ph.shot('grand-war-%d' % wars); L('#layer [data-act=gtwarok]').click(); continue
+        if L('#layer .gx-sc').count(): time.sleep(2); ph.shot('grand-scores'); break
+        if L('#layer .scrim [data-act=close]').count() and not L('#layer [data-act=gtdo]').count(): L('#layer .scrim [data-act=close]').first.click(); continue
+        if L('#layer [data-act=gtgate]').count(): L('#layer [data-act=gtgate]').click(); continue
+        if L('#layer [data-act=gtpickt]').count(): L('#layer [data-act=gtpickt]').first.click(); continue
+        if L('#layer [data-act=gtcsel]').count(): L('#layer [data-act=gtcsel]').first.click(); L('#layer [data-act=gtmaus]').first.click(); continue
+        if L('#layer [data-act=gtskip]').count(): L('#layer [data-act=gtskip]').click(); continue
+        if L('#layer [data-act=gtrecapok]').count(): L('#layer [data-act=gtrecapok]').click(); continue
+        if L('#layer [data-act=gtunpeek]').count(): L('#layer [data-act=gtunpeek]').click(); continue
+        cards = L('#app .gx-hand [data-act=gtcard]')
+        if cards.count() and ph.ev('__MD.S.phase') == 'pick':
+            if picks == 3: ph.shot('grand-table')
+            cards.nth(rng.randrange(cards.count())).click()
+            opts = L('#layer [data-act=gtdo]:not([disabled])'); ms = [opts.nth(j).get_attribute('data-m') for j in range(opts.count())]
+            pick = 'b' if 'b' in ms and rng.random() < 0.7 else 'w' if 'w' in ms and rng.random() < 0.6 else 's'
+            if pick not in ms: pick = ms[0]
+            if picks == 3: ph.shot('grand-card')
+            L('#layer [data-act=gtdo][data-m="%s"]' % pick).click(); picks += 1
+            continue
+        time.sleep(0.2)
+    check('grand one phone: plays through to the scores (%d picks, %d wars shown)' % (picks, wars), ph.ev('__MD.S.phase') == 'over' and wars == 3, (steps, ph.ev('[__MD.S.age,__MD.S.round,__MD.S.phase]')))
+    h = ph.ev('__MD.EG.stateHash(__MD.S)'); gid = ph.ev('__MD.G.gid')
+    ph.page.reload(); time.sleep(0.6)
+    check('grand one phone: reopens after a reload with the same game', ph.ev('__MD.G && __MD.G.gid') == gid and ph.ev('__MD.S && __MD.EG.stateHash(__MD.S)') == h)
+    no_errors('grand one phone', ph); ph.close()
 
 # ---- sound, simulated room ----
 SND_MOCK = """(()=>{ const M=__MD, SND=M.SND; window.__out=[]; window.__snd={sending:false};
@@ -325,7 +365,7 @@ def t_grand_sound_real(pw, proto='GGWAVE_PROTOCOL_ULTRASOUND_FAST'):
     no_errors('grand real sound', B); B.close(); shutil.rmtree(tmp, ignore_errors=True)
 
 TESTS = [('duel_online', lambda pw, b: t_duel_online(b)), ('old_save', lambda pw, b: None if LIVE else t_old_save(b)),
-         ('grand_online', lambda pw, b: t_grand_online(b)), ('grand_alerts', lambda pw, b: t_grand_alerts(b)),
+         ('grand_onephone', lambda pw, b: t_grand_onephone(b)), ('grand_online', lambda pw, b: t_grand_online(b)), ('grand_alerts', lambda pw, b: t_grand_alerts(b)),
          ('grand_sound_sim', lambda pw, b: None if LIVE else t_grand_sound_sim(b)),
          ('grand_sound_real', lambda pw, b: None if LIVE else t_grand_sound_real(pw))]
 if __name__ == '__main__':

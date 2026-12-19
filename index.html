@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Marvels">
-<meta name="build" content="20261219-0752-c8ac14d1">
+<meta name="build" content="20261219-0842-a77ef733">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -144,7 +144,7 @@ h1,h2,h3,.cin{font-family:Cinzel,serif;letter-spacing:.02em}
 .card.bg span::before{content:"G";}
 .card.flip{animation:flip .7s ease-out}@keyframes flip{0%{transform:rotateY(90deg) scale(1.1)}100%{transform:none}}
 .tag{position:absolute;right:3%;bottom:3%;font-style:normal;font-size:max(10px,.55em);font-weight:800;border-radius:6px;padding:1px 4px;line-height:1.2;display:flex;align-items:center}
-.tag.free{background:#2f8f5b;color:#fff}.tag.pay{background:var(--gold);color:#3d2a06}.tag.no{background:#7a2510;color:#fff}
+.tag.free{background:#23754a;color:#fff}.tag.pay{background:var(--gold);color:#3d2a06}.tag.no{background:#7a2510;color:#fff}
 .tag .ic{width:1.1em;height:1.1em}
 /* draft */
 .draft{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:8px 0}
@@ -2724,7 +2724,9 @@ document.head.insertAdjacentHTML('beforeend', `<style id="gx-css">
 .gx-wait{display:flex;gap:10px;align-items:center;margin:8px 0;padding:10px 12px;border-radius:var(--r);background:var(--paper);color:var(--pink);box-shadow:inset 0 0 0 2px var(--gold),0 4px 14px rgba(0,0,0,.25);font-size:15px;line-height:1.35}
 .gx-wait>div{flex:1}.gx-wait .sub{font-size:13px}
 .gx-chg{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
-.gx-gate{position:fixed;inset:0;z-index:75;background:radial-gradient(circle at 50% 40%,var(--bg),var(--deep));overflow-y:auto;display:flex;padding:20px 14px calc(20px + env(safe-area-inset-bottom))}
+.gx-gate{position:fixed;inset:0;z-index:75;background:radial-gradient(circle at 50% 40%,var(--bg),var(--deep));overflow-y:auto;display:flex;padding:calc(60px + env(safe-area-inset-top)) 14px calc(20px + env(safe-area-inset-bottom))}
+.gx-gate .gx-rc ~ .gx-owl{width:64px!important;height:64px!important}
+@media (max-height:640px){.gx-gate .gx-rc ~ .gx-owl{display:none}}
 .gx-gate>div{margin:auto;width:min(520px,100%);text-align:center}
 .gx-gate h2{font-size:30px;color:var(--gold2);margin:8px 0}
 .gx-gate .btn{margin:14px auto 0;min-width:230px}
@@ -2782,10 +2784,17 @@ table.gx-sc.cols tr.tot td{font-weight:800;font-size:17px;border-bottom:0}
 .gx-opt .btn{flex-direction:column;gap:1px;line-height:1.2}
 .gx-opt .btn small{display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:center}
 .gx-why{font-size:13px;font-weight:600;opacity:.9}
+.gx-toks{margin-top:10px}.gx-tl{display:flex;flex-wrap:wrap;gap:6px}
+.gx-tk{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:58px;min-height:58px;padding:5px 4px;border-radius:12px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:var(--ink);font:700 11px "Alegreya Sans";cursor:pointer}
+.gx-tk span{max-width:64px;line-height:1.1;text-align:center}
+.gx-opt .btn[disabled]{opacity:1;background:#e3d8c3;color:#5f5241;box-shadow:inset 0 0 0 1.5px rgba(95,82,65,.35);border-color:transparent}
+.gx-opt .btn[disabled] > span,.gx-opt .btn[disabled] small:not(.gx-why){opacity:.7}
+.gx-opt .btn[disabled] .gx-why{color:#8a2a12;opacity:1}
 .gx-top .sync{min-height:40px}
 .gx-main .sug{min-height:44px}.gx-main .coach .x{width:44px;height:44px}
+.gx-main .coach h3{padding-right:40px;overflow-wrap:anywhere}
 .gx-main,.gx-chip,.gx-wr,table.gx-sc,.gx-price,.gx-nb{font-variant-numeric:lining-nums}
-.gx-pend .citem{min-height:46px}
+.gx-pend .citem,.gx-hi .citem{min-height:46px}
 @media (max-width:359px){.gx-wide{display:none}.gx-top .sync{padding:4px 8px;font-size:12px}.gx-hand{gap:6px;--cw:calc((100vw - 38px)/4)}.gx-chip{padding:5px 6px 6px}.gx-who{width:96px;font-size:13px}.gx-rr .rname{flex-basis:62px}}
 </style>`);
 document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -2803,6 +2812,7 @@ document.addEventListener('keydown', ev => {
 });
 
 // ---------- small helpers ----------
+const gtPts = n => n + (n === 1 ? ' point' : ' points');
 const gtNm = s => esc((S && S.names && S.names[s]) || (G && G.names && G.names[s]) || s);
 const gtIsBot = s => !!(S && S.bots && S.bots[s]);
 const gtHumans = () => S ? S.seats.filter(s => !gtIsBot(s)) : [];
@@ -2816,7 +2826,6 @@ const gtPassFrom = s => S.age === 2 ? EG.left(S, s) : EG.right(S, s);
 const gtStages = s => EG.BOARDS[S.P[s].board].stages;
 const gtW = s => WONDERS[S.P[s].board] ? WONDERS[S.P[s].board].n : 'Wonder';
 const GTK = {wonder:'wonder stage', man:'grey card', raw:'brown card', mil:'red card', com:'yellow card', civ:'blue card', sci:'green card', rawman:'brown or grey card', money:'3 coins'};
-const gtRounds = () => S.round === 7 ? 7 : 6;
 function gtNext(){ if(!S || S.phase === 'over') return null; return gtWait().find(gtMine) || null; }
 // one phone with 2+ people: the screen shows one person's hand; it changes hands only through the "pass the phone" gate
 function gtGateSeat(){ if(!S || !gtLocal() || !prefs.gate || gtHumans().length < 2) return null; const n = gtNext(); return n && n !== gtui.vs ? n : null; }
@@ -2829,7 +2838,7 @@ function gtFollow(){
 }
 function gtReset(){
   clearTimeout(gtui.recapT);
-  Object.assign(gtui, {gid:G ? G.gid : null, vs:null, wars:[], recap:null, recapT:0, recapShown:false, overSeen:!!(S && S.phase === 'over'), peek:false, csel:null, fxV:'', confV:'', cntV:''});
+  Object.assign(gtui, {gid:G ? G.gid : null, vs:null, wars:[], warReplay:false, recap:null, recapT:0, recapShown:false, overSeen:!!(S && S.phase === 'over'), peek:false, csel:null, fxV:'', confV:'', cntV:''});
 }
 function gtFresh(){ if(G && gtui.gid !== G.gid) gtReset(); gtFollow(); }
 function gOnOpen(){ gtReset(); gtFollow(); }
@@ -2869,10 +2878,10 @@ function gtStEff(st){
 }
 function gtStText(st){
   const L = [];
-  if(st.vp) L.push(`${st.vp} points`);
+  if(st.vp) L.push(gtPts(st.vp));
   if(st.sh) L.push(`${st.sh} shield${st.sh > 1 ? 's' : ''}`);
   if(st.coins) L.push(`take ${st.coins} coins`);
-  if(st.steal) L.push(`each neighbor loses ${st.steal} coins`);
+  if(st.steal) L.push(`each neighbor loses ${st.steal} coin${st.steal === 1 ? '' : 's'}`);
   if(st.flex) L.push(`makes one of ${[...st.flex].map(r => RN[r]).join(', ')} on each build (not for sale)`);
   if(st.fix) L.push('buy every resource from neighbors for 1 coin');
   if(st.last) L.push('play your last card of each age instead of throwing it away');
@@ -2921,7 +2930,7 @@ function gtCostLine(q, s){
 function gRender(prev){
   gtFresh();
   const vs = gtui.vs, over = S.phase === 'over';
-  const sub = over ? 'Game over' : `Age ${ROM[S.age]} \u00b7 round ${S.round}/${gtRounds()}`;
+  const sub = over ? 'Game over' : `Age ${ROM[S.age]} \u00b7 ${S.round === 7 ? 'extra round' : 'round ' + S.round + '/6'}`;
   const mode = !gtLocal() && !G.mySeat ? ' \u00b7 watching' : '';
   const top = `<header class="top gx-top"><button class="iconbtn" data-act="gtmenu" aria-label="Menu">${ic('menu')}</button>
     <h1>Marvels<small><span class="gx-wide">Grand table \u00b7 </span>${sub}${mode}</small></h1>${syncHTML()}<button class="iconbtn" data-act="gtrules" aria-label="Rules">${ic('book')}</button></header><div class="meander"></div>`;
@@ -2957,7 +2966,7 @@ function gtStatusHTML(){
   const vs = gtui.vs;
   if(S.phase === 'over'){
     const w = (S.winner && S.winner.who) || [], best = w.length ? EG.scoreOf(S, w[0]).total : 0;
-    return `<div class="gx-wait"><div><b>${w.length > 1 ? gtList(w.map(gtNm)) + ' share the win' : gtNm(w[0]) + ' wins'}</b> with ${best} points.</div><button class="pill" data-act="gtscores">Scores</button></div>`;
+    return `<div class="gx-wait"><div><b>${w.length > 1 ? gtList(w.map(gtNm)) + ' share the win' : gtNm(w[0]) + ' wins'}</b> with ${gtPts(best)}.</div><button class="pill" data-act="gtscores">Scores</button></div>`;
   }
   if(S.phase === 'pending'){
     const pd = S.pending[0]; if(!pd) return '';
@@ -3030,7 +3039,7 @@ function gtWhy(vs, c, q){
   if(c.sh) w.push(`${c.sh} shield${c.sh > 1 ? 's' : ''} for the battles`);
   if(c.fix) w.push('cheaper buying from neighbors');
   if(c.t === 'gld') w.push('guild points');
-  else if(c.vp) w.push(`${c.vp} points`);
+  else if(c.vp) w.push(gtPts(c.vp));
   if(c.coins) w.push(`${c.coins} coins`);
   if(c.per) w.push('coins now');
   if(!q.chain) w.push(q.total ? `costs ${q.total}` : 'free');
@@ -3075,7 +3084,8 @@ function gtTradeHTML(s){
   return `<section class="gx-trade" aria-label="Buying from neighbors"><h3 class="cin">Neighbors</h3>
    <div class="gx-nbs">${nb(L, 'left')}${nb(R, 'right')}</div>
    <div class="gx-price"><span class="lbl">You pay them, per unit:</span>${RES.map(r => `<span class="res ${fx.includes(r) ? 'one' : ''}" title="${RN[r]}">${ic(r)}${fx.includes(r) ? 1 : 2}</span>`).join('')}</div>
-   <p class="sub" style="color:var(--dim);margin:4px 0 0;font-size:13px">You can buy what your two neighbors make (not their flexible cards). Coins go to them.</p></section>`;
+   <p class="sub" style="color:var(--dim);margin:4px 0 0;font-size:13px">You can buy what your two neighbors make (not their flexible cards). Coins go to them.</p></section>
+   ${(S.board || []).length ? `<section class="gx-trade gx-toks" aria-label="Progress tokens"><h3 class="cin">Progress tokens left</h3><div class="gx-tl">${S.board.map(t => `<button class="gx-tk" data-act="gttok" data-t="${t}" aria-label="${TOKENS[t].n}">${tokIc(t)}<span>${TOKENS[t].n}</span></button>`).join('')}</div><p class="sub" style="color:var(--dim);margin:6px 0 0;font-size:13px">Build a second card with the same science symbol to take one.</p></section>` : ''}`;
 }
 
 // ---------- the layer: turn bar, gate, modals, sheets ----------
@@ -3102,7 +3112,7 @@ function gtBarHTML(){
   if(S.phase === 'over'){ const win = (S.winner && S.winner.who) || []; msg = win.length > 1 ? 'Shared win: ' + gtList(win.map(gtNm)) : gtNm(win[0]) + ' wins'; small = 'Grand table finished'; btn = '<button class="pill" data-act="gtscores">Scores</button>'; }
   else if(pd){ if(pd.who === vs && gtMine(vs)){ msg = `${gtNm(vs)}: make a choice`; small = pd.k === 'maus' ? 'Build a card from the discard pile' : 'Take a progress token'; if(gtui.peek) btn = '<button class="pill" data-act="gtunpeek">Choose</button>'; } else { msg = `${gtNm(pd.who)} is choosing`; small = 'Then the hands pass on'; } }
   else if(!vs){ msg = 'Watching'; small = w.length ? 'Waiting for ' + gtList(w.map(gtNm)) : ''; }
-  else if(w.includes(vs) && gtMine(vs)){ msg = `${gtNm(vs)}: choose a card`; small = `Age ${ROM[S.age]} \u00b7 round ${S.round} of ${gtRounds()} \u00b7 tap a card`; }
+  else if(w.includes(vs) && gtMine(vs)){ msg = `${gtNm(vs)}: choose a card`; small = `Age ${ROM[S.age]} \u00b7 ${S.round === 7 ? 'extra round, last card' : 'round ' + S.round + ' of 6'} \u00b7 tap a card`; }
   else if(!S.inRound.includes(vs)){ msg = 'Sitting out this round'; small = 'Waiting for ' + gtList(w.map(gtNm)); }
   else { const o = w.filter(s => s !== vs); msg = o.length ? 'Waiting for ' + (o.length > 2 ? o.length + ' players' : gtList(o.map(gtNm))) : 'Playing the round'; small = 'Your choice is in';
     if(gtLocal() && typeof gCanChange === 'function' && gCanChange(vs)) btn = `<button class="pill" data-act="gtchange" data-s="${vs}">Change</button>`; }
@@ -3113,15 +3123,15 @@ function gtGateHTML(s){
   const done = S.phase === 'pick' ? S.inRound.filter(x => !w.includes(x) && !gtIsBot(x)) : [];
   const chg = gtLocal() && typeof gCanChange === 'function' ? done.filter(x => gCanChange(x)) : [];
   const line = pd ? `${gtNm(s)} has a choice to make: ${pd.k === 'maus' ? 'a card from the discard pile' : 'a progress token'}.`
-    : `${gtNm(s)} chooses a card for Age ${ROM[S.age]}, round ${S.round}.${done.length ? ' Already chosen: ' + gtList(done.map(gtNm)) + '.' : ''}`;
+    : `${gtNm(s)} chooses a card for Age ${ROM[S.age]}, ${S.round === 7 ? 'the extra round' : 'round ' + S.round}.${done.length ? ' Already chosen: ' + gtList(done.map(gtNm)) + '.' : ''}`;
   return `<div class="gx-gate" role="dialog" aria-modal="true"><button class="iconbtn gx-gmenu" data-act="gtmenu" aria-label="Menu">${ic('menu')}</button><div>
     ${gtui.recap && prefs.recap ? gtRecapHTML(true) : ''}
-    ${OWL.replace('class="owl"', 'style="width:84px;height:84px"')}<h2 class="cin">Pass to ${gtNm(s)}</h2><p style="color:var(--dim);margin:0">${line}</p>
+    ${OWL.replace('class="owl"', 'class="gx-owl" style="width:84px;height:84px"')}<h2 class="cin">Pass to ${gtNm(s)}</h2><p style="color:var(--dim);margin:0">${line}</p>
     <button class="btn won" data-act="gtgate" data-s="${s}">I\u2019m ${gtNm(s)}, show my hand</button>
     ${chg.length ? `<div style="margin-top:14px;display:flex;flex-wrap:wrap;gap:8px;justify-content:center">${chg.map(x => `<button class="pill ghost" data-act="gtchange" data-s="${x}">${gtNm(x)}: change my pick</button>`).join('')}</div>` : ''}</div></div>`;
 }
 function gtRecapLabel(){
-  const r = gtui.recap; if(r && r.age) return `Age ${ROM[r.age]}, round ${r.round}`;
+  const r = gtui.recap; if(r && r.age) return `Age ${ROM[r.age]}, ${r.round === 7 ? 'extra round' : 'round ' + r.round}`;
   return 'Last round';
 }
 function gtRecapHTML(inGate){
@@ -3153,7 +3163,7 @@ function gtWarHTML(opaque){
       <div class="rchips">${chip(r.L, EG.left(S, s), (.5 + k * .08).toFixed(2))}${chip(r.R, EG.right(S, s), (.6 + k * .08).toFixed(2))}</div></div>`; }).join('');
   return `<div class="scrim center gx-war gx-hi ${opaque ? 'gx-opq' : ''}"><div class="sheet" role="dialog" aria-modal="true"><div class="gx-swords">${ic('gtswords')}</div>
     <h2 class="cin" style="text-align:center;padding:0">Age ${ROM[age] || ''} ends: battles</h2><p class="sub" style="text-align:center">Everyone compares shields with both neighbors. More shields: <b>+${EG.WAR_PTS[age] || 1}</b> point${(EG.WAR_PTS[age] || 1) > 1 ? 's' : ''}. Fewer: <b>\u22121</b>. Equal: nothing.</p>
-    ${rows}<div class="actions"><button class="btn won" data-act="gtwarok">${S.phase === 'over' ? 'See the final scores' : 'On to Age ' + (ROM[S.age] || '')}</button></div></div></div>`;
+    ${rows}<div class="actions"><button class="btn won" data-act="gtwarok">${gtui.warReplay ? 'Close' : S.phase === 'over' ? 'See the final scores' : 'On to Age ' + (ROM[S.age] || '')}</button></div></div></div>`;
 }
 function gtPendHTML(pd){
   let title = '', body = '';
@@ -3189,7 +3199,7 @@ function gtOverHTML(){
       ${order.map(s => `<tr class="${win.includes(s) ? 'win' : ''}"><td>${gtNm(s)}</td>${cats.map(([k]) => `<td>${cnt(sc[s][k])}</td>`).join('')}<td class="tt">${cnt(sc[s].total)}</td></tr>`).join('')}</table>
       <div class="gx-legend">${cats.map(([k, l, i]) => `<span>${i}${l}</span>`).join('')}</div>`;
   }
-  const tie = win.length > 1 ? 'Equal points and equal coins.' : order.length > 1 && sc[order[1]].total === best ? 'Tied on points; more coins wins.' : `${best} points.`;
+  const tie = win.length > 1 ? 'Equal points and equal coins.' : order.length > 1 && sc[order[1]].total === best ? 'Tied on points; more coins wins.' : `${gtPts(best)}.`;
   return `<div class="scrim center gx-hi"><div class="sheet" role="dialog" aria-modal="true"><div class="sx"><button class="close" data-act="gtoverclose" aria-label="Close">\u2715</button></div>
     <div class="banner"><svg viewBox="0 0 120 80"><g transform="translate(24 2) scale(3)">${LAUREL.replace('fill="#2f6fb5"', 'fill="#e5b44f"')}</g></svg>
     <h2 class="cin">${win.length > 1 ? gtList(win.map(gtNm)) + ' share the win!' : gtNm(win[0]) + ' wins!'}</h2><p class="sub">${tie}</p></div>${table}
@@ -3265,11 +3275,11 @@ function gtCitySheet(s){
   const groups = order.map(t => { const cs = p.cards.filter(id => CARDS[id].t === t); return cs.length ? `<h3 class="cin">${TYPES[t]}s</h3><div class="clist">${cs.map(id => `<div class="citem t-${t}" data-act="gtcinfo" data-c="${id}" data-s="${s}" role="button" tabindex="0" style="cursor:pointer"><b>${CARDS[id].n}</b><span class="e">${effHTML(CARDS[id])}</span></div>`).join('')}</div>` : ''; }).join('');
   const sts = gtStages(s), home = EG.BOARDS[p.board].home;
   return `<h2 class="cin">${gtNm(s)}\u2019s city</h2><p class="sub" style="margin-top:0">${gtIsBot(s) ? 'Computer player \u00b7 ' : ''}between ${gtNm(R)} (right) and ${gtNm(L)} (left)</p>
-   <div class="gx-stats"><span>${coinIc(p.coins)} coins</span><span>${vpIc(sc.total)} points so far</span><span>${ic('shield')} ${EG.shields(S, s)} shields</span></div>
+   <div class="gx-stats"><span>${coinIc(p.coins)} coins</span><span>${vpIc(sc.total)} points so far</span><span>${ic('shield')} ${EG.shields(S, s)} shield${EG.shields(S, s) === 1 ? '' : 's'}</span></div>
    <div class="box"><b>Makes</b> (free on every build, never used up; neighbors can buy it): ${RES.map(r => `<span class="res" style="color:var(--pink)">${ic(r)}${pr[r]}</span>`).join(' ')}${fl.length ? `<br><b>Flexible</b> (only for ${gtNm(s)}): ${fl.map(f => [...f].map(r => ic(r)).join('/')).join(', ')}` : ''}</div>
    <h3 class="cin">${gtW(s)}</h3><p class="sub" style="margin-top:0">Home resource: ${ic(home)} ${RN[home]} \u00b7 ${p.stages} of 3 stages built</p>
    ${sts.map((st, k) => `<div class="gx-stl ${k < p.stages ? 'b' : k === p.stages ? 'nx' : ''}"><div><b>Stage ${ROM[k + 1]}${k < p.stages ? ' \u2713' : ''}</b><span class="e">${costHTML({cc:0, cr:st.cr})} \u2192 ${gtStEff(st)}</span><span class="sub">${gtStText(st)}</span></div></div>`).join('')}
-   ${sy.length || EG.wilds(S, s) ? `<h3 class="cin">Science</h3><p>${sy.map(sciIc).join(' ')}${EG.wilds(S, s) ? ' + 1 wild' : ''} \u00b7 ${EG.sciDiff(S, s)} different = ${EG.sciDiff(S, s) ** 2} points</p>` : ''}
+   ${sy.length || EG.wilds(S, s) ? `<h3 class="cin">Science</h3><p>${sy.map(sciIc).join(' ')}${EG.wilds(S, s) ? ' + 1 wild' : ''} \u00b7 ${EG.sciDiff(S, s)} different = ${gtPts(EG.sciDiff(S, s) ** 2)}</p>` : ''}
    ${p.tok.length ? `<h3 class="cin">Progress tokens</h3>${p.tok.map(t => `<p>${tokIc(t)} <b>${TOKENS[t].n}</b>: ${gtTokText(t)}</p>`).join('')}` : ''}
    <h3 class="cin">Points so far</h3>
    <table class="score"><tr><td>Battles</td><td>${sc.mil}</td><td>Blue</td><td>${sc.civ}</td><td>Science</td><td>${sc.sci}</td></tr><tr><td>Coins \u00f73</td><td>${sc.coin}</td><td>Yellow</td><td>${sc.com}</td><td>Guilds</td><td>${sc.gld}</td></tr><tr><td>Wonder</td><td>${sc.won}</td><td>Tokens</td><td>${sc.tok}</td><td><b>Total</b></td><td><b>${sc.total}</b></td></tr></table>
@@ -3396,7 +3406,7 @@ function gSetState(N, local){
   const calm = quiet();
   if(P0){
     const ageEnd = N.age !== P0.age || (N.phase === 'over' && P0.phase !== 'over');
-    if(ageEnd && !calm && N.wars && Object.keys(N.wars).length){ const a = N.wars[N.seats[0]].age; if(!gtui.wars.includes(a)) gtui.wars = [a]; }
+    if(ageEnd && !calm && N.wars && Object.keys(N.wars).length){ const a = N.wars[N.seats[0]].age; if(!gtui.wars.includes(a)){ gtui.wars = [a]; gtui.warReplay = false; } }
     if(gtResolved(P0, N)){
       gtui.csel = null;
       if(!calm && prefs.recap){ clearTimeout(gtui.recapT); gtui.recap = {age:P0.age, round:P0.round}; gtui.recapShown = false; gtui.recapT = 0; }
@@ -3412,7 +3422,21 @@ function gSetState(N, local){
   const sh = ui.sheet;
   if(sh && sh.k === 'gtcard' && (!P0 || sh.key !== gtKey() || sh.s !== gtui.vs || gtui.vs !== vs0 || !EG.waiting(S).includes(sh.s))) ui.sheet = null;
   if(gtGateSeat() && ui.sheet && ['gtcard', 'gtcity', 'gtcinfo', 'gtboard', 'gtdisc'].includes(ui.sheet.k)) ui.sheet = null;
-  render(P0);
+  gtKeepLayer(() => render(P0));
+}
+// Another phone's pick re-draws the layer: keep what stayed on screen still (no replayed slide-in), and keep a sheet's scroll and open sections.
+function gtKeepLayer(draw){
+  const L = $('#layer');
+  if(!L){ draw(); return; }
+  const kinds = ['.scrim', '.recap', '.gx-gate'], had = kinds.filter(q => L.querySelector(q));
+  const sh = L.querySelector('.sheet'), k0 = ui.sheet && ui.sheet.k;
+  const keep = sh && k0 ? {top:sh.scrollTop, open:[...sh.querySelectorAll('details')].map(d => d.open)} : null;
+  draw();
+  try{
+    for(const q of had){ const n = L.querySelector(q); if(n) [n, ...n.querySelectorAll('*')].forEach(e => { e.style.animation = 'none'; }); }
+    const sh2 = L.querySelector('.sheet');
+    if(keep && sh2 && ui.sheet && ui.sheet.k === k0){ sh2.querySelectorAll('details').forEach((d, i) => { if(keep.open[i]) d.open = true; }); sh2.scrollTop = keep.top; }
+  }catch(e){}
 }
 
 // ---------- the games list and home ----------
@@ -3442,7 +3466,7 @@ function gSummary(g, s){
     const nm2 = x => (g.names && g.names[x]) || x;
     if(s.phase === 'over'){ const w = (s.winner && s.winner.who) || []; g.sum = 'Finished: ' + (w.length > 1 ? w.map(nm2).join(' & ') + ' shared the win' : nm2(w[0]) + ' won'); return; }
     const w = EG.waiting(s).filter(x => !(s.bots || {})[x]);
-    g.sum = `Age ${ROM[s.age]} \u00b7 round ${s.round} \u00b7 ` + (w.length ? 'waiting for ' + (w.length > 2 ? w.length + ' players' : w.map(nm2).join(' & ')) : 'playing');
+    g.sum = `Age ${ROM[s.age]} \u00b7 ${s.round === 7 ? 'extra round' : 'round ' + s.round} \u00b7 ` + (w.length ? 'waiting for ' + (w.length > 2 ? w.length + ' players' : w.map(nm2).join(' & ')) : 'playing');
   }catch(e){ g.sum = g.started ? 'Grand table' : 'Lobby'; }
 }
 
@@ -3478,8 +3502,8 @@ function gClick(a, d, t, ev){
     case 'gtgate': gtui.vs = d.s || gtGateSeat() || gtui.vs; gtui.recap = null; ui.sheet = null; render(); window.scrollTo(0, 0); return true;
     case 'gtrecap': ui.sheet = null; clearTimeout(gtui.recapT); gtui.recap = {}; gtui.recapShown = false; renderLayer(); return true;
     case 'gtrecapok': gtui.recap = null; clearTimeout(gtui.recapT); renderLayer(); return true;
-    case 'gtwars': ui.sheet = null; if(S.wars && Object.keys(S.wars).length) gtui.wars = [S.wars[S.seats[0]].age]; renderLayer(); return true;
-    case 'gtwarok': { const was = gtui.wars[0]; gtui.wars = []; render(); if(was && was === S.age - 1) setTimeout(gtAgeSplash, 120); return true; }
+    case 'gtwars': ui.sheet = null; if(S.wars && Object.keys(S.wars).length){ gtui.wars = [S.wars[S.seats[0]].age]; gtui.warReplay = true; } renderLayer(); return true;
+    case 'gtwarok': { const was = gtui.wars[0], replay = gtui.warReplay; gtui.wars = []; gtui.warReplay = false; render(); if(!replay && was && was === S.age - 1) setTimeout(gtAgeSplash, 120); return true; }
     case 'gtscores': gtui.overSeen = false; gtui.cntV = ''; gtui.confV = G.gid + S.v; renderLayer(); setTimeout(gtCount, 60); return true;
     case 'gtoverclose': gtui.overSeen = true; renderLayer(); return true;
     case 'gtrematch': ui.pending = () => gRematch(); openSheet({k:'confirm', title:'Rematch?', text:gtLocal() ? 'Starts a new table with the same players on this phone. This game stays in your list.' : 'Opens a new table with you as host. The others get an invite to join it.', ok:'New table'}); return true;
