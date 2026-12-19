@@ -13,6 +13,11 @@ os.makedirs(OUT, exist_ok=True)
 src = open(SRC, encoding='utf-8').read()
 for name in ('ENGINE', 'PROTO', 'NET', 'UI'):
     assert f'/*@@{name}-BEGIN@@*/' in src and f'/*@@{name}-END@@*/' in src, f'missing {name} markers'
+# Parts built in their own files (src/grand.*.js) are pasted in at their /*@@INCLUDE:<file>@@*/ markers
+def include(m):
+    path = os.path.join(ROOT, 'src', m.group(1))
+    return open(path, encoding='utf-8').read() if os.path.exists(path) else '/* ' + m.group(1) + ': not written yet */'
+src = re.sub(r'/\*@@INCLUDE:([\w.-]+)@@\*/', include, src)
 digest = hashlib.sha256(src.encode()).hexdigest()[:8]
 version = os.environ.get('MD_VERSION') or time.strftime('%Y%m%d-%H%M') + '-' + digest
 html = src.replace('@@VERSION@@', version)

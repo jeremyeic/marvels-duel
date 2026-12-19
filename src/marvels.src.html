@@ -674,6 +674,7 @@ function apply0(S0, a){
     }
     case 'start': {
       if(S.phase!=='choose') throw new Error('Not choosing');
+      if(a.who!=='A' && a.who!=='B') throw new Error('No such player');
       S.cur=a.who; S.lastTurn=a.who; log(S,who,'chooses '+S.names[a.who]+' to begin the next age.');
       setupAge(S,S.age+1); return S;
     }
@@ -687,6 +688,7 @@ return { RES,RN,SCN,TYPES,CARDS,WONDERS,TOKENS,LAYOUT,DRAFT_SEQ, opp,clone,seedO
 })();
 
 /*@@ENGINE-END@@*/
+/*@@INCLUDE:grand.engine.js@@*/
 /*@@PROTO-BEGIN@@*/
 // ===== PROTOCOL: compact moves + messages, shared by sound and internet =====
 const P = (() => {
@@ -703,7 +705,7 @@ const shortHash = s => b36(fnv('md:'+s)%1679616,4);
 const stateHash = S => b36(fnv(canon(S))%1679616,4).toUpperCase();
 function newGid(){ let g=''; const a=new Uint8Array(5); (self.crypto||crypto).getRandomValues(a); for(const x of a) g+=(x%36).toString(36); return g; }
 function rand3(){ let g=''; const a=new Uint8Array(3); (self.crypto||crypto).getRandomValues(a); for(const x of a) g+=(x%36).toString(36); return g; }
-const cleanName = s => String(s||'').replace(/[^A-Za-z0-9 ._-]/g,'').trim().slice(0,8);
+const cleanName = s => String(s||'').replace(/[^A-Za-z0-9 ._-]/g,'').trim().slice(0,8).trim();
 
 // action <-> code (2-3 chars), relative to the state the move is played on
 function encode(S,a){
@@ -1208,6 +1210,7 @@ function coachContent(){
 // ---------- rendering ----------
 function render(prev){
   const app=$('#app');
+  if(G && G.kind==='g' && !ui.home){ if(!G.started || !S) app.innerHTML=gLobbyHTML(); else gRender(prev); renderLayer(); return; }   // grand table
   if(!S || ui.home){ app.innerHTML=homeHTML(); renderLayer(); return; }
   if(prev && prev.id===S.id && prev.age===S.age && prev.phase!=='draft') ui.prevRects=captureRects(); else ui.prevRects=null;
   const vs=viewSeat(), os=E.opp(vs);
@@ -1332,13 +1335,16 @@ function homeHTML(){
      ${alertsHTML(true)}
     </details>
     <p class="sub" style="text-align:center;margin-bottom:0"><button data-act="primer" style="text-decoration:underline;color:#7a4a00;min-height:40px">How to play</button></p></div>
-   ${list.length?`<div class="panel" style="margin-top:14px"><h3 class="cin" style="margin-top:0">Your games</h3>${list.map(g=>`<div class="grow"><div class="gi"><b>${esc(g.names.A)} vs ${esc(g.names.B)}</b><span>${esc(g.sum||'')}</span><span class="sub">${g.role==='local'?'One phone':(g.net.internet?'Online':'')+(g.net.internet&&g.net.sound?' + ':'')+(g.net.sound?'Sound':'')+(!g.net.internet&&!g.net.sound?'Not linked':'')} \u00b7 code <span class="code">${g.gid}</span></span></div><button class="pill" data-act="gopen" data-g="${g.gid}">Open</button><button class="pill ghost" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">\u2715</button></div>`).join('')}</div>`:''}
+   ${gHomePanel()}
+   ${list.length?`<div class="panel" style="margin-top:14px"><h3 class="cin" style="margin-top:0">Your games</h3>${list.map(g=>`<div class="grow"><div class="gi"><b>${g.kind==='g'?gTitle(g):esc(g.names.A)+' vs '+esc(g.names.B)}</b><span>${esc(g.sum||'')}</span><span class="sub">${g.role==='local'?'One phone':(g.net.internet?'Online':'')+(g.net.internet&&g.net.sound?' + ':'')+(g.net.sound?'Sound':'')+(!g.net.internet&&!g.net.sound?'Not linked':'')} \u00b7 code <span class="code">${g.gid}</span></span></div><button class="pill" data-act="gopen" data-g="${g.gid}">Open</button><button class="pill ghost" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">\u2715</button></div>`).join('')}</div>`:''}
   </div>`;
 }
 
 // ---------- overlays (modal layer) ----------
+function toastHTML(){ return ui.toastQ.length ? `<div class="toast" role="status"><div class="tx">${OWL.replace('class="owl"','style="width:34px;height:34px;flex:none"')}<div><b>${ui.toastQ[0].t}</b><div>${ui.toastQ[0].p}</div></div><button class="pill" data-act="toastok">Got it</button></div></div>` : ''; }
 function renderLayer(){
   const L=$('#layer'); let h='';
+  if(G && G.kind==='g' && !ui.home){ L.innerHTML=gLayer()+toastHTML(); return; }   // grand table: its own bars, sheets and overlays
   if(S && !ui.home){
     h+=turnbarHTML();
     const a=actorNow();
@@ -1724,6 +1730,7 @@ function setState(N, local){
 }
 // ---------- store ----------
 function summarize(g,s){
+  if(g.kind==='g') return gSummary(g,s);
   try{ s=s||P.replay(g); }catch(e){ return; }
   const a=E.actor(s), n=g.names;
   g.sum = s.phase==='over' ? (s.winner.who==='tie'?'Finished: shared victory':`Finished: ${n[s.winner.who]} won`)
@@ -1742,6 +1749,7 @@ function safeReplay(g){
 }
 function openGame(gid){
   G=games[gid]; if(!G) return;
+  if(G.kind==='g') return gOpenGame(gid);
   S=decorate(safeReplay(G)); applied=G.moves.length;
   ui.home=false; ui.overSeen=S.phase==='over'?S.v:null; ui.lastFx=S.v; ui.gate=null; ui.recap=null; ui.sheet=null; ui.sel=null; ui.lastActor=E.actor(S);
   if(G.net.internet){ ui.quietUntil=Date.now()+4000; ui.quietCap=Date.now()+6000; NET.connect(G.gid); } else NET.disconnect();
@@ -1817,6 +1825,7 @@ function resend(){
 }
 // ---------- incoming ----------
 function onText(text, via, time){
+  if(gRoute(text, via, time)) return;            // grand table lobby and moves
   const m=P.parse(text); if(!m) return;
   let g=games[m.gid];
   if(ui.quietUntil>Date.now()) ui.quietUntil=Math.min(ui.quietCap||0, Math.max(ui.quietUntil, Date.now()+1500));
@@ -1922,14 +1931,17 @@ function syncCurrent(rewrite, newMoves){
   if(newMoves && !quiet()){ try{ if(navigator.userActivation && navigator.userActivation.hasBeenActive && navigator.vibrate) navigator.vibrate(40); }catch(_){} }
   if(N!==S) setState(N,false); else { saveStore(); render(); }
 }
+/*@@INCLUDE:grand.ui.js@@*/
+/*@@INCLUDE:grand.net.js@@*/
 NET.onText=onText; SND.onText=onText;
 function refreshLive(){
+  if(G && G.kind==='g'){ gRefreshLive(); const n=$('#netst'); if(n) n.textContent=G.net.internet?(ui.sheet&&ui.sheet.k==='link'?netLine():'Internet: '+NET.status):'Off'; return; }
   refreshSync();
   const d=$('#diag'); if(d) d.textContent=SND.diag(G?' \u00b7 move #'+G.moves.length:'');
   const n=$('#netst'); if(n) n.textContent=G&&G.net.internet?(ui.sheet&&ui.sheet.k==='link'?netLine():'Internet: '+NET.status):(G&&!G.mySeat?'':'Off');
 }
 NET.onStatus=refreshLive; SND.onStatus=refreshLive;
-SND.onLevel=lv=>{ const el=$('#lvl'); if(el) el.style.width=Math.min(100,Math.round(lv*500))+'%'; };
+SND.onLevel=lv=>{ gSnd.level(lv); const el=$('#lvl'); if(el) el.style.width=Math.min(100,Math.round(lv*500))+'%'; };
 function refreshSync(){ const el=document.querySelector('.syncw'); if(el) el.outerHTML=syncHTML(); const h=$('#shash'); if(h&&S) h.textContent=P.stateHash(S); const m=$('#smove'); if(m&&G) m.textContent=G.moves.length; }
 
 // ---------- events ----------
@@ -1948,7 +1960,9 @@ async function soundStartOrWarn(){ const ok=await SND.start(); if(!ok) toastNow(
 document.addEventListener('click', ev=>{
   const t=ev.target.closest('[data-act]'); if(!t) return;
   const a=t.dataset.act, d=t.dataset;
-  if(a==='scrim'){ if(ev.target===t && !(ui.sheet && ui.sheet.k==='seat')) closeSheet(); return; }
+  if(a==='scrim'){ if(ev.target===t && !(ui.sheet && (ui.sheet.k==='seat' || ui.sheet.lock))) closeSheet(); return; }
+  if(a.startsWith('gl') && gNetClick(a,d,t,ev)) return;      // grand table: lobby, connection
+  if(a.startsWith('gt') && gClick(a,d,t,ev)) return;         // grand table: play
   switch(a){
     case 'close': closeSheet(); break;
     case 'open': openSheet({k:'card',i:+d.i}); break;
@@ -2010,7 +2024,7 @@ document.addEventListener('click', ev=>{
       if(prefs.coach && !prefs.seen.primer){ prefs.seen.primer=1; savePrefs(); openSheet({k:'primer',n:0}); } break; }
     case 'gopen': openGame(d.g); break;
     case 'gdel': ui.pending=()=>{ const g=games[d.g]; delete games[d.g]; if(G&&G.gid===d.g) goHome(); else { LS.set('games',games); render(); } };
-      openSheet({k:'confirm',title:'Delete this game?',text:`${esc(games[d.g].names.A)} vs ${esc(games[d.g].names.B)} (code ${d.g}) will be removed from this phone.`,ok:'Delete'}); break;
+      openSheet({k:'confirm',title:'Delete this game?',text:`${games[d.g].kind==='g'?gTitle(games[d.g]):esc(games[d.g].names.A)+' vs '+esc(games[d.g].names.B)} (code ${d.g}) will be removed from this phone.`,ok:'Delete'}); break;
     // ----- linking
     case 'tnet': if(!isNet()) break; G.net.internet=!G.net.internet;
       if(G.net.internet){ NET.connect(G.gid); NET.publish(G.gid,fullSync()); } else NET.disconnect();
@@ -2068,12 +2082,13 @@ document.addEventListener('keydown', ev=>{ if(ev.key==='Escape' && ui.sheet && u
   if(ev.key==='Enter' && ev.target.id==='jcode'){ ev.preventDefault(); const b=document.querySelector('[data-act=joingo]'); if(b) b.click(); } });
 if('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 NET.me = () => (G && G.gid === NET.gid && G.net && G.net.internet && !G.oneSeat && G.mySeat) || '';
-window.__MD = { get G(){ return G; }, get S(){ return S; }, get games(){ return games; }, onText, NET, SND, P, E, act, canAct, prefs, ui, render };
+window.__MD = { get G(){ return G; }, get S(){ return S; }, get games(){ return games; }, onText, NET, SND, P, E, act, canAct, prefs, ui, render, get EG(){ return typeof EG!=='undefined'?EG:null; }, gAct:(m,w)=>gAct(m,w), openGame, get gSnd(){ return gSnd; } };
 // ---------- start: alert links (?g=…&s=…&h=…&a=…&b=…) and the older ?open= ----------
 { const q=new URLSearchParams(location.search);
   const g=q.get('g'), s=q.get('s'), h=q.get('h');
   if(q.has('g')||q.has('open')){ try{ history.replaceState(null,'',location.pathname); }catch(_){} }
-  if(g && /^[0-9a-z]{5}$/.test(g) && /^[AB]$/.test(s||'') && /^[AB]$/.test(h||'')){
+  if(q.get('k')==='g' && gFromLink(g,s)){ /* a grand table's alert link */ }
+  else if(g && /^[0-9a-z]{5}$/.test(g) && /^[AB]$/.test(s||'') && /^[AB]$/.test(h||'')){
     if(!games[g]){ const role=s===h?'host':'join';
       games[g]=makeGame({gid:g,role,hostSeat:h,mySeat:s,names:{A:P.cleanName(q.get('a'))||'Player 1',B:P.cleanName(q.get('b'))||'Player 2'},net:{internet:true,sound:false},joined:true,sentJnet:true}); }
     else games[g].net.internet=true;
