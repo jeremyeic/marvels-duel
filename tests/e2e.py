@@ -1,0 +1,345 @@
+#!/usr/bin/env python3
+"""End-to-end tests: Playwright (Python) driving the installed Google Chrome at phone size, one browser context per phone.
+tests/mock_relay.py stands in for the game relay (POST + WebSocket) and for ntfy.sh (turn alerts land in RELAY.alerts).
+
+Run:   <venv>/bin/python tests/e2e.py [--only duel_online,grand_online,...] [--shots DIR]
+LIVE:  LIVE=https://jeremyeic.github.io/marvels-duel/ <venv>/bin/python tests/e2e.py
+       plays the published site through the real game relay (alerts stay mocked; tests that need local files are skipped).
+The sound tests: grand_sound_sim runs a simulated room (chirps take time, overlap garbles, some are lost);
+grand_sound_real feeds real ggwave chirps to a fake microphone (needs the ggwave script from cdn.jsdelivr.net).
+"""
+import json, os, random, struct, subprocess, sys, tempfile, threading, time, shutil
+from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
+from functools import partial
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SHOTS = None
+if '--shots' in sys.argv: SHOTS = sys.argv[sys.argv.index('--shots') + 1]; os.makedirs(SHOTS, exist_ok=True)
+ONLY = sys.argv[sys.argv.index('--only') + 1] if '--only' in sys.argv else None
+PHONE = {'width': 390, 'height': 844}
+results = []
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from mock_relay import RELAY, serve_relay
+
+# the live build from git (origin/main, else HEAD) is served under /old/ on the same origin, for the old-save test
+OLD = tempfile.mkdtemp(prefix='md-old-')
+for ref in ('origin/main', 'HEAD'):
+    r = subprocess.run(['git', '-C', ROOT, 'show', ref + ':index.html'], capture_output=True)
+    if r.returncode == 0: open(os.path.join(OLD, 'index.html'), 'wb').write(r.stdout); break
+class Site(SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+    def translate_path(self, path):
+        if path.startswith('/old/'): return os.path.join(OLD, 'index.html')
+        return super().translate_path(path)
+def serve(handler, port):
+    s = ThreadingHTTPServer(('127.0.0.1', port), handler); s.daemon_threads = True
+    threading.Thread(target=s.serve_forever, daemon=True).start(); return s
+_site = serve(partial(Site, directory=ROOT), int(os.environ.get('SITE_PORT') or 0)); _relay = serve_relay(int(os.environ.get('RELAY_PORT') or 0))
+SITE_PORT, RELAY_PORT = _site.server_address[1], _relay.server_address[1]
+LIVE = os.environ.get('LIVE')
+URL = LIVE or 'http://127.0.0.1:%d/' % SITE_PORT
+INIT = """(() => { const R='http://127.0.0.1:%d'; window.__RELAY=R;
+  const of=window.fetch; window.fetch=(u,o)=>of(typeof u==='string'?u.replace('https://ntfy.sh',R):u,o);
+  window.__hide=h=>{ Object.defineProperty(document,'visibilityState',{configurable:true,get:()=>h?'hidden':'visible'}); Object.defineProperty(document,'hidden',{configurable:true,get:()=>!!h}); document.dispatchEvent(new Event('visibilitychange')); };
+})();""" % RELAY_PORT
+if LIVE: INIT = INIT.replace(" window.__RELAY=R;", "").replace("window.fetch=(u,o)=>of(typeof u==='string'?u.replace('https://ntfy.sh',R):u,o);", "")
+def _fake_ntfy(route, request):
+    if request.method == 'POST':
+        try: RELAY.alerts.append(json.loads(request.post_data or '{}'))
+        except ValueError: pass
+    route.fulfill(status=200, body='{}', headers={'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json'})
+
+class Phone:
+    def __init__(self, ctx, name):
+        self.ctx = ctx; self.name = name; self.errors = []
+        self.page = ctx.pages[0] if ctx.pages else ctx.new_page()
+        self.page.on('console', lambda m: m.type == 'error' and self.errors.append(m.text))
+        self.page.on('pageerror', lambda e: self.errors.append('pageerror: ' + str(e)))
+    def ev(self, js, arg=None): return self.page.evaluate(js, arg) if arg is not None else self.page.evaluate(js)
+    def click(self, sel, timeout=5000): self.page.locator(sel).first.click(timeout=timeout)
+    def act(self, a, **d):
+        """Fire a data-act action as a tap would, without needing the button on screen."""
+        self.ev("""([a,d])=>{ const b=document.createElement('button'); b.dataset.act=a; Object.assign(b.dataset,d); document.body.appendChild(b); b.click(); b.remove(); }""", [a, d])
+    def shot(self, n):
+        if SHOTS: self.page.screenshot(path=os.path.join(SHOTS, n + '.png'))
+    def close(self): self.ctx.close()
+
+def new_phone(browser, name, url=None):
+    ctx = browser.new_context(viewport=PHONE, device_scale_factor=2, service_workers='block')
+    ctx.add_init_script(INIT)
+    if LIVE: ctx.route('https://ntfy.sh/**', _fake_ntfy)
+    ph = Phone(ctx, name); ph.page.goto(url or URL)
+    if ph.page.locator('#myname').count(): ph.page.fill('#myname', name)
+    return ph
+
+def check(name, cond, detail=''):
+    results.append((name, bool(cond), detail)); print(('PASS ' if cond else 'FAIL ') + name + ((' :: ' + str(detail)) if detail and not cond else ''))
+    return cond
+def no_errors(name, *phones):
+    errs = [p.name + ': ' + e for p in phones for e in p.errors]
+    check(name + ': no console errors', not errs, errs[:5])
+def wait(ph, js, timeout=15):
+    try: ph.page.wait_for_function(js, timeout=timeout * 1000); return True
+    except Exception: return False
+
+# ---------------- duel ----------------
+DUEL_MOVE = """(()=>{ const S=__MD.S, E=__MD.E; if(!S||!__MD.canAct()) return 'wait'; const a=E.actor(S);
+  if(S.phase==='draft'){ __MD.act({type:'draft',w:E.draftOptions(S)[0]}); return 'd'; }
+  if(S.phase==='play'){ const L=E.accessibleList(S); const i=L[Math.floor(Math.random()*L.length)]; const q=E.cardQuote(S,a,S.slots[i].c); __MD.act(q.ok&&Math.random()<0.8?{type:'build',i}:{type:'discard',i}); return 'p'; }
+  if(S.phase==='choose'){ __MD.act({type:'start',who:a}); return 'c'; }
+  if(S.phase==='pending'){ const pd=S.pending[0]; if(pd.k==='token') __MD.act({type:'token',t:S.board[0]}); else if(pd.k==='library') __MD.act({type:'token',t:pd.opts[0]}); else __MD.act({type:'skip'}); return 'k'; }
+  return 'over'; })()"""
+dmoves = lambda ph: ph.ev('__MD.G ? __MD.G.moves.length : -1')
+dhash = lambda ph: ph.ev('__MD.S ? __MD.P.stateHash(__MD.S) : null')
+def join_code(ph, gid):
+    ph.click('[data-act=joinnet]'); ph.page.fill('#jcode', gid); ph.click('[data-act=joingo]')
+
+def t_duel_online(browser):
+    A = new_phone(browser, 'Ann'); B = new_phone(browser, 'Bo')
+    A.click('[data-act=hostnet]'); gid = A.ev('__MD.G.gid')
+    join_code(B, gid)
+    check('duel: guest joins by code', wait(B, '__MD.G && __MD.G.mySeat==="B"'))
+    check('duel: host learns the guest', wait(A, '__MD.G.joined') and A.ev('__MD.G.names.B') == 'Bo')
+    for _ in range(40):
+        for ph in (A, B): ph.ev(DUEL_MOVE)
+        time.sleep(0.2)
+    time.sleep(1.5)
+    check('duel: both phones in step', dmoves(A) == dmoves(B) and dmoves(A) > 30 and dhash(A) == dhash(B), (dmoves(A), dmoves(B)))
+    C = new_phone(browser, 'Cy'); join_code(C, gid)
+    ok = C.page.locator('[data-act=seatpick]').first.is_visible() if wait(C, 'document.querySelector("[data-act=seatpick]")') else False
+    check('duel: a third phone that types the code is asked which player it is', ok)
+    C.click('[data-act=seatpick][data-s=B]'); time.sleep(1.5)
+    check('duel: it catches up as that player', C.ev('__MD.G.mySeat') == 'B' and dhash(C) == dhash(A), (dhash(C), dhash(A)))
+    B.close()
+    for _ in range(8):
+        for ph in (A, C): ph.ev(DUEL_MOVE)
+        time.sleep(0.3)
+    time.sleep(1.5)
+    check('duel: keeps playing in step after the take-over', dmoves(A) == dmoves(C) and dhash(A) == dhash(C) and not A.ev('__MD.G.warn'), (dmoves(A), dmoves(C)))
+    no_errors('duel online', A, C); A.close(); C.close()
+
+def t_old_save(browser):
+    """A game saved by the live build opens in this build with the same state and plays on."""
+    old = new_phone(browser, 'Ann', 'http://127.0.0.1:%d/old/' % SITE_PORT)
+    old.click('[data-act=local]')
+    old.ev('Object.assign(window.__MD, {act, canAct, E})')     # the live build's own functions, for the move picker
+    for _ in range(30): old.ev(DUEL_MOVE); time.sleep(0.05)
+    gid, n0, h0 = old.ev('__MD.G.gid'), old.ev('__MD.G.moves.length'), old.ev('__MD.P.stateHash(__MD.S)')
+    old.ev('saveStore()')
+    page = old.ctx.new_page(); old.page.close(); old.page = page
+    page.on('pageerror', lambda e: old.errors.append('pageerror: ' + str(e)))
+    page.goto(URL)
+    ok = wait(old, '__MD.G && __MD.G.gid===%r' % gid, 8) or (old.ev('!!__MD.games[%r]' % gid) and (old.ev('__MD.openGame(%r)' % gid) or True))
+    check('old save: the live build\u2019s game is still listed', old.ev('!!__MD.games[%r]' % gid), gid)
+    time.sleep(0.3)
+    check('old save: it opens with the same state', old.ev('__MD.G && __MD.G.moves.length') == n0 and dhash(old) == h0, (n0, h0, dmoves(old), dhash(old)))
+    for _ in range(6): old.ev(DUEL_MOVE); time.sleep(0.05)
+    check('old save: and plays on', dmoves(old) > n0, (n0, dmoves(old)))
+    no_errors('old save', old); old.close()
+
+# ---------------- grand table ----------------
+GPLAY = """(()=>{ const M=__MD, G=M.G, S=M.S, EG=M.EG; if(!G||G.kind!=='g'||!S) return 'nos'; if(S.phase==='over') return 'over';
+  const s=G.mySeat; if(!s||!EG.waiting(S).includes(s)) return 'wait';
+  const L=EG.legal(S,s); const b=L.filter(m=>m.act==='b'||m.act==='w'); const pool=b.length&&Math.random()<0.8?b:L;
+  const m=Object.assign({},pool[Math.floor(Math.random()*pool.length)]); delete m.q; M.gAct(m,s); return 'did'; })()"""
+GINFO = """(()=>{ const M=__MD, G=M.G, S=M.S; if(!G||G.kind!=='g') return null; const c=Object.values(G.moves||{}).reduce((a,l)=>a+l.length,0);
+  return {seat:G.mySeat, n:G.n, moves:c, phase:S&&S.phase, age:S&&S.age, round:S&&S.round, hash:S?M.EG.stateHash(S):null, warn:G.warn||null}; })()"""
+ginfo = lambda ph: ph.ev(GINFO)
+def same(phones):
+    I = [ginfo(p) for p in phones]
+    return all(I) and len(set((i['hash'], i['moves']) for i in I)) == 1, I
+
+def grand_table(browser, names=('Ann', 'Bo', 'Cy'), bots=1, alerts=()):
+    phones = [new_phone(browser, n) for n in names]
+    for i, ph in enumerate(phones):
+        if i in alerts: ph.ev('__MD.prefs.alerts=true')
+    H = phones[0]; H.act('glhost'); wait(H, '__MD.G && __MD.G.kind==="g"', 5)
+    gid = H.ev('__MD.G.gid')
+    for ph in phones[1:]: join_code(ph, gid)
+    ok = all(wait(ph, '__MD.G && __MD.G.kind==="g" && !!__MD.G.mySeat') for ph in phones[1:])
+    check('grand: guests get seats in the lobby', ok, [ph.ev('__MD.G && __MD.G.mySeat') for ph in phones])
+    for _ in range(bots): H.click('[data-act=glbot]'); time.sleep(0.2)
+    H.shot('grand-lobby-host'); phones[1].shot('grand-lobby-guest')
+    H.click('[data-act=glstart]')
+    ok = all(wait(ph, '!!(__MD.S && __MD.G.started)') for ph in phones)
+    check('grand: every phone starts the table', ok and same(phones)[0], same(phones)[1])
+    return phones, gid
+
+def t_grand_online(browser):
+    phones, gid = grand_table(browser)
+    A, B, C = phones; D = None; W = None
+    t0 = time.time()
+    while time.time() - t0 < 120:
+        for ph in phones: ph.ev(GPLAY)
+        time.sleep(0.12)
+        if D is None and (ginfo(A) or {}).get('moves', 0) >= 15:
+            D = new_phone(browser, 'Cy'); join_code(D, gid)
+            check('grand: a phone that types the code mid-game is asked which player it is', wait(D, '__MD.ui.sheet && __MD.ui.sheet.k==="glseat"'))
+            if D.page.locator('[data-act=glpick]').count(): D.shot('grand-seat-sheet'); D.click('[data-act=glpick][data-s=C]')
+            else: D.act('glpick', s='C')
+            time.sleep(1.5)
+            check('grand: it takes over the seat and catches up', D.ev('__MD.G.mySeat') == 'C' and ginfo(D)['hash'] == ginfo(A)['hash'], (ginfo(D), ginfo(A)))
+            C.close(); phones = [A, B, D]
+        if all((ginfo(p) or {}).get('phase') == 'over' for p in phones): break
+    time.sleep(1.5)
+    ok, I = same(phones)
+    check('grand: the whole game plays out in step on every phone', ok and I[0]['phase'] == 'over', I)
+    check('grand: no phone warns of a mismatch', not any(i['warn'] for i in I), I)
+    W = new_phone(browser, 'Wes'); join_code(W, gid)
+    if wait(W, '__MD.ui.sheet && __MD.ui.sheet.k==="glseat"'):
+        if W.page.locator('[data-act=glpick][data-s=""]').count(): W.click('[data-act=glpick][data-s=""]')
+        else: W.act('glpick', s='')
+    time.sleep(1.5)
+    check('grand: a watcher sees the same finished game', ginfo(W) and ginfo(W)['hash'] == I[0]['hash'] and ginfo(W)['seat'] is None, ginfo(W))
+    A.shot('grand-over')
+    no_errors('grand online', *phones, W)
+    for p in phones + [W]: p.close()
+
+def t_grand_alerts(browser):
+    phones, gid = grand_table(browser, alerts=(0, 1, 2), bots=0)
+    A, B, C = phones
+    time.sleep(1)
+    check('grand alerts: every phone learned the others\u2019 alert ids', all(len(p.ev('__MD.G.alertIds||{}')) == 2 for p in phones), [p.ev('__MD.G.alertIds') for p in phones])
+    C.ev('__hide(true)'); time.sleep(1)
+    n0 = len(RELAY.alerts)
+    A.ev(GPLAY); time.sleep(0.6); B.ev(GPLAY); time.sleep(1.2)
+    new = RELAY.alerts[n0:]
+    check('grand alerts: the last player still choosing gets one alert while away', len(new) == 1 and 'k=g' in new[0].get('click', '') and 's=C' in new[0].get('click', ''), new)
+    C.ev('__hide(false)'); time.sleep(1)
+    C.ev(GPLAY); time.sleep(1); n1 = len(RELAY.alerts)
+    A.ev(GPLAY); time.sleep(0.6); C.ev(GPLAY); time.sleep(1.2)
+    new = RELAY.alerts[n1:]
+    check('grand alerts: no alert for a player who is looking at the game', len(new) == 0, new)
+    no_errors('grand alerts', *phones)
+    for p in phones: p.close()
+
+# ---- sound, simulated room ----
+SND_MOCK = """(()=>{ const M=__MD, SND=M.SND; window.__out=[]; window.__snd={sending:false};
+  const def=(k,f)=>Object.defineProperty(SND,k,{get:f,configurable:true});
+  def('started',()=>true); def('sending',()=>window.__snd.sending); def('queued',()=>0);
+  SND.available=()=>true; SND.start=async()=>true; SND.stop=()=>{};
+  SND.send=t=>{ window.__out.push(t); window.__snd.sending=true; setTimeout(()=>window.__snd.sending=false, 400+t.length*30); }; })()"""
+class Room:
+    """Chirps take 0.4 s + 30 ms a character; two at once garble both; each listener misses one now and then; a phone hears nothing while it chirps."""
+    def __init__(self, phones, loss, seed=5):
+        self.phones, self.loss, self.rng, self.air, self.sent, self.garbled = phones, loss, random.Random(seed), [], 0, 0
+    def tick(self, dt=0.1):
+        now = time.time()
+        for i, pg in enumerate(self.phones):
+            for t in pg.ev('window.__out.splice(0)'):
+                garb = False
+                for a in self.air:
+                    if a[1] > now and a[2] != i: a[4] = True; garb = True
+                self.air.append([now, now + (400 + len(t) * 30) / 1000, i, t, garb]); self.sent += 1
+        for i, pg in enumerate(self.phones):
+            pg.ev('__MD.gSnd.level(%s)' % ('0.3' if any(a[1] > now and a[2] != i for a in self.air) else '0.001'))
+        for a in [a for a in self.air if a[1] <= now]:
+            self.air.remove(a)
+            if a[4]: self.garbled += 1; continue
+            for j, pg in enumerate(self.phones):
+                if j == a[2] or self.rng.random() < self.loss or pg.ev('window.__snd.sending'): continue
+                for l in a[3].split('\n'): pg.ev('(t)=>__MD.onText(t,"sound")', l)
+        time.sleep(dt)
+    def until(self, cond, secs):
+        t0 = time.time()
+        while time.time() - t0 < secs:
+            self.tick()
+            if cond(): return time.time() - t0
+        return None
+
+def t_grand_sound_sim(browser, loss=0.1, rounds=4):
+    phones = [new_phone(browser, n) for n in ('Ann', 'Bo', 'Cy')]
+    for ph in phones: ph.ev(SND_MOCK)
+    A, B, C = phones; room = Room(phones, loss)
+    A.act('glhostsnd'); wait(A, '__MD.G && __MD.G.kind==="g"', 5)
+    B.act('joinsnd'); C.act('joinsnd'); time.sleep(0.3); A.act('glchirp')
+    t = room.until(lambda: all(p.ev('!!(__MD.G && __MD.G.kind==="g" && __MD.G.mySeat)') for p in (B, C)), 150)
+    check('grand sound: two phones take seats by sound alone', t is not None, [p.ev('__MD.G && __MD.G.mySeat') for p in phones])
+    if t is None: return [p.close() for p in phones]
+    A.act('glbot'); time.sleep(0.2); A.act('glstart')
+    t = room.until(lambda: all(p.ev('!!(__MD.S && __MD.G.started && __MD.G.n===4)') for p in phones), 90)
+    check('grand sound: the start reaches every phone', t is not None)
+    think = {}
+    t0 = time.time(); done = False
+    while time.time() - t0 < 360:
+        for i, ph in enumerate(phones):                 # each player takes 0-5 s to choose
+            st = ph.ev('(()=>{ const G=__MD.G, S=__MD.S; return !!(S && G.mySeat && __MD.EG.waiting(S).includes(G.mySeat)); })()')
+            if not st: think.pop(i, None)
+            elif i not in think: think[i] = time.time() + random.random() * 5
+            elif time.time() >= think[i]: ph.ev(GPLAY); think.pop(i, None)
+        room.tick()
+        ok, I = same(phones)
+        if ok and I[0]['moves'] >= rounds * 3: done = True; break
+    el = time.time() - t0
+    ok, I = same(phones)
+    check('grand sound: %d rounds by sound stay in step (%.0f s, %d chirps, %d garbled, %.0f%% lost)' % (rounds, el, room.sent, room.garbled, loss * 100), done and ok, I)
+    no_errors('grand sound', *phones)
+    for p in phones: p.close()
+
+# ---- sound, real ggwave chirps into a fake microphone ----
+def wav_write(path, samples, rate=48000):
+    data = b''.join(struct.pack('<h', max(-32767, min(32767, int(s * 32767)))) for s in samples)
+    with open(path, 'wb') as f:
+        f.write(b'RIFF' + struct.pack('<I', 36 + len(data)) + b'WAVEfmt ' + struct.pack('<IHHIIHH', 16, 1, 1, rate, rate * 2, 2, 16) + b'data' + struct.pack('<I', len(data)) + data)
+def chirp_wav(page, texts, path, proto):
+    out = []
+    for t in texts:
+        f = page.evaluate("""async ([t,proto]) => { const gg=await ggwave_factory(); const p=gg.getDefaultParameters(); p.sampleRateInp=48000; p.sampleRateOut=48000;
+          const inst=gg.init(p); const w=gg.encode(inst,t,gg.ProtocolId[proto],50); return Array.from(new Float32Array(w.buffer.slice(w.byteOffset,w.byteOffset+w.byteLength))); }""", [t, proto])
+        out += [0.0] * 24000 + f
+    out += [0.0] * 48000
+    wav_write(path, out)
+def snd_phone(pw, d, wav, name):
+    args = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + wav, '--autoplay-policy=no-user-gesture-required']
+    ctx = pw.chromium.launch_persistent_context(d, channel='chrome', headless=True, viewport=PHONE, args=args, service_workers='block', permissions=['microphone'])
+    ctx.add_init_script(INIT + "\nwindow.__sndLog=[];")
+    ph = Phone(ctx, name); ph.page.goto(URL); ph.page.fill('#myname', name)
+    ph.ev("(()=>{ const o=__MD.SND.send; __MD.SND.send=t=>{ window.__sndLog.push(t); return o(t); }; })()")
+    return ph
+
+def t_grand_sound_real(pw, proto='GGWAVE_PROTOCOL_ULTRASOUND_FAST'):
+    tmp = tempfile.mkdtemp(prefix='md-snd-'); silence = os.path.join(tmp, 'silence.wav'); wav_write(silence, [0.0] * 48000)
+    A = snd_phone(pw, os.path.join(tmp, 'A'), silence, 'Ann')
+    if not A.ev('typeof ggwave_factory === "function"'):
+        check('grand real sound: ggwave script loaded (needs cdn.jsdelivr.net)', False); A.close(); return
+    A.ev('(p)=>__MD.SND.setOpt("proto",p)', proto)
+    A.act('glhostsnd')
+    if not wait(A, '__MD.G && __MD.G.kind==="g" && __MD.SND.started', 15):
+        check('grand real sound: host starts sound', False, A.ev('__MD.SND.diag()')); A.close(); return
+    A.act('glbot'); time.sleep(0.3); A.act('glchirp')
+    wait(A, '(window.__sndLog||[]).some(t=>t[0]==="L") && !__MD.SND.sending && !__MD.SND.queued', 40)
+    texts = A.ev('window.__sndLog'); gid = A.ev('__MD.G.gid')
+    check('grand real sound: the invite fits in chirps of at most 120 characters', texts and all(len(t) <= 120 for t in texts), [len(t) for t in texts])
+    wav = os.path.join(tmp, 'toB.wav'); chirp_wav(A.page, texts, wav, proto); A.close()
+    B = snd_phone(pw, os.path.join(tmp, 'B'), wav, 'Bo'); B.ev('(p)=>__MD.SND.setOpt("proto",p)', proto)
+    B.click('[data-act=joinsnd]')
+    ok = wait(B, '__MD.G && __MD.G.kind==="g" && __MD.G.gid===%r && __MD.G.hostName==="Ann"' % gid, 60)
+    check('grand real sound: a phone hears the invite and finds the table (%s)' % proto, ok, B.ev('__MD.SND.diag()'))
+    if ok:
+        wait(B, '(window.__sndLog||[]).some(t=>t[0]==="Q")', 20)
+        check('grand real sound: and chirps back to ask for a seat', any(t[0] == 'Q' for t in B.ev('window.__sndLog')), B.ev('window.__sndLog'))
+        # the seat list rode in the same chirp as the invite (a phone can't hear while it chirps its own request, so later chirps may be missed)
+        check('grand real sound: the seat list in the invite chirp was read too', B.ev('!!(__MD.G.roster.A && __MD.G.roster.A.n==="Ann")'), B.ev('JSON.stringify(__MD.G.roster)'))
+    no_errors('grand real sound', B); B.close(); shutil.rmtree(tmp, ignore_errors=True)
+
+TESTS = [('duel_online', lambda pw, b: t_duel_online(b)), ('old_save', lambda pw, b: None if LIVE else t_old_save(b)),
+         ('grand_online', lambda pw, b: t_grand_online(b)), ('grand_alerts', lambda pw, b: t_grand_alerts(b)),
+         ('grand_sound_sim', lambda pw, b: None if LIVE else t_grand_sound_sim(b)),
+         ('grand_sound_real', lambda pw, b: None if LIVE else t_grand_sound_real(pw))]
+if __name__ == '__main__':
+    with sync_playwright() as pw:
+        browser = pw.chromium.launch(channel='chrome', headless=True)
+        for name, fn in TESTS:
+            if ONLY and name not in ONLY.split(','): continue
+            print('==', name)
+            try: fn(pw, browser)
+            except Exception as e:
+                import traceback; traceback.print_exc(); check(name + ': ran without exceptions', False, str(e)[:400])
+        browser.close()
+    shutil.rmtree(OLD, ignore_errors=True)
+    fails = [r for r in results if not r[1]]
+    print('\n%d checks, %d failed' % (len(results), len(fails)))
+    for f in fails: print('  FAIL', f[0], f[2] if f[2] else '')
+    sys.exit(1 if fails else 0)

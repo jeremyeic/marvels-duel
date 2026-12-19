@@ -35,4 +35,4 @@ disagree, tap *Resend everything* in the Connection menu.
 Everything lives in one file, `src/marvels.src.html`, split into marked sections
 (`/*@@ENGINE-BEGIN@@*/` ... `/*@@UI-END@@*/`). `python3 build.py` writes the site files (index.html, sw.js, manifest, icons, README) next to it.
 
-Build: 20261219-0721-34c616fb
+Build: 20261219-0750-dada1756

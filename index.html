@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Marvels">
-<meta name="build" content="20261219-0721-34c616fb">
+<meta name="build" content="20261219-0750-dada1756">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2673,25 +2673,25 @@ document.head.insertAdjacentHTML('beforeend', `<style id="gx-css">
 .gx-pass b{color:var(--ink)}.gx-pass .ic{width:18px;height:18px;color:var(--gold2)}.gx-pass .ic.flip{transform:scaleX(-1)}
 .gx-pass span{flex:1}
 .gx-link{min-height:40px;padding:0 4px;font-size:13px;color:var(--gold2);text-decoration:underline;white-space:nowrap;flex:none}
-.gx-strip{display:grid;grid-template-columns:repeat(auto-fill,minmax(86px,1fr));gap:6px;margin:4px 0 10px}
-.gx-chip{position:relative;display:block;width:100%;text-align:left;border-radius:12px;padding:6px 7px 7px;min-height:66px;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03));box-shadow:inset 0 0 0 1px var(--line);font-size:13px;line-height:1.15;color:var(--ink)}
+.gx-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(86px,1fr));gap:12px 6px;margin:10px 0 10px}
+.gx-chip{position:relative;display:block;width:100%;text-align:left;border-radius:12px;padding:9px 7px 7px;min-height:68px;background:linear-gradient(180deg,rgba(255,255,255,.1),rgba(255,255,255,.03));box-shadow:inset 0 0 0 1px var(--line);font-size:13px;line-height:1.15;color:var(--ink);font-variant-numeric:lining-nums tabular-nums}
 .gx-chip.me{background:linear-gradient(180deg,rgba(229,180,79,.3),rgba(229,180,79,.08));box-shadow:inset 0 0 0 2px var(--gold),0 0 14px rgba(229,180,79,.2)}
 .gx-chip.nb{box-shadow:inset 0 0 0 1.5px rgba(216,101,63,.9)}
 .gx-chip.out{opacity:.55}
 .gx-chip .n{display:block;font:700 13px Cinzel,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:18px}
-.gx-chip .n .ic{width:13px;height:13px;margin-left:2px;opacity:.75;vertical-align:-.1em}
-.gx-chip .st{position:absolute;right:5px;top:5px;min-width:17px;height:17px;border-radius:9px;display:grid;place-items:center;font-size:11px;font-weight:800;line-height:1}
+.gx-chip .n .ic{width:13px;height:13px;margin-right:3px;opacity:.8;vertical-align:-.1em}
+.gx-chip .st{position:absolute;right:5px;top:7px;min-width:17px;height:17px;border-radius:9px;display:grid;place-items:center;font-size:11px;font-weight:800;line-height:1}
 .gx-chip .st.ok{background:#2f8f5b;color:#fff}
 .gx-chip .st.wait{display:flex;gap:2px;padding:0 3px}.gx-chip .st.wait i{width:4px;height:4px;border-radius:50%;background:var(--gold2);animation:gxdot 1.2s ease-in-out infinite}
 .gx-chip .st.wait i:nth-child(2){animation-delay:.2s}.gx-chip .st.wait i:nth-child(3){animation-delay:.4s}
 .gx-chip .st.ch{background:var(--gold);color:#3d2a06;padding:0 5px;font-size:10px;animation:pip 1.6s ease-in-out infinite}
 @keyframes gxdot{50%{opacity:.2;transform:translateY(-2px)}}
-.gx-chip .v{display:flex;align-items:center;gap:4px;margin-top:4px;font-weight:800}
-.gx-chip .v .vp{font-size:.75em}.gx-chip .v .coin{font-size:.75em}
-.gx-chip .w{display:flex;align-items:center;gap:5px;margin-top:3px;font-weight:800}
-.gx-chip .w .ic{width:14px;height:14px}
-.gx-chip .pp{font-size:10px;letter-spacing:1px;color:var(--gold2);font-weight:400}
-.gx-chip .nbt{position:absolute;right:6px;bottom:-7px;font:800 10px "Alegreya Sans";text-transform:uppercase;letter-spacing:.05em;background:var(--terra);color:#fff;border-radius:6px;padding:0 5px;line-height:14px}
+.gx-chip .v{display:flex;align-items:center;gap:5px;margin-top:5px;font-weight:800}
+.gx-chip .v .vp{font-size:1em;width:1.75em;height:1.75em}.gx-chip .v .coin{font-size:.95em}
+.gx-chip .w{display:flex;align-items:center;gap:3px;margin-top:4px;font-weight:800;font-size:14px}
+.gx-chip .w .ic{width:15px;height:15px}
+.gx-chip .pp{font-size:11px;letter-spacing:1px;color:var(--gold2);font-weight:400;margin-left:5px}
+.gx-chip .nbt{position:absolute;left:7px;top:-8px;font:800 10px "Alegreya Sans";text-transform:uppercase;letter-spacing:.05em;background:var(--terra);color:#fff;border-radius:6px;padding:0 5px;line-height:14px}
 .gx-chip .nbt.you{background:var(--gold);color:#3d2a06}
 .gx-hand{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 12px;--cw:calc((min(100vw,600px) - 44px)/4)}
 .gx-hand .card{position:relative;display:block;width:100%;height:auto;aspect-ratio:1/1.38;padding:0;text-align:center;cursor:pointer;left:auto;top:auto}
@@ -2731,7 +2731,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="gx-css">
 .gx-gate .pill.ghost{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line);background:transparent}
 .gx-gate .gx-gmenu{position:fixed;left:10px;top:calc(10px + env(safe-area-inset-top))}
 .recap.gx-rc{max-height:60vh}
-.recap.ingate{max-height:none}
+.gx-rc.ingate{max-height:none}
 .gx-rr{display:flex;flex-wrap:wrap;align-items:center;gap:4px 6px;padding:6px 0;border-top:1px solid #e6d5b0}
 .gx-rr:first-of-type{border-top:0}
 .gx-rr .rname{flex:0 0 74px;margin:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -2758,7 +2758,8 @@ table.gx-sc th .ic{width:16px;height:16px}table.gx-sc th .cc{min-width:13px;heig
 table.gx-sc tr.win td{background:linear-gradient(90deg,rgba(229,180,79,.45),rgba(229,180,79,.15));font-weight:800}
 table.gx-sc td.tt{font-weight:800;font-size:16px}
 table.gx-sc.cols td,table.gx-sc.cols th{text-align:right}table.gx-sc.cols td:first-child,table.gx-sc.cols th:first-child{text-align:left}
-table.gx-sc.cols th.win{color:#7a4a00;background:rgba(229,180,79,.35)}
+table.gx-sc.cols th{font:700 13px Cinzel,serif;color:var(--pink);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+table.gx-sc.cols .win{background:rgba(229,180,79,.28)}table.gx-sc.cols th.win{color:#7a4a00;background:rgba(229,180,79,.5);border-radius:8px 8px 0 0}
 table.gx-sc.cols tr.tot td{font-weight:800;font-size:17px;border-bottom:0}
 .gx-legend{display:flex;flex-wrap:wrap;gap:2px 10px;font-size:12px;color:var(--pdim);margin-top:6px}
 .gx-legend span{display:inline-flex;align-items:center;gap:3px}.gx-legend .ic{width:14px;height:14px}.gx-legend .cc{min-width:12px;height:12px}
@@ -2781,7 +2782,11 @@ table.gx-sc.cols tr.tot td{font-weight:800;font-size:17px;border-bottom:0}
 .gx-opt .btn{flex-direction:column;gap:1px;line-height:1.2}
 .gx-opt .btn small{display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:center}
 .gx-why{font-size:13px;font-weight:600;opacity:.9}
-@media (max-width:359px){.gx-hand{gap:6px;--cw:calc((100vw - 38px)/4)}.gx-chip{padding:5px 6px 6px}.gx-who{width:96px;font-size:13px}.gx-rr .rname{flex-basis:62px}}
+.gx-top .sync{min-height:40px}
+.gx-main .sug{min-height:44px}.gx-main .coach .x{width:44px;height:44px}
+.gx-main,.gx-chip,.gx-wr,table.gx-sc,.gx-price,.gx-nb{font-variant-numeric:lining-nums}
+.gx-pend .citem{min-height:46px}
+@media (max-width:359px){.gx-wide{display:none}.gx-top .sync{padding:4px 8px;font-size:12px}.gx-hand{gap:6px;--cw:calc((100vw - 38px)/4)}.gx-chip{padding:5px 6px 6px}.gx-who{width:96px;font-size:13px}.gx-rr .rname{flex-basis:62px}}
 </style>`);
 document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
 <symbol id="i-gtbot" viewBox="0 0 24 24"><rect x="4.5" y="8" width="15" height="11" rx="3" fill="none" stroke="currentColor" stroke-width="2"/><circle cx="9.5" cy="13.5" r="1.7" fill="currentColor"/><circle cx="14.5" cy="13.5" r="1.7" fill="currentColor"/><path d="M12 8V4.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="12" cy="4" r="1.6" fill="currentColor"/></symbol>
@@ -2917,16 +2922,16 @@ function gRender(prev){
   gtFresh();
   const vs = gtui.vs, over = S.phase === 'over';
   const sub = over ? 'Game over' : `Age ${ROM[S.age]} \u00b7 round ${S.round}/${gtRounds()}`;
-  const mode = gtLocal() ? 'one phone' : G.mySeat ? 'online' : 'watching';
-  const top = `<header class="top"><button class="iconbtn" data-act="gtmenu" aria-label="Menu">${ic('menu')}</button>
-    <h1>Marvels<small>Grand table \u00b7 ${sub} \u00b7 ${mode}</small></h1>${syncHTML()}<button class="iconbtn" data-act="gtrules" aria-label="Rules">${ic('book')}</button></header><div class="meander"></div>`;
+  const mode = !gtLocal() && !G.mySeat ? ' \u00b7 watching' : '';
+  const top = `<header class="top gx-top"><button class="iconbtn" data-act="gtmenu" aria-label="Menu">${ic('menu')}</button>
+    <h1>Marvels<small><span class="gx-wide">Grand table \u00b7 </span>${sub}${mode}</small></h1>${syncHTML()}<button class="iconbtn" data-act="gtrules" aria-label="Rules">${ic('book')}</button></header><div class="meander"></div>`;
   let h = top;
   if(G.warn) h += `<div class="bar2 bad"><div><b>Out of step.</b> ${esc(G.warn)}</div><button class="pill" data-act="link">Fix</button></div>`;
   if(!gtLocal() && G.net && G.net.sound && typeof SND !== 'undefined' && !SND.started) h += `<div class="bar2"><div>Sound is off on this phone.</div><button class="pill" data-act="link">Turn on</button></div>`;
   h += gtStripHTML() + gtStatusHTML() + gtCoachHTML() + gtHandHTML();
   if(vs) h += gtCityHTML(vs) + gtTradeHTML(vs);
   h += '<div class="meander" style="margin-top:12px"></div>';
-  $('#app').innerHTML = h;
+  $('#app').innerHTML = `<div class="gx-main">${h}</div>`;
   gtFx(prev);
 }
 function gtStripHTML(){
@@ -2940,9 +2945,9 @@ function gtStripHTML(){
     let st = '';
     if(pend && pend.who === s) st = '<span class="st ch">choosing</span>';
     else if(S.phase === 'pick' && !out) st = w.includes(s) ? '<span class="st wait" aria-label="thinking"><i></i><i></i><i></i></span>' : '<span class="st ok" aria-label="chosen">\u2713</span>';
-    const tag = s === vs ? '<span class="nbt you">you</span>' : s === L && s === R ? '<span class="nbt">both sides</span>' : s === L ? '<span class="nbt">left</span>' : s === R ? '<span class="nbt">right</span>' : '';
+    const tag = s === vs ? '<span class="nbt you">you</span>' : s === L ? '<span class="nbt">left</span>' : s === R ? '<span class="nbt">right</span>' : '';
     return `<button class="gx-chip ${s === vs ? 'me' : ''} ${s === L || s === R ? 'nb' : ''} ${out ? 'out' : ''}" data-act="gtcity" data-s="${s}" id="gtchip-${s}" aria-label="${gtNm(s)}: ${p.coins} coins, ${sc.total} points">
-      <span class="n">${gtNm(s)}${gtIsBot(s) ? ic('gtbot') : ''}</span>${st}
+      <span class="n">${gtIsBot(s) ? ic('gtbot') : ''}${gtNm(s)}</span>${st}
       <span class="v"><span id="gtco-${s}">${coinIc(p.coins)}</span>${vpIc(sc.total)}</span>
       <span class="w">${ic('shield')}${EG.shields(S, s)}<span class="pp" title="Wonder stages">${'\u25cf'.repeat(p.stages)}${'\u25cb'.repeat(3 - p.stages)}</span></span>${tag}</button>`;
   }).join('');
@@ -3147,7 +3152,7 @@ function gtWarHTML(opaque){
     return `<div class="gx-wr" style="animation-delay:${(.15 + k * .08).toFixed(2)}s"><b>${gtNm(s)}<span class="shn">${ic('shield')}${r.sh}</span></b><span class="tot ${n > 0 ? 'up' : n < 0 ? 'dn' : ''}">${n > 0 ? '+' : n < 0 ? '\u2212' : ''}${Math.abs(n)}</span>
       <div class="rchips">${chip(r.L, EG.left(S, s), (.5 + k * .08).toFixed(2))}${chip(r.R, EG.right(S, s), (.6 + k * .08).toFixed(2))}</div></div>`; }).join('');
   return `<div class="scrim center gx-war gx-hi ${opaque ? 'gx-opq' : ''}"><div class="sheet" role="dialog" aria-modal="true"><div class="gx-swords">${ic('gtswords')}</div>
-    <h2 class="cin" style="text-align:center;padding:0">Age ${ROM[age] || ''} ends: battles</h2><p class="sub" style="text-align:center">Everyone compares shields with both neighbors. More shields: <b>+${EG.WAR_PTS[age] || 1}</b> points. Fewer: <b>\u22121</b>. Equal: nothing.</p>
+    <h2 class="cin" style="text-align:center;padding:0">Age ${ROM[age] || ''} ends: battles</h2><p class="sub" style="text-align:center">Everyone compares shields with both neighbors. More shields: <b>+${EG.WAR_PTS[age] || 1}</b> point${(EG.WAR_PTS[age] || 1) > 1 ? 's' : ''}. Fewer: <b>\u22121</b>. Equal: nothing.</p>
     ${rows}<div class="actions"><button class="btn won" data-act="gtwarok">${S.phase === 'over' ? 'See the final scores' : 'On to Age ' + (ROM[S.age] || '')}</button></div></div></div>`;
 }
 function gtPendHTML(pd){
@@ -3157,14 +3162,14 @@ function gtPendHTML(pd){
     const list = EG.pendingOpts ? EG.pendingOpts(S, pd) : (pd.k === 'token' ? S.board : pd.opts);
     body = `<div class="pickgrid">${list.map(t => `<button class="pick" data-act="gtpickt" data-t="${t}">${tokIc(t)}<b>${TOKENS[t].n}</b><span>${gtTokText(t)}</span></button>`).join('')}</div>`;
   } else if(pd.k === 'maus'){
-    title = 'The Mausoleum: build a discarded card free';
+    title = 'Mausoleum: build one free';
     const list = EG.pendingOpts ? EG.pendingOpts(S, pd) : [...new Set(S.discard)];
     body = `<p class="sub">Tap a card to read it, then build it.</p><div class="clist">${list.map(c => { const C = CARDS[c], open = gtui.csel === c;
       return `<div><button class="citem t-${C.t}" data-act="gtcsel" data-c="${c}" aria-expanded="${open}" style="width:100%;text-align:left${open ? ';box-shadow:inset 4px 0 0 var(--c),inset 0 0 0 2px var(--c)' : ''}"><b>${C.n}</b><span class="e">${effHTML(C)}</span></button>
         ${open ? `<div class="box" style="margin:4px 0 8px"><div class="sub">${TYPES[C.t]} \u00b7 Age ${ROM[Math.min(3, C.a)]}</div><ul class="lines">${gtDescribe(C).map(l => `<li>${l}</li>`).join('')}</ul><button class="btn main" style="width:100%" data-act="gtmaus" data-c="${c}">Build ${C.n} for free</button></div>` : ''}</div>`; }).join('')}</div>`;
   }
   const skip = (EG.legal(S, pd.who) || []).some(m => m.type === 'skip');
-  return `<div class="scrim center"><div class="sheet" role="dialog" aria-modal="true"><div class="sx"><button class="close" data-act="gtpeek" aria-label="Close and look at the table">\u2715</button></div><h2 class="cin">${title}</h2><p class="sub">${gtNm(pd.who)} chooses.</p>${body}
+  return `<div class="scrim center gx-pend"><div class="sheet" role="dialog" aria-modal="true"><div class="sx"><button class="close" data-act="gtpeek" aria-label="Close and look at the table">\u2715</button></div><h2 class="cin">${title}</h2><p class="sub">${gtNm(pd.who)} chooses.</p>${body}
     <div class="actions">${skip ? '<button class="btn main" data-act="gtskip">Nothing to take: continue</button>' : ''}<button class="btn alt" data-act="gtpeek">Look at the table first</button></div></div></div>`;
 }
 function gtOverHTML(){
@@ -3172,13 +3177,13 @@ function gtOverHTML(){
   S.seats.forEach(s => { sc[s] = (S.score && S.score[s]) || EG.scoreOf(S, s); });
   const order = S.seats.slice().sort((a, b) => sc[b].total - sc[a].total || S.P[b].coins - S.P[a].coins);
   const best = win.length ? sc[win[0]].total : 0;
-  const cats = [['mil', 'Battles', ic('shield')], ['coin', 'Coins \u00f73', coinIc('$')], ['won', 'Wonder', ic('pyramid')], ['civ', 'Blue', '<i class="cc t-civ"></i>'], ['com', 'Yellow', '<i class="cc t-com"></i>'], ['gld', 'Guilds', '<i class="cc t-gld"></i>'], ['sci', 'Science', '<i class="cc t-sci"></i>'], ['tok', 'Tokens', ic('token')]];
+  const cats = [['mil', 'Battles', ic('shield')], ['coin', 'Coins \u00f73', coinIc('')], ['won', 'Wonder', ic('pyramid')], ['civ', 'Blue', '<i class="cc t-civ"></i>'], ['com', 'Yellow', '<i class="cc t-com"></i>'], ['gld', 'Guilds', '<i class="cc t-gld"></i>'], ['sci', 'Science', '<i class="cc t-sci"></i>'], ['tok', 'Tokens', ic('token')]];
   const cnt = v => `<span data-gtcount="${v}">${v}</span>`;
   let table;
   if(S.seats.length <= 4){
     table = `<table class="gx-sc cols"><tr><th style="width:32%"></th>${order.map(s => `<th class="${win.includes(s) ? 'win' : ''}">${gtNm(s)}</th>`).join('')}</tr>
-      ${cats.map(([k, l, i]) => `<tr><td>${l}</td>${order.map(s => `<td>${cnt(sc[s][k])}</td>`).join('')}</tr>`).join('')}
-      <tr class="tot"><td>Total</td>${order.map(s => `<td>${cnt(sc[s].total)}</td>`).join('')}</tr></table>`;
+      ${cats.map(([k, l, i]) => `<tr><td>${l}</td>${order.map(s => `<td class="${win.includes(s) ? 'win' : ''}">${cnt(sc[s][k])}</td>`).join('')}</tr>`).join('')}
+      <tr class="tot"><td>Total</td>${order.map(s => `<td class="${win.includes(s) ? 'win' : ''}">${cnt(sc[s].total)}</td>`).join('')}</tr></table>`;
   } else {
     table = `<table class="gx-sc"><tr><th style="width:24%"></th>${cats.map(([k, l, i]) => `<th title="${l}">${i}</th>`).join('')}<th style="width:13%">Total</th></tr>
       ${order.map(s => `<tr class="${win.includes(s) ? 'win' : ''}"><td>${gtNm(s)}</td>${cats.map(([k]) => `<td>${cnt(sc[s][k])}</td>`).join('')}<td class="tt">${cnt(sc[s].total)}</td></tr>`).join('')}</table>
@@ -3201,7 +3206,6 @@ function gtSheetFrame(){
   const s = ui.sheet; let h = '';
   if(s.k === 'link' || String(s.k).startsWith('gl')) h = typeof gNetSheet === 'function' ? gNetSheet(s) : '';
   else if(s.k === 'confirm') h = `<h2 class="cin">${s.title}</h2><p>${s.text}</p><div class="actions"><button class="btn main" data-act="confirmok">${s.ok}</button><button class="btn alt" data-act="close">Cancel</button></div>`;
-  else if(s.k === 'gtsetup') h = gtSetupHTML();
   else if(!S) h = '';
   else if(s.k === 'gtcard') h = gtCardSheet(s);
   else if(s.k === 'gtcity') h = gtCitySheet(s.s);
@@ -3291,7 +3295,7 @@ function gtMenuHTML(){
   const loc = gtLocal();
   const sw = (p, label, sub) => `<button class="row gx-row" data-act="gtpref" data-p="${p}"><span>${label}${sub ? `<br><small class="sub">${sub}</small>` : ''}</span><span class="switch ${prefs[p] ? 'on' : ''}" aria-hidden="true"></span></button>`;
   return `<h2 class="cin">Menu</h2>
-   <p class="sub">${loc ? 'One phone: pass it around. Computer players choose on their own.' : `Table code <span class="code">${G.gid}</span> \u00b7 ${G.mySeat ? 'you are <b>' + gtNm(G.mySeat) + '</b>' : 'watching'}`}</p>
+   <p class="sub" style="padding-right:40px">${loc ? 'One phone: pass it around. Computer players choose on their own.' : `Table code <span class="code">${G.gid}</span> \u00b7 ${G.mySeat ? 'you are <b>' + gtNm(G.mySeat) + '</b>' : 'watching'}`}</p>
    <div class="actions"><button class="btn alt" data-act="link">Connection</button></div>
    <h3 class="cin">Help</h3>
    ${sw('coach', 'Coach tips & suggestions')}
@@ -3348,11 +3352,11 @@ function gtSetupHTML(){
       <button class="gx-who ${h ? '' : 'bot'}" data-act="gttog" data-i="${i}" aria-label="Seat ${i + 1}: ${h ? 'person' : 'computer'} (tap to switch)">${ic(h ? 'gtperson' : 'gtbot')}${h ? 'Person' : 'Computer'}</button></div>`);
   }
   const nh = st.hum.slice(0, st.n).filter(Boolean).length;
-  return `<h2 class="cin">Grand table on one phone</h2><p class="sub" style="margin-top:0">People pass the phone around; computer players choose on their own.</p>
+  return `<div class="gx-setup"><h3 class="cin">Play on one phone</h3><p class="sub" style="margin-top:0">People pass the phone around; computer players choose on their own.</p>
    <h3 class="cin">Players</h3><div class="seg gx-n">${[3, 4, 5, 6, 7].map(k => `<button data-act="gtn" data-n="${k}" class="${st.n === k ? 'on' : ''}">${k}</button>`).join('')}</div>
    <h3 class="cin">Seats, in order around the table</h3>${rows.join('')}
    <p class="sub">${nh} ${nh === 1 ? 'person' : 'people'} and ${st.n - nh} computer${st.n - nh === 1 ? '' : 's'}. Seat 2 is on seat 1\u2019s left.</p>
-   <div class="actions"><button class="btn won" data-act="gtgo" ${nh ? '' : 'disabled'}>${nh ? 'Start the table' : 'Add at least one person'}</button></div>`;
+   <div class="actions" style="grid-template-columns:2fr 1fr"><button class="btn won" data-act="gtgo" ${nh ? '' : 'disabled'}>${nh ? 'Start the table' : 'Add at least one person'}</button><button class="btn alt" data-act="gtsetupx">Cancel</button></div></div>`;
 }
 function gtSetupGo(){
   const st = gtui.setup; if(!st) return;
@@ -3360,24 +3364,25 @@ function gtSetupGo(){
   seats.forEach((s, i) => { if(st.hum[i]){ names[s] = P.cleanName(st.names[i]) || 'Player ' + (i + 1); } else { bots[s] = 1; names[s] = st.bn[i]; } });
   if(!seats.some(s => !bots[s])) return;
   LS.set('gsetup', {n:st.n, hum:st.hum, names:st.names.map((x, i) => st.hum[i] ? P.cleanName(x) || x : x)});
-  ui.sheet = null;
+  gtui.setup = null; ui.sheet = null;
   gCreateLocal({n:st.n, names, bots});
   if(prefs.coach && !prefs.seen.gprimer){ prefs.seen.gprimer = 1; savePrefs(); openSheet({k:'gtprimer', n:0}); }
 }
 
 // ---------- animations after a round ----------
+function gtAgeSplash(){ if(S && S.phase !== 'over') splash('Age ' + ROM[S.age], 'Hands pass ' + (S.age === 2 ? 'right' : 'left')); }
 function gtFx(prev){
   if(!prev || prev === S || !S || quiet()) return;
   const key = G.gid + S.v; if(gtui.fxV === key) return; gtui.fxV = key;
   const resolved = prev.phase === 'pick' && (S.phase !== 'pick' || S.round !== prev.round || S.age !== prev.age);
-  if(S.age !== prev.age && S.phase !== 'over') setTimeout(() => splash('Age ' + ROM[S.age], 'Hands pass ' + (S.age === 2 ? 'right' : 'left')), gtui.wars.length ? 0 : 200);
+  if(S.age !== prev.age && S.phase !== 'over' && !gtui.wars.length) setTimeout(gtAgeSplash, 200);
   if(!resolved || gtGateSeat()) return;
   for(const s of S.seats){
     const a = prev.P[s], b = S.P[s]; if(!a || !b) continue;
     const d = b.coins - a.coins; if(d) floatAt(document.getElementById('gtco-' + s), (d > 0 ? '+' : '\u2212') + Math.abs(d), d > 0 ? '#f7d98a' : '#ff9f86');
     if(b.stages > a.stages) sparks(document.getElementById('gtchip-' + s));
   }
-  if(gtui.vs && S.P[gtui.vs].stages > prev.P[gtui.vs].stages){ const n = document.querySelector('#gtcity-' + gtui.vs + ' .wmini.built:last-of-type'); if(n){ n.classList.add('glow'); sparks(n); } }
+  if(gtui.vs && S.P[gtui.vs].stages > prev.P[gtui.vs].stages){ const ns = document.querySelectorAll('#gtcity-' + gtui.vs + ' .wmini.built'), n = ns[ns.length - 1]; if(n){ n.classList.add('glow'); sparks(n); } }
 }
 
 // ---------- state changes ----------
@@ -3413,9 +3418,10 @@ function gSetState(N, local){
 // ---------- the games list and home ----------
 function gHomePanel(){
   let snd = false; try{ snd = SND.available(); }catch(e){}
-  return `<div class="panel" style="margin-top:14px"><h3 class="cin" style="margin:0 0 4px;font-size:20px">Grand table</h3>
+  let setup = ''; try{ setup = gtui.setup ? gtSetupHTML() : ''; }catch(e){ setup = ''; }
+  return `<div class="panel" style="margin-top:14px" id="gtpanel"><h3 class="cin" style="margin:0 0 4px;font-size:20px">Grand table</h3>
    <p style="margin:0 0 6px">3 to 7 players draft at the same time and pass their hands on. Computer players can fill any seat.</p>
-   <div class="actions" style="margin-top:8px"><button class="btn won" data-act="gtsetup">Play on one phone</button></div>
+   ${setup || '<div class="actions" style="margin-top:8px"><button class="btn won" data-act="gtsetup">Play on one phone</button></div>'}
    <div class="grid2"><button class="btn main" data-act="glhost">Host a table online</button>${snd ? '<button class="btn alt" data-act="glhostsnd">Host by sound</button>' : ''}</div>
    <p class="sub" style="margin-bottom:0">To join a table, use <b>Join online</b> or <b>Join by sound</b> above with the host\u2019s code.</p></div>`;
 }
@@ -3443,19 +3449,20 @@ function gSummary(g, s){
 // ---------- clicks (actions starting with gt) ----------
 function gClick(a, d, t, ev){
   switch(a){
-    case 'gtsetup': try{ saveName(); }catch(e){} gtSetupInit(); openSheet({k:'gtsetup'}); return true;
-    case 'gtn': if(gtui.setup){ gtui.setup.n = +d.n; renderLayer(); } return true;
-    case 'gttog': if(gtui.setup){ const i = +d.i; gtui.setup.hum[i] = !gtui.setup.hum[i]; renderLayer(); } return true;
+    case 'gtsetup': try{ saveName(); }catch(e){} gtSetupInit(); render(); setTimeout(() => { const p = $('#gtpanel'); if(p && p.scrollIntoView) p.scrollIntoView({behavior:RM ? 'auto' : 'smooth', block:'start'}); }, 30); return true;
+    case 'gtsetupx': gtui.setup = null; render(); return true;
+    case 'gtn': if(gtui.setup){ gtui.setup.n = +d.n; render(); } return true;
+    case 'gttog': if(gtui.setup){ const i = +d.i; gtui.setup.hum[i] = !gtui.setup.hum[i]; render(); } return true;
     case 'gtgo': gtSetupGo(); return true;
   }
-  if(!G || G.kind !== 'g' || !S) return a === 'gtmenu' || a === 'gtrules' ? (openSheet({k:a}), true) : false;
+  if(!G || G.kind !== 'g' || !S) return false;
   switch(a){
     case 'gtmenu': openSheet({k:'gtmenu'}); return true;
     case 'gtrules': openSheet({k:'gtrules'}); return true;
     case 'gtprimer': openSheet({k:'gtprimer', n:+(d.n || 0)}); return true;
     case 'gtlog': openSheet({k:'gtlog'}); return true;
     case 'gtdisc': openSheet({k:'gtdisc'}); return true;
-    case 'gtcity': if(ev && ev.target.closest('.wmini') && t.tagName !== 'BUTTON') return true; openSheet({k:'gtcity', s:d.s}); return true;
+    case 'gtcity': openSheet({k:'gtcity', s:d.s}); return true;
     case 'gtboard': openSheet({k:'gtboard', s:d.s, back:ui.sheet && ui.sheet.k === 'gtcity' ? ui.sheet : null}); ev && ev.stopPropagation(); return true;
     case 'gtcinfo': openSheet({k:'gtcinfo', c:d.c, s:d.s || null, back:ui.sheet && ['gtcity', 'gtdisc'].includes(ui.sheet.k) ? ui.sheet : null}); return true;
     case 'gttok': openSheet({k:'gttok', t:d.t}); return true;
@@ -3464,16 +3471,15 @@ function gClick(a, d, t, ev){
     case 'gtdo': {
       const s = gtui.vs, i = +d.h, m = d.m;
       if(!s || !gtMine(s) || !gtWait().includes(s) || S.phase !== 'pick') { closeSheet(); return true; }
-      ui.sheet = null;
+      closeSheet();
       gAct({type:'pick', i, act:m}, s);
-      if(ui.sheet) renderLayer();
       return true; }
     case 'gtchange': { const s = d.s; if(typeof gCanChange === 'function' && gCanChange(s)){ ui.sheet = null; gChangePick(s); } return true; }
     case 'gtgate': gtui.vs = d.s || gtGateSeat() || gtui.vs; gtui.recap = null; ui.sheet = null; render(); window.scrollTo(0, 0); return true;
     case 'gtrecap': ui.sheet = null; clearTimeout(gtui.recapT); gtui.recap = {}; gtui.recapShown = false; renderLayer(); return true;
     case 'gtrecapok': gtui.recap = null; clearTimeout(gtui.recapT); renderLayer(); return true;
     case 'gtwars': ui.sheet = null; if(S.wars && Object.keys(S.wars).length) gtui.wars = [S.wars[S.seats[0]].age]; renderLayer(); return true;
-    case 'gtwarok': gtui.wars = []; render(); return true;
+    case 'gtwarok': { const was = gtui.wars[0]; gtui.wars = []; render(); if(was && was === S.age - 1) setTimeout(gtAgeSplash, 120); return true; }
     case 'gtscores': gtui.overSeen = false; gtui.cntV = ''; gtui.confV = G.gid + S.v; renderLayer(); setTimeout(gtCount, 60); return true;
     case 'gtoverclose': gtui.overSeen = true; renderLayer(); return true;
     case 'gtrematch': ui.pending = () => gRematch(); openSheet({k:'confirm', title:'Rematch?', text:gtLocal() ? 'Starts a new table with the same players on this phone. This game stays in your list.' : 'Opens a new table with you as host. The others get an invite to join it.', ok:'New table'}); return true;
@@ -3616,8 +3622,8 @@ function gSync(newMoves){
 }
 
 // ---------- sending ----------
-function gHello(g){
-  if(g.role==='host') return [gmsgL(g)].concat(EG.SEATS.map(s=>gmsgP(g,s)), g.started?[gmsgG(g)]:[]);
+function gHello(g, short){            // short (by sound): leave out the empty seats
+  if(g.role==='host') return [gmsgL(g)].concat((short?EG.SEATS.filter(s=>(g.roster||{})[s]):EG.SEATS).map(s=>gmsgP(g,s)), g.started?[gmsgG(g)]:[]);
   if(!g.started) return g.tag && !g.mySeat ? [gmsgQ(g)] : [];
   return gSeatsOf(g).map(s=>gmsgP(g,s)).concat([gmsgG(g)]);
 }
@@ -3757,7 +3763,9 @@ function gOnQ(g, m, via){
     if(w){ R[w]={t:m.tag,n:m.name}; g.names[w]=m.name; LS.set('games',games);
       if(g===G){ toastNow(`${esc(m.name)} joined`, 'They\u2019re at the table. Start when everyone is in.'); render(); } }
   }
-  gSend(g, gHello(g).concat(g.started?gAllMoves(g):[]), 'answer');
+  if(via!=='sound'){ gSend(g, gHello(g).concat(g.started?gAllMoves(g):[]), 'answer'); return; }
+  if(g.net.internet) NET.publish(g.gid, gHello(g).concat(g.started?gAllMoves(g):[]));
+  if(g.net.sound && SND.started && g===G) gSnd.answer(g, gHello(g,true).concat(g.started?gAllMoves(g).slice(0,36):[]), true);
 }
 // "I have this many moves per seat": send what they lack (the host sends everything, others their own seat's moves)
 function gOnR(g, m, via, time){
@@ -3767,12 +3775,13 @@ function gOnR(g, m, via, time){
   const seats=g.started?gSeatsOf(g):[], lines=[]; let more=false;
   // Over the internet the host answers for everyone; the others only fill in for their own seat while the host is away.
   const fill = g.role==='host' || via==='sound' || !NET.here(gHostSeat(g)||'A');
-  if(g.role==='host' || (fill && g.started && !m.c.length)) lines.push(...gHello(g));
+  if(!m.c.length && (g.role==='host' || (fill && g.started))) lines.push(...gHello(g, via==='sound'));   // they haven't seen the start
   seats.forEach((s,i)=>{ const have=((g.moves||{})[s]||[]).length, their=m.c[i]||0;
-    if(their<have && (g.role==='host' || (fill && s===g.mySeat))) for(let k=their;k<have;k++) lines.push(gmsgM(g,s,k));
+    if(their<have && (g.role==='host' || via==='sound' || (fill && s===g.mySeat))) for(let k=their;k<have && k<their+8;k++) lines.push(gmsgM(g,s,k));
     if(m.c.length && their>have && their<35) more=true; });
-  if(lines.length){ const al=gAlertLine(g,true); if(al) lines.push(al); }
-  if(lines.length){ if(via==='sound' && g.role!=='host') gSnd.later(g, lines); else gSend(g, lines, 'answer'); }
+  if(lines.length>36) lines.length=36;               // by sound a big catch-up goes in parts: the asker asks again
+  if(lines.length && via==='sound') gSnd.answer(g, lines, g.role==='host');
+  else if(lines.length){ const al=gAlertLine(g,true); if(al) lines.push(al); gSend(g, lines, 'answer'); }
   if(more && Date.now()-(g.lastR||0)>30000){ g.lastR=Date.now(); gSend(g,[gmsgR(g)],'ask'); }
 }
 
@@ -3894,7 +3903,7 @@ function gNetClick(a, d, t, ev){
     case 'glkick': { const w=d.s; if(G.role!=='host'||G.started||w===G.mySeat) return true; delete G.roster[w]; delete G.names[w]; gSend(G,[gmsgP(G,w)],'lobby'); saveStore(); render(); return true; }
     case 'glstart': gStartTable(); return true;
     case 'glleave': { const g=G; ui.pending=null; if(g){ delete games[g.gid]; } goHome(); return true; }
-    case 'glchirp': gSend(G, G.role==='host'?gHello(G):G.mySeat?[gmsgR(G)]:[gmsgQ(G)], 'lobby'); toastNow('Sent by sound','Hold the phones close.'); return true;
+    case 'glchirp': gSend(G, G.role==='host'?gHello(G,true):G.mySeat?[gmsgR(G)]:[gmsgQ(G)], 'lobby'); toastNow('Sent by sound','Hold the phones close.'); return true;
     case 'glpick': gPickSeat(d.s||null); return true;
     case 'glinv': { const gid=d.g, via=d.v; ui.toastQ=[]; const net={internet:via!=='sound'||(G&&G.net.internet), sound:via==='sound'||(G&&G.net.sound)};
       if(!games[gid]){ const g=games[gid]=gJoinRecord(gid,net); g.gLook=true; } openGame(gid); return true; }
@@ -3918,14 +3927,14 @@ function gNetClick(a, d, t, ev){
 // waiting asks the others ("R") for moves it may have missed. The host answers at once; other phones answer for their
 // own seat after a pause, unless the host already did.
 const gSnd = (() => {
-  let q=[], busy=false, loud=0, floor=0.02, lastRepeat=0, repeats=0, repeatKey='', lastAsk=0, lastHeard=Date.now(), hostHeard=0, qTimer=0, waitSince=0;
+  let q=[], busy=false, loud=0, floor=0.02, lastRepeat=0, repeats=0, repeatKey='', lastAsk=0, lastHeard=Date.now(), qTimer=0, waitSince=0;
   const rnd=(a,b)=>a+Math.random()*(b-a);
   function level(lv){ const now=Date.now(); floor=Math.min(0.2, floor*0.995+lv*0.005); if(lv>Math.max(0.03, floor*3)) loud=now; }
   async function pump(){
     if(busy) return; busy=true;
     while(q.length){
       const job=q.shift();
-      await sleep(rnd(job.min||150, job.max||1200));
+      await sleep(rnd(job.min||250, job.max||2400));      // a random pause, so phones that chose together don't chirp together
       for(let k=0;k<40 && Date.now()-loud<700;k++) await sleep(150);     // wait for quiet (up to ~6 s)
       if(job.skip && job.skip()) continue;
       if(!SND.started) { q=[]; break; }
@@ -3935,9 +3944,12 @@ const gSnd = (() => {
     busy=false;
   }
   function pack(lines){ const out=[]; let cur=''; for(const l of lines){ if(cur && cur.length+1+l.length>120){ out.push(cur); cur=''; } cur=cur?cur+'\n'+l:l; } if(cur) out.push(cur); return out; }
-  function say(lines, why, opts){ pack(lines).forEach(text=>q.push(Object.assign({text, why}, opts||{}))); pump(); }
-  function heard(m){ lastHeard=Date.now(); if(m.type==='L') hostHeard=Date.now(); }
-  function later(g, lines){ const asked=Date.now(); say(lines,'answer',{min:4500,max:8000, skip:()=>hostHeard>asked}); }
+  function say(lines, why, opts){ lines=lines.filter(l=>l[0]!=='A'); if(!lines.length) return; pack(lines).forEach(text=>q.push(Object.assign({text, why}, opts||{}))); pump(); }
+  const heardAt={};                                   // seat+move number -> when another phone chirped that move
+  function heard(m){ lastHeard=Date.now(); if(m.type==='M') heardAt[m.seat+gB36(m.k,2)]=Date.now(); }
+  // answer a request for missed moves: the host soon, anyone else after a pause, and nobody if another phone already chirped them
+  function answer(g, lines, fast){ const asked=Date.now(), ms=lines.filter(l=>l[0]==='M').map(l=>l.slice(6,9));
+    say(lines,'answer',{min:fast?200:1800, max:fast?1200:5200, skip:()=>ms.length>0 && ms.every(k=>(heardAt[k]||0)>asked)}); }
   function repeatStart(g){ [9000,20000].forEach(ms=>setTimeout(()=>{ if(g===G && g.net.sound && SND.started) say([gmsgG(g)].concat(gSeatsOf(g).map(s=>gmsgP(g,s))),'start'); },ms)); }
   function reset(){ q=[]; repeats=0; repeatKey=''; lastRepeat=Date.now(); lastAsk=Date.now(); waitSince=Date.now(); }
   // every few seconds: repeat my unanswered move, ask for missed ones, re-ask for a seat
@@ -3955,11 +3967,11 @@ const gSnd = (() => {
     if(me && !w.includes(me) && w.length){                      // I've moved; others haven't (as far as this phone knows)
       const L=g.moves[me]||[], key=me+L.length;
       if(key!==repeatKey){ repeatKey=key; repeats=0; lastRepeat=now; waitSince=now; }
-      if(L.length && repeats<6 && now-lastRepeat>(repeats?rnd(10000,17000):rnd(5000,9000))){ repeats++; lastRepeat=now; say(gLatest(g),'repeat'); return; }
-      if(now-waitSince>20000 && now-lastAsk>rnd(22000,30000)){ lastAsk=now; say([gmsgR(g)],'ask'); }
+      if(L.length && repeats<2 && now-lastRepeat>(repeats?rnd(10000,16000):rnd(4000,8000))){ repeats++; lastRepeat=now; say([gmsgM(g,me,L.length-1)],'repeat'); return; }
+      if(now-waitSince>9000 && now-lastAsk>rnd(12000,20000)){ lastAsk=now; say([gmsgR(g)],'ask'); }   // still stuck: ask for what I missed
     } else if(!me && w.length && now-lastHeard>30000 && now-lastAsk>30000){ lastAsk=now; say([gmsgR(g)],'ask'); }
   }, 3000);
-  return {say, heard, later, level, reset, repeatStart, get busy(){ return busy || q.length>0; }};
+  return {say, heard, answer, level, reset, repeatStart, get busy(){ return busy || q.length>0; }};
 })();
 
 NET.onText=onText; SND.onText=onText;

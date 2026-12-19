@@ -125,8 +125,8 @@ function gSync(newMoves){
 }
 
 // ---------- sending ----------
-function gHello(g){
-  if(g.role==='host') return [gmsgL(g)].concat(EG.SEATS.map(s=>gmsgP(g,s)), g.started?[gmsgG(g)]:[]);
+function gHello(g, short){            // short (by sound): leave out the empty seats
+  if(g.role==='host') return [gmsgL(g)].concat((short?EG.SEATS.filter(s=>(g.roster||{})[s]):EG.SEATS).map(s=>gmsgP(g,s)), g.started?[gmsgG(g)]:[]);
   if(!g.started) return g.tag && !g.mySeat ? [gmsgQ(g)] : [];
   return gSeatsOf(g).map(s=>gmsgP(g,s)).concat([gmsgG(g)]);
 }
@@ -266,7 +266,9 @@ function gOnQ(g, m, via){
     if(w){ R[w]={t:m.tag,n:m.name}; g.names[w]=m.name; LS.set('games',games);
       if(g===G){ toastNow(`${esc(m.name)} joined`, 'They\u2019re at the table. Start when everyone is in.'); render(); } }
   }
-  gSend(g, gHello(g).concat(g.started?gAllMoves(g):[]), 'answer');
+  if(via!=='sound'){ gSend(g, gHello(g).concat(g.started?gAllMoves(g):[]), 'answer'); return; }
+  if(g.net.internet) NET.publish(g.gid, gHello(g).concat(g.started?gAllMoves(g):[]));
+  if(g.net.sound && SND.started && g===G) gSnd.answer(g, gHello(g,true).concat(g.started?gAllMoves(g).slice(0,36):[]), true);
 }
 // "I have this many moves per seat": send what they lack (the host sends everything, others their own seat's moves)
 function gOnR(g, m, via, time){
@@ -276,12 +278,13 @@ function gOnR(g, m, via, time){
   const seats=g.started?gSeatsOf(g):[], lines=[]; let more=false;
   // Over the internet the host answers for everyone; the others only fill in for their own seat while the host is away.
   const fill = g.role==='host' || via==='sound' || !NET.here(gHostSeat(g)||'A');
-  if(g.role==='host' || (fill && g.started && !m.c.length)) lines.push(...gHello(g));
+  if(!m.c.length && (g.role==='host' || (fill && g.started))) lines.push(...gHello(g, via==='sound'));   // they haven't seen the start
   seats.forEach((s,i)=>{ const have=((g.moves||{})[s]||[]).length, their=m.c[i]||0;
-    if(their<have && (g.role==='host' || (fill && s===g.mySeat))) for(let k=their;k<have;k++) lines.push(gmsgM(g,s,k));
+    if(their<have && (g.role==='host' || via==='sound' || (fill && s===g.mySeat))) for(let k=their;k<have && k<their+8;k++) lines.push(gmsgM(g,s,k));
     if(m.c.length && their>have && their<35) more=true; });
-  if(lines.length){ const al=gAlertLine(g,true); if(al) lines.push(al); }
-  if(lines.length){ if(via==='sound' && g.role!=='host') gSnd.later(g, lines); else gSend(g, lines, 'answer'); }
+  if(lines.length>36) lines.length=36;               // by sound a big catch-up goes in parts: the asker asks again
+  if(lines.length && via==='sound') gSnd.answer(g, lines, g.role==='host');
+  else if(lines.length){ const al=gAlertLine(g,true); if(al) lines.push(al); gSend(g, lines, 'answer'); }
   if(more && Date.now()-(g.lastR||0)>30000){ g.lastR=Date.now(); gSend(g,[gmsgR(g)],'ask'); }
 }
 
@@ -403,7 +406,7 @@ function gNetClick(a, d, t, ev){
     case 'glkick': { const w=d.s; if(G.role!=='host'||G.started||w===G.mySeat) return true; delete G.roster[w]; delete G.names[w]; gSend(G,[gmsgP(G,w)],'lobby'); saveStore(); render(); return true; }
     case 'glstart': gStartTable(); return true;
     case 'glleave': { const g=G; ui.pending=null; if(g){ delete games[g.gid]; } goHome(); return true; }
-    case 'glchirp': gSend(G, G.role==='host'?gHello(G):G.mySeat?[gmsgR(G)]:[gmsgQ(G)], 'lobby'); toastNow('Sent by sound','Hold the phones close.'); return true;
+    case 'glchirp': gSend(G, G.role==='host'?gHello(G,true):G.mySeat?[gmsgR(G)]:[gmsgQ(G)], 'lobby'); toastNow('Sent by sound','Hold the phones close.'); return true;
     case 'glpick': gPickSeat(d.s||null); return true;
     case 'glinv': { const gid=d.g, via=d.v; ui.toastQ=[]; const net={internet:via!=='sound'||(G&&G.net.internet), sound:via==='sound'||(G&&G.net.sound)};
       if(!games[gid]){ const g=games[gid]=gJoinRecord(gid,net); g.gLook=true; } openGame(gid); return true; }
@@ -427,14 +430,14 @@ function gNetClick(a, d, t, ev){
 // waiting asks the others ("R") for moves it may have missed. The host answers at once; other phones answer for their
 // own seat after a pause, unless the host already did.
 const gSnd = (() => {
-  let q=[], busy=false, loud=0, floor=0.02, lastRepeat=0, repeats=0, repeatKey='', lastAsk=0, lastHeard=Date.now(), hostHeard=0, qTimer=0, waitSince=0;
+  let q=[], busy=false, loud=0, floor=0.02, lastRepeat=0, repeats=0, repeatKey='', lastAsk=0, lastHeard=Date.now(), qTimer=0, waitSince=0;
   const rnd=(a,b)=>a+Math.random()*(b-a);
   function level(lv){ const now=Date.now(); floor=Math.min(0.2, floor*0.995+lv*0.005); if(lv>Math.max(0.03, floor*3)) loud=now; }
   async function pump(){
     if(busy) return; busy=true;
     while(q.length){
       const job=q.shift();
-      await sleep(rnd(job.min||150, job.max||1200));
+      await sleep(rnd(job.min||250, job.max||2400));      // a random pause, so phones that chose together don't chirp together
       for(let k=0;k<40 && Date.now()-loud<700;k++) await sleep(150);     // wait for quiet (up to ~6 s)
       if(job.skip && job.skip()) continue;
       if(!SND.started) { q=[]; break; }
@@ -444,9 +447,12 @@ const gSnd = (() => {
     busy=false;
   }
   function pack(lines){ const out=[]; let cur=''; for(const l of lines){ if(cur && cur.length+1+l.length>120){ out.push(cur); cur=''; } cur=cur?cur+'\n'+l:l; } if(cur) out.push(cur); return out; }
-  function say(lines, why, opts){ pack(lines).forEach(text=>q.push(Object.assign({text, why}, opts||{}))); pump(); }
-  function heard(m){ lastHeard=Date.now(); if(m.type==='L') hostHeard=Date.now(); }
-  function later(g, lines){ const asked=Date.now(); say(lines,'answer',{min:4500,max:8000, skip:()=>hostHeard>asked}); }
+  function say(lines, why, opts){ lines=lines.filter(l=>l[0]!=='A'); if(!lines.length) return; pack(lines).forEach(text=>q.push(Object.assign({text, why}, opts||{}))); pump(); }
+  const heardAt={};                                   // seat+move number -> when another phone chirped that move
+  function heard(m){ lastHeard=Date.now(); if(m.type==='M') heardAt[m.seat+gB36(m.k,2)]=Date.now(); }
+  // answer a request for missed moves: the host soon, anyone else after a pause, and nobody if another phone already chirped them
+  function answer(g, lines, fast){ const asked=Date.now(), ms=lines.filter(l=>l[0]==='M').map(l=>l.slice(6,9));
+    say(lines,'answer',{min:fast?200:1800, max:fast?1200:5200, skip:()=>ms.length>0 && ms.every(k=>(heardAt[k]||0)>asked)}); }
   function repeatStart(g){ [9000,20000].forEach(ms=>setTimeout(()=>{ if(g===G && g.net.sound && SND.started) say([gmsgG(g)].concat(gSeatsOf(g).map(s=>gmsgP(g,s))),'start'); },ms)); }
   function reset(){ q=[]; repeats=0; repeatKey=''; lastRepeat=Date.now(); lastAsk=Date.now(); waitSince=Date.now(); }
   // every few seconds: repeat my unanswered move, ask for missed ones, re-ask for a seat
@@ -464,9 +470,9 @@ const gSnd = (() => {
     if(me && !w.includes(me) && w.length){                      // I've moved; others haven't (as far as this phone knows)
       const L=g.moves[me]||[], key=me+L.length;
       if(key!==repeatKey){ repeatKey=key; repeats=0; lastRepeat=now; waitSince=now; }
-      if(L.length && repeats<6 && now-lastRepeat>(repeats?rnd(10000,17000):rnd(5000,9000))){ repeats++; lastRepeat=now; say(gLatest(g),'repeat'); return; }
-      if(now-waitSince>20000 && now-lastAsk>rnd(22000,30000)){ lastAsk=now; say([gmsgR(g)],'ask'); }
+      if(L.length && repeats<2 && now-lastRepeat>(repeats?rnd(10000,16000):rnd(4000,8000))){ repeats++; lastRepeat=now; say([gmsgM(g,me,L.length-1)],'repeat'); return; }
+      if(now-waitSince>9000 && now-lastAsk>rnd(12000,20000)){ lastAsk=now; say([gmsgR(g)],'ask'); }   // still stuck: ask for what I missed
     } else if(!me && w.length && now-lastHeard>30000 && now-lastAsk>30000){ lastAsk=now; say([gmsgR(g)],'ask'); }
   }, 3000);
-  return {say, heard, later, level, reset, repeatStart, get busy(){ return busy || q.length>0; }};
+  return {say, heard, answer, level, reset, repeatStart, get busy(){ return busy || q.length>0; }};
 })();
