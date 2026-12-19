@@ -177,10 +177,11 @@ def t_grand_online(browser):
         if D is None and (ginfo(A) or {}).get('moves', 0) >= 15:
             D = new_phone(browser, 'Cy'); join_code(D, gid)
             check('grand: a phone that types the code mid-game is asked which player it is', wait(D, '__MD.ui.sheet && __MD.ui.sheet.k==="glseat"'))
-            time.sleep(0.8); D.shot('grand-seat-sheet'); D.click('[data-act=glpick][data-s=C]')
+            sc = C.ev('__MD.G.mySeat'); C.close(); phones = [A, B]       # the old phone goes away; D takes over its seat
+            time.sleep(0.8); D.shot('grand-seat-sheet'); D.click('[data-act=glpick][data-s="%s"]' % sc)
             time.sleep(1.5)
-            check('grand: it takes over the seat and catches up', D.ev('__MD.G.mySeat') == 'C' and ginfo(D)['hash'] == ginfo(A)['hash'], (ginfo(D), ginfo(A)))
-            C.close(); phones = [A, B, D]
+            check('grand: it takes over the seat and catches up', D.ev('__MD.G.mySeat') == sc and ginfo(D)['hash'] == ginfo(A)['hash'], (sc, ginfo(D), ginfo(A)))
+            phones = [A, B, D]
         if all((ginfo(p) or {}).get('phase') == 'over' for p in phones): break
     time.sleep(1.5)
     ok, I = same(phones)
@@ -249,7 +250,8 @@ def t_grand_alerts(browser):
     n0 = len(RELAY.alerts)
     A.ev(GPLAY); time.sleep(0.6); B.ev(GPLAY); time.sleep(1.2)
     new = RELAY.alerts[n0:]
-    check('grand alerts: the last player still choosing gets one alert while away', len(new) == 1 and 'k=g' in new[0].get('click', '') and 's=C' in new[0].get('click', ''), new)
+    sc = C.ev('__MD.G.mySeat')
+    check('grand alerts: the last player still choosing gets one alert while away', len(new) == 1 and 'k=g' in new[0].get('click', '') and ('s=' + sc) in new[0].get('click', ''), (sc, new))
     C.ev('__hide(false)'); time.sleep(1)
     C.ev(GPLAY); time.sleep(1); n1 = len(RELAY.alerts)
     A.ev(GPLAY); time.sleep(0.6); C.ev(GPLAY); time.sleep(1.2)
