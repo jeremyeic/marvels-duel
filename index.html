@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Marvels">
-<meta name="build" content="20261219-0750-dada1756">
+<meta name="build" content="20261219-0752-c8ac14d1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -2681,7 +2681,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="gx-css">
 .gx-chip .n{display:block;font:700 13px Cinzel,serif;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding-right:18px}
 .gx-chip .n .ic{width:13px;height:13px;margin-right:3px;opacity:.8;vertical-align:-.1em}
 .gx-chip .st{position:absolute;right:5px;top:7px;min-width:17px;height:17px;border-radius:9px;display:grid;place-items:center;font-size:11px;font-weight:800;line-height:1}
-.gx-chip .st.ok{background:#2f8f5b;color:#fff}
+.gx-chip .st.ok{background:#23754a;color:#fff}
 .gx-chip .st.wait{display:flex;gap:2px;padding:0 3px}.gx-chip .st.wait i{width:4px;height:4px;border-radius:50%;background:var(--gold2);animation:gxdot 1.2s ease-in-out infinite}
 .gx-chip .st.wait i:nth-child(2){animation-delay:.2s}.gx-chip .st.wait i:nth-child(3){animation-delay:.4s}
 .gx-chip .st.ch{background:var(--gold);color:#3d2a06;padding:0 5px;font-size:10px;animation:pip 1.6s ease-in-out infinite}
@@ -2691,7 +2691,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="gx-css">
 .gx-chip .w{display:flex;align-items:center;gap:3px;margin-top:4px;font-weight:800;font-size:14px}
 .gx-chip .w .ic{width:15px;height:15px}
 .gx-chip .pp{font-size:11px;letter-spacing:1px;color:var(--gold2);font-weight:400;margin-left:5px}
-.gx-chip .nbt{position:absolute;left:7px;top:-8px;font:800 10px "Alegreya Sans";text-transform:uppercase;letter-spacing:.05em;background:var(--terra);color:#fff;border-radius:6px;padding:0 5px;line-height:14px}
+.gx-chip .nbt{position:absolute;left:7px;top:-8px;font:800 10px "Alegreya Sans";text-transform:uppercase;letter-spacing:.05em;background:#a8401c;color:#fff;border-radius:6px;padding:0 5px;line-height:14px}
 .gx-chip .nbt.you{background:var(--gold);color:#3d2a06}
 .gx-hand{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 12px;--cw:calc((min(100vw,600px) - 44px)/4)}
 .gx-hand .card{position:relative;display:block;width:100%;height:auto;aspect-ratio:1/1.38;padding:0;text-align:center;cursor:pointer;left:auto;top:auto}
@@ -3205,7 +3205,7 @@ function gtCount(){
 function gtSheetFrame(){
   const s = ui.sheet; let h = '';
   if(s.k === 'link' || String(s.k).startsWith('gl')) h = typeof gNetSheet === 'function' ? gNetSheet(s) : '';
-  else if(s.k === 'confirm') h = `<h2 class="cin">${s.title}</h2><p>${s.text}</p><div class="actions"><button class="btn main" data-act="confirmok">${s.ok}</button><button class="btn alt" data-act="close">Cancel</button></div>`;
+  else if(s.k === 'confirm') h = `<h2 class="cin">${s.title}</h2><p style="padding-right:36px">${s.text}</p><div class="actions"><button class="btn main" data-act="confirmok">${s.ok}</button><button class="btn alt" data-act="close">Cancel</button></div>`;
   else if(!S) h = '';
   else if(s.k === 'gtcard') h = gtCardSheet(s);
   else if(s.k === 'gtcity') h = gtCitySheet(s.s);

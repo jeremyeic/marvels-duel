@@ -1,5 +1,5 @@
 // Marvels service worker. Pages: network first (so updates arrive), everything else: cache first.
-const CACHE = 'marvels-20261219-0750-dada1756';
+const CACHE = 'marvels-20261219-0752-c8ac14d1';
 const LIB = 'https://cdn.jsdelivr.net/npm/ggwave@0.4.0/ggwave.js';
 const CORE = ['./', 'index.html', 'manifest.webmanifest', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', e => {
