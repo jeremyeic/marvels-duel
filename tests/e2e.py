@@ -155,7 +155,7 @@ def grand_table(browser, names=('Ann', 'Bo', 'Cy'), bots=1, alerts=()):
     phones = [new_phone(browser, n) for n in names]
     for i, ph in enumerate(phones):
         if i in alerts: ph.ev('__MD.prefs.alerts=true')
-    H = phones[0]; H.act('glhost'); wait(H, '__MD.G && __MD.G.kind==="g"', 5)
+    H = phones[0]; H.click('[data-act=glhost]'); wait(H, '__MD.G && __MD.G.kind==="g"', 5)
     gid = H.ev('__MD.G.gid')
     for ph in phones[1:]: join_code(ph, gid)
     ok = all(wait(ph, '__MD.G && __MD.G.kind==="g" && !!__MD.G.mySeat') for ph in phones[1:])
@@ -177,8 +177,7 @@ def t_grand_online(browser):
         if D is None and (ginfo(A) or {}).get('moves', 0) >= 15:
             D = new_phone(browser, 'Cy'); join_code(D, gid)
             check('grand: a phone that types the code mid-game is asked which player it is', wait(D, '__MD.ui.sheet && __MD.ui.sheet.k==="glseat"'))
-            if D.page.locator('[data-act=glpick]').count(): time.sleep(0.8); D.shot('grand-seat-sheet'); D.click('[data-act=glpick][data-s=C]')
-            else: D.act('glpick', s='C')
+            time.sleep(0.8); D.shot('grand-seat-sheet'); D.click('[data-act=glpick][data-s=C]')
             time.sleep(1.5)
             check('grand: it takes over the seat and catches up', D.ev('__MD.G.mySeat') == 'C' and ginfo(D)['hash'] == ginfo(A)['hash'], (ginfo(D), ginfo(A)))
             C.close(); phones = [A, B, D]
@@ -188,14 +187,58 @@ def t_grand_online(browser):
     check('grand: the whole game plays out in step on every phone', ok and I[0]['phase'] == 'over', I)
     check('grand: no phone warns of a mismatch', not any(i['warn'] for i in I), I)
     W = new_phone(browser, 'Wes'); join_code(W, gid)
-    if wait(W, '__MD.ui.sheet && __MD.ui.sheet.k==="glseat"'):
-        if W.page.locator('[data-act=glpick][data-s=""]').count(): W.click('[data-act=glpick][data-s=""]')
-        else: W.act('glpick', s='')
+    if wait(W, '__MD.ui.sheet && __MD.ui.sheet.k==="glseat"'): time.sleep(0.5); W.click('[data-act=glpick][data-s=""]')
     time.sleep(1.5)
     check('grand: a watcher sees the same finished game', ginfo(W) and ginfo(W)['hash'] == I[0]['hash'] and ginfo(W)['seat'] is None, ginfo(W))
     A.shot('grand-over')
-    no_errors('grand online', *phones, W)
-    for p in phones + [W]: p.close()
+    W.close()
+    # the real controls: close the scores, the header pill opens Connection; Resend; internet off and on
+    if A.page.locator('#layer [data-act=gtwarok]').count():
+        check('grand: the last war shows before the scores', 'final scores' in A.page.inner_text('#layer [data-act=gtwarok]'))
+        A.click('#layer [data-act=gtwarok]'); time.sleep(0.4)
+    check('grand: then the scores', A.page.locator('#layer .gx-sc').count() > 0)
+    A.click('#layer [data-act=gtoverclose]'); time.sleep(0.5)
+    try: A.click('#app .sync[data-act=link]', timeout=3000)
+    except Exception:
+        A.page.screenshot(path=os.path.join(SHOTS or tempfile.gettempdir(), 'pill-blocked.png'))
+        print('BLOCKER', A.ev('(()=>{ const b=document.querySelector("#app .sync").getBoundingClientRect(); const e=document.elementFromPoint(b.x+b.width/2,b.y+b.height/2); return e.outerHTML.slice(0,300)+" | layer: "+document.getElementById("layer").innerHTML.slice(0,300); })()'))
+        raise
+    time.sleep(0.3)
+    check('grand controls: the header pill opens Connection with the game check', A.page.locator('#gshash').count() and A.page.inner_text('#gshash') == I[0]['hash'])
+    n0 = RELAY.posts; A.click('#layer [data-act=glresend]'); time.sleep(0.8)
+    check('grand controls: Resend everything posts to the relay', RELAY.posts > n0 or LIVE)
+    A.click('#layer [data-act=glnet]'); time.sleep(0.3)
+    check('grand controls: internet off shows on the pill', 'Not linked' in A.page.inner_text('#app .sync') or 'off' in A.page.inner_text('#app .sync').lower(), A.page.inner_text('#app .sync'))
+    A.click('#layer [data-act=glnet]')
+    check('grand controls: and back on reconnects', wait(A, '__MD.NET.status==="online"', 8) and wait(A, 'document.querySelector("#app .sync").textContent.includes("Online")', 5), A.page.inner_text('#app .sync'))
+    A.click('#layer .scrim [data-act=close]')
+    # online rematch: the host opens a new table; the others get a "Join it" toast on the old one
+    A.click('#app [data-act=gtmenu]'); A.click('#layer [data-act=gtrematch]'); A.click('#layer [data-act=confirmok]')
+    wait(A, '__MD.G && __MD.G.gid!==%r && __MD.G.kind==="g"' % gid, 5); gid2 = A.ev('__MD.G.gid')
+    ok = True
+    for p in (B, D):
+        ok = wait(p, 'document.querySelector("[data-act=glinv]")', 15) and ok
+        if ok:
+            time.sleep(0.4)
+            check('grand rematch: the invite sits on top of the scores and war screens (%s)' % p.name, p.ev('(()=>{ const b=document.querySelector("[data-act=glinv]"), r=b.getBoundingClientRect(); return document.elementFromPoint(r.x+r.width/2,r.y+r.height/2)===b; })()'))
+            p.click('[data-act=glinv]')
+    ok = ok and all(wait(p, '__MD.G && __MD.G.gid===%r && !!__MD.G.mySeat' % gid2) for p in (B, D))
+    check('grand rematch: the others join the new table from the toast', ok, [p.ev('__MD.G && [__MD.G.gid, __MD.G.mySeat]') for p in (B, D)])
+    seated = wait(A, 'Object.keys(__MD.G.roster||{}).length>=4', 10)
+    check('grand rematch: the host sees everyone seated', seated, (A.ev('JSON.stringify(__MD.G.roster)'), [p.ev('JSON.stringify([__MD.G.gid,__MD.G.mySeat,__MD.G.tag,__MD.G.me,__MD.G.roster])') for p in (B, D)]))
+    A.click('[data-act=glstart]')
+    ok = all(wait(p, '!!(__MD.S && __MD.G.started && __MD.G.gid===%r)' % gid2) for p in (A, B, D))
+    check('grand rematch: it starts on every phone with the computer player kept', ok and same([A, B, D])[0] and A.ev('__MD.G.n') == 4 and A.ev('Object.keys(__MD.G.bots).length') == 1, same([A, B, D])[1])
+    # home list: reopen and delete the first table
+    A.click('#app [data-act=gtmenu]'); A.click('#layer [data-act=home]'); time.sleep(0.3)
+    check('grand home: both tables are listed', A.page.locator('[data-act=gopen][data-g="%s"]' % gid).count() and A.page.locator('[data-act=gopen][data-g="%s"]' % gid2).count())
+    A.click('[data-act=gopen][data-g="%s"]' % gid); time.sleep(0.5)
+    check('grand home: the finished table reopens as it was', ginfo(A) and ginfo(A)['hash'] == I[0]['hash'], ginfo(A))
+    A.click('#app [data-act=gtmenu]'); A.click('#layer [data-act=home]'); time.sleep(0.3)
+    A.click('[data-act=gdel][data-g="%s"]' % gid); A.click('#layer [data-act=confirmok]'); time.sleep(0.3)
+    check('grand home: and can be deleted', not A.ev('!!__MD.games[%r]' % gid) and not A.page.locator('[data-act=gopen][data-g="%s"]' % gid).count())
+    no_errors('grand online', *phones)
+    for p in phones: p.close()
 
 def t_grand_alerts(browser):
     phones, gid = grand_table(browser, alerts=(0, 1, 2), bots=0)
@@ -335,7 +378,8 @@ def snd_phone(pw, d, wav, name):
     args = ['--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream', '--use-file-for-fake-audio-capture=' + wav, '--autoplay-policy=no-user-gesture-required']
     ctx = pw.chromium.launch_persistent_context(d, channel='chrome', headless=True, viewport=PHONE, args=args, service_workers='block', permissions=['microphone'])
     ctx.add_init_script(INIT + "\nwindow.__sndLog=[];")
-    ph = Phone(ctx, name); ph.page.goto(URL); ph.page.fill('#myname', name)
+    ph = Phone(ctx, name); ph.page.goto(URL); time.sleep(0.3)
+    if ph.page.locator('#myname').count(): ph.page.fill('#myname', name)
     ph.ev("(()=>{ const o=__MD.SND.send; __MD.SND.send=t=>{ window.__sndLog.push(t); return o(t); }; })()")
     return ph
 
@@ -364,10 +408,43 @@ def t_grand_sound_real(pw, proto='GGWAVE_PROTOCOL_ULTRASOUND_FAST'):
         check('grand real sound: the seat list in the invite chirp was read too', B.ev('!!(__MD.G.roster.A && __MD.G.roster.A.n==="Ann")'), B.ev('JSON.stringify(__MD.G.roster)'))
     no_errors('grand real sound', B); B.close(); shutil.rmtree(tmp, ignore_errors=True)
 
+def t_duel_sound_real(pw, proto='GGWAVE_PROTOCOL_ULTRASOUND_FAST'):
+    """The duel by sound, unchanged: host's invite and moves reach a joining phone, its reply and move reach the host."""
+    tmp = tempfile.mkdtemp(prefix='md-dsnd-'); dA = os.path.join(tmp, 'A'); silence = os.path.join(tmp, 'silence.wav'); wav_write(silence, [0.0] * 48000)
+    A = snd_phone(pw, dA, silence, 'Ann')
+    if not A.ev('typeof ggwave_factory === "function"'):
+        check('duel sound: ggwave script loaded (needs cdn.jsdelivr.net)', False); A.close(); return
+    A.ev('(p)=>__MD.SND.setOpt("proto",p)', proto); A.click('[data-act=hostsnd]')
+    if not wait(A, '__MD.G && __MD.SND.started', 15): check('duel sound: host starts sound', False, A.ev('__MD.SND.diag()')); A.close(); return
+    for _ in range(12):
+        if A.ev('__MD.canAct()'): A.ev(DUEL_MOVE); time.sleep(0.1)
+    nA = dmoves(A); hA = dhash(A)
+    wait(A, '(window.__sndLog||[]).length>=1 && !__MD.SND.sending && !__MD.SND.queued', 40); time.sleep(0.5)
+    texts = A.ev('window.__sndLog')
+    check('duel sound: host chirped the invite and its moves', any(t.startswith('N') for t in texts) and sum(t.count('\nM') + t.startswith('M') for t in texts) >= nA, texts)
+    wav = os.path.join(tmp, 'toB.wav'); chirp_wav(A.page, texts, wav, proto); A.close()
+    B = snd_phone(pw, os.path.join(tmp, 'B'), wav, 'Bo'); B.ev('(p)=>__MD.SND.setOpt("proto",p)', proto); B.click('[data-act=joinsnd]')
+    ok = wait(B, '__MD.G && __MD.G.moves.length >= %d' % nA, 90)
+    check('duel sound: the guest joins by sound and gets every move', ok and dhash(B) == hA, (dmoves(B), nA, B.ev('__MD.SND.diag()')))
+    if not ok: B.close(); return
+    B.ev('window.__sndLog=[]')
+    for _ in range(12):
+        if B.ev('__MD.canAct()'): B.ev(DUEL_MOVE); time.sleep(0.1)
+    nB = dmoves(B); hB = dhash(B)
+    wait(B, '(window.__sndLog||[]).length>=1 && !__MD.SND.sending && !__MD.SND.queued', 40); time.sleep(0.5)
+    wav2 = os.path.join(tmp, 'toA.wav'); chirp_wav(B.page, B.ev('window.__sndLog'), wav2, proto); no_errors('duel sound guest', B); B.close()
+    A = snd_phone(pw, dA, wav2, 'Ann'); wait(A, '!!__MD.G', 8)
+    if A.page.locator('#app [data-act=soundon]').count(): A.click('#app [data-act=soundon]')
+    ok = wait(A, '__MD.G.moves.length >= %d' % nB, 60)
+    check('duel sound: the host hears the guest’s reply and moves', ok and dhash(A) == hB, (dmoves(A), nB, A.ev('__MD.SND.diag()')))
+    check('duel sound: the host learned the guest’s name by sound', A.ev('__MD.G.names.B') == 'Bo')
+    no_errors('duel sound host', A); A.close(); shutil.rmtree(tmp, ignore_errors=True)
+
 TESTS = [('duel_online', lambda pw, b: t_duel_online(b)), ('old_save', lambda pw, b: None if LIVE else t_old_save(b)),
          ('grand_onephone', lambda pw, b: t_grand_onephone(b)), ('grand_online', lambda pw, b: t_grand_online(b)), ('grand_alerts', lambda pw, b: t_grand_alerts(b)),
          ('grand_sound_sim', lambda pw, b: None if LIVE else t_grand_sound_sim(b)),
-         ('grand_sound_real', lambda pw, b: None if LIVE else t_grand_sound_real(pw))]
+         ('grand_sound_real', lambda pw, b: None if LIVE else t_grand_sound_real(pw)),
+         ('duel_sound_real', lambda pw, b: None if LIVE else t_duel_sound_real(pw))]
 if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = pw.chromium.launch(channel='chrome', headless=True)

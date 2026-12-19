@@ -77,7 +77,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="gx-css">
 .gx-rr .rname{flex:0 0 74px;margin:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gx-rr .rchips{flex:1}
 .gx-rr .rc{font-size:13px;padding:2px 8px}
-.scrim.gx-hi{z-index:78}
+.scrim.gx-hi{z-index:78}.gx-hi ~ .toast{z-index:79}
 .scrim.gx-opq{background:radial-gradient(circle at 50% 40%,var(--bg),var(--deep))}
 .gx-war .sheet{text-align:left}
 .gx-swords{display:flex;justify-content:center;margin:-2px 0 2px}

@@ -178,7 +178,7 @@ function gRoute(text, via, time){
       g=games[gid]=gJoinRecord(gid,{internet:false,sound:true}); ui.joining=null; ui.sheet=null; openGame(gid);
       toastNow('Found a table', `${esc(m.name)}\u2019s grand table. Asking for a seat\u2026`); gMsg(g,m,via,time); return true;
     }
-    if(G && G.role!=='local' && !ui.home && G.gid!==gid) toastNow('New table', `${esc(m.name)} opened a new grand table (code <span class="code">${gid}</span>). <button class="pill" data-act="glinv" data-g="${gid}" data-v="${via}">Join it</button>`);
+    if(G && G.role!=='local' && !ui.home && G.gid!==gid) toastNow('New table', `${esc(m.name)} opened a new grand table (code <span class="code">${gid}</span>). <button class="pill" data-act="glinv" data-g="${gid}" data-v="${via}">Join it</button>`, true);
     return true;
   }
   if(g.kind!=='g'){                          // a phone that typed the code of a grand table set it up as a duel guest
@@ -417,6 +417,9 @@ function gNetClick(a, d, t, ev){
       if(G.net.sound){ G.net.sound=false; SND.stop(); saveStore(); render(); }
       else soundStartOrWarn().then(ok=>{ if(ok){ G.net.sound=true; saveStore(); render(); gSnd.say([gmsgR(G)],'ask'); } });
       return true;
+    case 'glqresend': {                                  // the ↻ button in the top bar: chirp my latest and ask for what I missed
+      const lines = G.started ? gLatest(G).concat([gmsgR(G)]) : G.role==='host' ? gHello(G,true) : G.mySeat ? [gmsgR(G)] : [gmsgQ(G)];
+      gSnd.say(lines,'resend'); toastNow('Chirping', 'Hold the phones close.'); return true; }
     case 'glask': gSnd.say([gmsgR(G)],'ask'); toastNow('Asking','Phones that have newer moves chirp them back.'); return true;
     case 'glresend': { const lines=gFullSync(G); G.warn=null; if(G.net.internet) NET.publish(G.gid,lines); if(G.net.sound && SND.started) gSnd.say(lines,'resend');
       saveStore(); render(); toastNow('Resent', `${lines.length} messages${G.net.sound&&SND.started?' (by sound that takes a little while)':''}.`); return true; }

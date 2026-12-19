@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Marvels">
-<meta name="build" content="20261219-0842-a77ef733">
+<meta name="build" content="20261219-0900-ca1349f1">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -171,7 +171,8 @@ h1,h2,h3,.cin{font-family:Cinzel,serif;letter-spacing:.02em}
 @keyframes fade{from{opacity:0}}
 .sheet{width:100%;max-width:600px;max-height:88vh;overflow:auto;background:var(--paper);color:var(--pink);border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.9,.3,1.1);box-shadow:0 -10px 30px rgba(0,0,0,.4)}
 .scrim.center .sheet{border-radius:20px;max-width:440px}
-@keyframes up{from{transform:translateY(40px);opacity:.4}}
+@keyframes up{from{transform:translateY(40px);opacity:.4}}@keyframes tup{from{transform:translate(-50%,40px);opacity:.4}}
+.scrim ~ .toast{bottom:auto;top:calc(10px + env(safe-area-inset-top));animation:tdn .3s}@keyframes tdn{from{transform:translate(-50%,-40px);opacity:.4}}   /* a sheet is open: keep its buttons clear */
 .sheet h2{margin:0 0 4px;font-size:22px;line-height:1.1}
 .sheet h3{margin:16px 0 6px;font-size:15px;color:#7a4a00}
 .sheet p{margin:6px 0}
@@ -235,7 +236,7 @@ table.score tr.tot td{font-weight:800;font-size:18px;border-bottom:0}
 @keyframes fall{to{transform:translateY(110vh) rotate(720deg)}}
 .spark{position:fixed;width:8px;height:8px;border-radius:50%;background:var(--gold2);box-shadow:0 0 10px var(--gold2);animation:spark .9s ease-out forwards}
 @keyframes spark{to{transform:translate(var(--dx),var(--dy)) scale(.2);opacity:0}}
-.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:70;width:min(560px,calc(100% - 24px));background:#2b2014;color:var(--ink);border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:up .3s;font-size:15px;box-shadow:inset 0 0 0 1.5px var(--gold),0 10px 30px rgba(0,0,0,.5)}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:70;width:min(560px,calc(100% - 24px));background:#2b2014;color:var(--ink);border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:tup .3s;font-size:15px;box-shadow:inset 0 0 0 1.5px var(--gold),0 10px 30px rgba(0,0,0,.5)}
 .toast b{color:var(--gold2);font-family:Cinzel,serif}
 .toast .tx{display:flex;gap:10px;align-items:flex-start}.toast button{margin-left:auto;flex:none}
 .gate{position:fixed;inset:0;z-index:75;background:radial-gradient(circle at 50% 40%,var(--bg),var(--deep));display:grid;place-items:center;text-align:center;padding:20px}
@@ -2437,7 +2438,9 @@ function countUp(){ if(ui.countedV===S.v) return; ui.countedV=S.v; document.quer
   const step=t=>{ const p=Math.min(1,Math.max(0,(t-t0)/900)); n.textContent=Math.round(to*p*(2-p)); if(p<1) requestAnimationFrame(step); }; requestAnimationFrame(step); }); }
 function turnFlash(){ const f=$('#fx'); if(!f) return; const n=document.createElement('div'); n.className='turnflash'+(RM?' calm':''); f.appendChild(n); setTimeout(()=>n.remove(),1400); }
 let toastTimer=null;
-function toastNow(t,p){ ui.toastQ.push({t,p}); renderLayer(); clearTimeout(toastTimer); toastTimer=setTimeout(()=>{ ui.toastQ.shift(); renderLayer(); },3500); }
+// a toast hides itself after 3.5 s, one after another when several arrive; keep (an invite) and tips stay until tapped
+function toastNow(t,p,keep){ ui.toastQ.push({t,p,auto:!keep}); renderLayer(); if(!keep) toastLater(); }
+function toastLater(){ clearTimeout(toastTimer); toastTimer=setTimeout(()=>{ const i=ui.toastQ.findIndex(q=>q.auto); if(i>=0) ui.toastQ.splice(i,1); renderLayer(); if(ui.toastQ.some(q=>q.auto)) toastLater(); },3500); }
 
 // ---------- state changes & sync ----------
 function setState(N, local){
@@ -2739,7 +2742,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="gx-css">
 .gx-rr .rname{flex:0 0 74px;margin:0;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .gx-rr .rchips{flex:1}
 .gx-rr .rc{font-size:13px;padding:2px 8px}
-.scrim.gx-hi{z-index:78}
+.scrim.gx-hi{z-index:78}.gx-hi ~ .toast{z-index:79}
 .scrim.gx-opq{background:radial-gradient(circle at 50% 40%,var(--bg),var(--deep))}
 .gx-war .sheet{text-align:left}
 .gx-swords{display:flex;justify-content:center;margin:-2px 0 2px}
@@ -3699,7 +3702,7 @@ function gRoute(text, via, time){
       g=games[gid]=gJoinRecord(gid,{internet:false,sound:true}); ui.joining=null; ui.sheet=null; openGame(gid);
       toastNow('Found a table', `${esc(m.name)}\u2019s grand table. Asking for a seat\u2026`); gMsg(g,m,via,time); return true;
     }
-    if(G && G.role!=='local' && !ui.home && G.gid!==gid) toastNow('New table', `${esc(m.name)} opened a new grand table (code <span class="code">${gid}</span>). <button class="pill" data-act="glinv" data-g="${gid}" data-v="${via}">Join it</button>`);
+    if(G && G.role!=='local' && !ui.home && G.gid!==gid) toastNow('New table', `${esc(m.name)} opened a new grand table (code <span class="code">${gid}</span>). <button class="pill" data-act="glinv" data-g="${gid}" data-v="${via}">Join it</button>`, true);
     return true;
   }
   if(g.kind!=='g'){                          // a phone that typed the code of a grand table set it up as a duel guest
@@ -3938,6 +3941,9 @@ function gNetClick(a, d, t, ev){
       if(G.net.sound){ G.net.sound=false; SND.stop(); saveStore(); render(); }
       else soundStartOrWarn().then(ok=>{ if(ok){ G.net.sound=true; saveStore(); render(); gSnd.say([gmsgR(G)],'ask'); } });
       return true;
+    case 'glqresend': {                                  // the ↻ button in the top bar: chirp my latest and ask for what I missed
+      const lines = G.started ? gLatest(G).concat([gmsgR(G)]) : G.role==='host' ? gHello(G,true) : G.mySeat ? [gmsgR(G)] : [gmsgQ(G)];
+      gSnd.say(lines,'resend'); toastNow('Chirping', 'Hold the phones close.'); return true; }
     case 'glask': gSnd.say([gmsgR(G)],'ask'); toastNow('Asking','Phones that have newer moves chirp them back.'); return true;
     case 'glresend': { const lines=gFullSync(G); G.warn=null; if(G.net.internet) NET.publish(G.gid,lines); if(G.net.sound && SND.started) gSnd.say(lines,'resend');
       saveStore(); render(); toastNow('Resent', `${lines.length} messages${G.net.sound&&SND.started?' (by sound that takes a little while)':''}.`); return true; }
@@ -4000,7 +4006,7 @@ const gSnd = (() => {
 
 NET.onText=onText; SND.onText=onText;
 function refreshLive(){
-  if(G && G.kind==='g'){ gRefreshLive(); const n=$('#netst'); if(n) n.textContent=G.net.internet?(ui.sheet&&ui.sheet.k==='link'?netLine():'Internet: '+NET.status):'Off'; return; }
+  if(G && G.kind==='g'){ const el=document.querySelector('.syncw'); if(el) el.outerHTML=syncHTML(); gRefreshLive(); const n=$('#netst'); if(n) n.textContent=G.net.internet?(ui.sheet&&ui.sheet.k==='link'?netLine():'Internet: '+NET.status):'Off'; return; }
   refreshSync();
   const d=$('#diag'); if(d) d.textContent=SND.diag(G?' \u00b7 move #'+G.moves.length:'');
   const n=$('#netst'); if(n) n.textContent=G&&G.net.internet?(ui.sheet&&ui.sheet.k==='link'?netLine():'Internet: '+NET.status):(G&&!G.mySeat?'':'Off');
@@ -4061,7 +4067,7 @@ document.addEventListener('click', ev=>{
     case 'coachoff': prefs.coach=false; savePrefs(); render(); toastNow('Coach hidden','Turn it back on anytime from the menu.'); break;
     case 'pref': prefs[d.p]=!prefs[d.p]; savePrefs(); render(); break;
     case 'talert': { prefs.alerts=!prefs.alerts; savePrefs(); if(prefs.alerts) alertId();
-      if(G && isNet()){ const l=alertLine(); if(l) sendAll([l]); saveStore(); }
+      if(G && isNet()){ if(G.kind==='g'){ const l=gAlertLine(G); if(l) gSend(G,[l]); } else { const l=alertLine(); if(l) sendAll([l]); } saveStore(); }
       if(ui.home||!S){ ui.optsOpen=true; render(); } else renderLayer();
       if(prefs.alerts && !prefs.seen.alerts){ prefs.seen.alerts=1; savePrefs(); toastNow('Turn alerts on', 'Install the free ntfy app, add a subscription with the topic shown here, then tap Test.'); }
       break; }
@@ -4098,10 +4104,10 @@ document.addEventListener('click', ev=>{
       if(G.net.sound){ G.net.sound=false; SND.stop(); saveStore(); render(); }
       else soundStartOrWarn().then(ok=>{ if(ok){ G.net.sound=true; saveStore(); render(); } });
       break;
-    case 'soundon': soundStartOrWarn().then(()=>render()); break;
+    case 'soundon': soundStartOrWarn().then(ok=>{ render(); if(ok && G && G.kind==='g') gSnd.say([gmsgR(G)],'ask'); }); break;
     case 'stest': SND.test(); break;
     case 'resend': resend(); break;
-    case 'qresend': { const last=sndLastLines(); last.forEach(p=>SND.send(p)); refreshSync(); break; }
+    case 'qresend': { if(G && G.kind==='g'){ gNetClick('glqresend',d,t,ev); break; } const last=sndLastLines(); last.forEach(p=>SND.send(p)); refreshSync(); break; }
     case 'resendsnd': { const last=sndLastLines(); last.forEach(p=>SND.send(p)); toastNow('Resending by sound', last.length+' chirp'+(last.length===1?'':'s')+' queued.'); break; }
     case 'fullsnd': { const lines=fullSync(); chirp(lines); toastNow('Sending the whole game', `${lines.length} messages in a few chirps. Keep the phones close.`); break; }
     case 'onephone': G.oneSeat=G.mySeat; G.xAt=G.moves.length; G.hadX=true; sendAll([P.msgX(G,G.mySeat)]); decorate(S); saveStore(); ui.sheet=null; render();
