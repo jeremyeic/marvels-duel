@@ -367,7 +367,8 @@ def t_grand_sound_sim(browser, loss=0.1, rounds=4):
 # ---- sound, simulated room through the game's own sound code (window.__AIR) ----
 # The page's SND uses window.__AIR when it exists, so its turn-taking runs for real. A chirp lasts about as long as a
 # real ultrasonic one; a phone hears it only if its microphone was open the whole time and nothing else was chirping at
-# any moment of it (a collision loses both). While a chirp is in the air every listening phone is told the air is busy
+# any moment of it (a collision loses both; 'missed' when every other phone had its microphone closed to chirp itself,
+# a near-collision). While a chirp is in the air every listening phone is told the air is busy
 # (its real microphone would pick up the high-pitched energy).
 AIR_INIT = r"""
 window.__AIR = { _h:null, attach(h){ this._h = h; setInterval(() => window.__airBusy().then(b => { if (b) h.busy(); }), 50); }, mic(on){ window.__airMic(!!on); },
@@ -405,8 +406,8 @@ class Air:
                 if pid == t['src'] or hit or not self.open_throughout(pid, t['s'], t['e']): continue
                 try: pg.evaluate('t => window.__AIR.deliver(t)', t['text']); heard.append(pid)
                 except Exception: pass
-            self.log.append((t['src'], t['text'][:1], 'collision' if hit else heard))
-    def collisions(self): return sum(1 for l in self.log if l[2] == 'collision')
+            self.log.append((t['src'], t['text'][:1], 'collision' if hit else heard or 'missed'))
+    def collisions(self): return sum(1 for l in self.log if l[2] in ('collision', 'missed'))
 AIR = Air()
 def air_phone(browser, name):
     ctx = browser.new_context(viewport=PHONE, device_scale_factor=2, service_workers='block')
@@ -423,23 +424,24 @@ def air_until(phones, cond, secs, each=None):
         if cond(): return round(time.time() - t0, 1)
     return None
 
-def t_grand_sound_air(browser, rounds=2):
-    """Three phones listen (Join by sound), then the host opens a grand table and chirps the invite: all three hear it
-    at once and must take turns to ask for seats. Then the table starts and plays by sound."""
+def t_grand_sound_air(browser, rounds=2, names=('Bo', 'Cy', 'Di'), bots=0):
+    """Phones listen (Join by sound), then the host opens a grand table and chirps the invite: they all hear it at
+    once and must take turns to ask for seats. Then the table (with any computer players) starts and plays by sound."""
     AIR.reset()
-    joiners = [air_phone(browser, n) for n in ('Bo', 'Cy', 'Di')]
+    joiners = [air_phone(browser, n) for n in names]
     for p in joiners: p.act('joinsnd'); wait(p, '__MD.SND.started', 5)
     H = air_phone(browser, 'Ann'); H.act('glhostsnd'); wait(H, '__MD.G && __MD.G.kind==="g" && __MD.SND.started', 5); H.act('glchirp')
     phones = [H] + joiners
     seated = lambda: [p.ev('__MD.G && __MD.G.kind==="g" ? __MD.G.mySeat : null') for p in joiners]
     t = air_until(phones, lambda: all(seated()), 150)
-    check('grand air: three phones that heard the invite together all get seats within 2 minutes (%s s, %d chirps, %d collisions)' % (t, len(AIR.log), AIR.collisions()),
+    check('grand air: %d phones that heard the invite together all get seats within 2 minutes (%s s, %d chirps, %d collisions)' % (len(joiners), t, len(AIR.log), AIR.collisions()),
           t is not None and t <= 120, (seated(), AIR.log[-12:]))
     if t is None: return [p.close() for p in phones]
-    check('grand air: four different seats', len(set(seated() + ['A'])) == 4, seated())
-    air_until(phones, lambda: len(H.ev('Object.keys(__MD.G.roster)')) == 4, 30)
-    H.act('glstart')
-    t = air_until(phones, lambda: all(p.ev('!!(__MD.S && __MD.G.started && __MD.G.n===4)') for p in phones), 120)
+    check('grand air: different seats', len(set(seated() + ['A'])) == len(phones), seated())
+    air_until(phones, lambda: len(H.ev('Object.keys(__MD.G.roster)')) == len(phones), 30)
+    for _ in range(bots): H.act('glbot'); time.sleep(0.2)
+    H.act('glstart'); n = len(phones) + bots
+    t = air_until(phones, lambda: all(p.ev('!!(__MD.S && __MD.G.started && __MD.G.n===%d)' % n) for p in phones), 120)
     check('grand air: the start reaches every phone (%s s)' % t, t is not None, [p.ev('!!(__MD.G && __MD.G.started)') for p in phones])
     if t is None: return [p.close() for p in phones]
     think = {}
@@ -450,13 +452,11 @@ def t_grand_sound_air(browser, rounds=2):
             elif i not in think: think[i] = time.time() + random.random() * 5
             elif time.time() >= think[i]: ph.ev(GPLAY); think.pop(i, None)
     def done():
-        ok, I = same(phones); return ok and I[0]['moves'] >= rounds * 4
+        ok, I = same(phones); return ok and (I[0]['round'] or 0) > rounds     # round counts from 1
     n0 = len(AIR.log); t = air_until(phones, done, 300, play)
-    ok, I = same(phones); played = AIR.log[n0:]; hit = sum(1 for l in played if l[2] == 'collision')
+    ok, I = same(phones); played = AIR.log[n0:]; hit = sum(1 for l in played if l[2] in ('collision', 'missed'))
     check('grand air: %d rounds by sound stay in step (%s s, %d chirps, %d collisions)' % (rounds, t, len(played), hit), t is not None and ok, I)
-    check('grand air: at most a third of the chirps in play collide', hit * 3 <= len(played), (hit, len(played)))
-    quiet = [l for l in AIR.log if l[2] != 'collision']
-    check('grand air: every chirp that did not collide was heard', all(len(l[2]) >= 1 for l in quiet), [l for l in quiet if not l[2]][:5])
+    check('grand air: at most a third of the chirps in play collide or go unheard', hit * 3 <= len(played), (hit, len(played)))
     no_errors('grand air', *phones)
     for p in phones: p.close()
 
@@ -543,6 +543,7 @@ TESTS = [('duel_online', lambda pw, b: t_duel_online(b)), ('old_save', lambda pw
          ('grand_onephone', lambda pw, b: t_grand_onephone(b)), ('grand_online', lambda pw, b: t_grand_online(b)), ('grand_alerts', lambda pw, b: t_grand_alerts(b)),
          ('grand_sound_sim', lambda pw, b: None if LIVE else t_grand_sound_sim(b)),
          ('grand_sound_air', lambda pw, b: None if LIVE else t_grand_sound_air(b)),
+         ('grand_sound_air2', lambda pw, b: None if LIVE else t_grand_sound_air(b, names=('Bo',), bots=2)),
          ('grand_sound_real', lambda pw, b: None if LIVE else t_grand_sound_real(pw)),
          ('duel_sound_real', lambda pw, b: None if LIVE else t_duel_sound_real(pw))]
 if __name__ == '__main__':

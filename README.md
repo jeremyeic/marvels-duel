@@ -31,7 +31,7 @@ tokens score too. The rules are in the game (Menu, Rules); the full design is in
   The host adds computer players and starts when everyone is in. A phone that joins a table already under way asks
   which player it is (or just watches) and catches up on every move.
 - **By sound:** host the table by sound. With several phones in one room they take turns: each waits for quiet,
-  then for its slot (in seat order during play, the seat after the last move first), repeats its choice when the room
+  then for its slot (each seat has its own during play), repeats its choice when the room
   goes quiet before the round is played out, and asks for anything it missed, so the phones keep in step even when
   chirps collide. Lay the phones in a circle with their bottom edges (speaker and microphone) towards the middle,
   within half a metre or so.
@@ -68,4 +68,4 @@ Tests (macOS: `jsc` is built in; the end-to-end tests need Python Playwright and
   real chirps into a fake microphone). `LIVE=https://jeremyeic.github.io/marvels-duel/` plays the published site
   through the real relay instead.
 
-Build: 20261220-1439-735f6ddd
+Build: 20261220-1538-b7d2c4fb

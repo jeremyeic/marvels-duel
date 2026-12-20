@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Marvels">
-<meta name="build" content="20261220-1439-735f6ddd">
+<meta name="build" content="20261220-1538-b7d2c4fb">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1644,10 +1644,11 @@ const SND = (() => {
   // so a phone in a later slot always hears an earlier one; only two phones in the same slot collide. Slots count from
   // the moment the air went quiet, the same moment on every phone, so phones that got ready at different times still
   // share one grid. Seated phones at a table can take fixed slots in seat order instead (o.slot, o.frame) and never
-  // collide. A longer gap lets the host's reply (short gap) go before new requests. Waiting stops after POLITE_MAX for polite chirps and BUSY_MAX for others (moves
-  // someone just tapped) without a chirp heard, in case the room's noise looks like a chirp, and after HARD_MAX in all,
-  // so a phone that hears chirps all the time (a stuck phone, another table nearby) still gets its turn.
-  const GAP = 1200, POLITE_MAX = 15000, BUSY_MAX = 4000, HARD_MAX = 30000, PREROLL = 700, LEAD = 0.25, SLOT = 1400;
+  // collide. A longer gap lets the host's reply (short gap) go before new requests. Other chirps (a move someone just
+  // tapped) stop waiting after BUSY_MAX without a chirp heard, in case the room's noise looks like a chirp; polite ones
+  // keep waiting while the air is busy (chirps that collide can't be decoded, but they are real traffic). Nothing waits
+  // longer than HARD_MAX in all, so a phone that hears chirps all the time (a stuck phone, another table) gets its turn.
+  const GAP = 1200, BUSY_MAX = 4000, HARD_MAX = 30000, PREROLL = 700, LEAD = 0.25, SLOT = 1400;
   let lastHeardAt = 0, lastBusyAt = 0, lastSentAt = 0, floor = Infinity;
   // Tests replace the speaker and microphone with a simulated room (window.__AIR, see the e2e tests).
   const AIR = typeof window !== 'undefined' && window.__AIR || null;
@@ -1701,7 +1702,9 @@ const SND = (() => {
     const r = gg.decode(inst, new Int8Array(new Float32Array(c).buffer));
     if (r && r.length) heard(new TextDecoder('utf-8').decode(r));
   }
-  function heard(t){ lastHeardAt = Date.now(); lastHeard = t.replace(/\n/g, ' | '); emit(); t.split('\n').forEach(x => { x = x.trim(); if (x) onText(x, 'sound'); }); }
+  // a chirp's end as the microphone sensed it, when it did: decoding finishes a little later and not at the same moment
+  // on every phone, and the slots count from here
+  function heard(t){ lastHeardAt = Date.now() - lastBusyAt < 1000 ? lastBusyAt : Date.now(); lastHeard = t.replace(/\n/g, ' | '); emit(); t.split('\n').forEach(x => { x = x.trim(); if (x) onText(x, 'sound'); }); }
   // High-pitched energy (second difference: strong above ~10 kHz, weak for voices) ten times the room's usual level
   // means a chirp is on the air. The floor follows the quietest recent level and rises about 60% a second. Blocks of
   // digital silence and the first blocks after the microphone opens (a click) are ignored.
@@ -1754,22 +1757,23 @@ const SND = (() => {
     }
   }
   function stop(){ closeMic(); started = false; queue = []; session('auto'); try { if (ctx) ctx.suspend(); } catch (_) {} emit(); }
-  // o.polite: wait longer (POLITE_MAX) while the air is busy; o.gap: how long the air must have been quiet (ms);
+  // o.polite: keep waiting while the air is busy (up to HARD_MAX); o.gap: how long the air must have been quiet (ms);
   // o.jitter: then take one of the next jitter/SLOT + 1 slots at random; o.slot, o.frame: or always slot o.slot of every
   // o.frame slots (a seat's place at the table; a function is asked again each time the air goes quiet); o.still():
   // checked when its turn comes, false drops the chirp (a seat request that the start of the game made pointless).
   function send(text, o){ o = o || {}; queue.push({text, polite:!!o.polite, jitter:o.jitter || 0, gap:o.gap || GAP,
     slot:o.slot == null ? null : o.slot, frame:o.frame || 1, still:o.still || null}); pump(); }
   async function waitTurn(it){
-    const t0 = Date.now(), cap = it.polite ? POLITE_MAX : BUSY_MAX;
+    const t0 = Date.now();
     // the air's last sign of life: a chirp heard, high-pitched energy, or the end of my own chirp
     const last = () => Math.max(lastHeardAt, lastBusyAt, lastSentAt);
-    // the limit counts from the last chirp heard: real traffic keeps us waiting, a noise that never decodes doesn't
-    const over = () => !started || Date.now() - Math.max(t0, lastHeardAt) > cap || Date.now() - t0 > HARD_MAX;
+    // BUSY_MAX counts from the last chirp heard: real traffic keeps a move waiting, a noise that never decodes doesn't
+    const over = () => !started || (!it.polite && Date.now() - Math.max(t0, lastHeardAt) > BUSY_MAX) || Date.now() - t0 > HARD_MAX;
     for (;;){
       while (Date.now() - last() < it.gap && !over()) await sleep(Math.min(300, it.gap - (Date.now() - last()) + 30));
       if (over() || (!it.jitter && it.slot === null)) return;
-      const ref = last(), base = ref + it.gap, next = Math.max(0, Math.ceil((Date.now() - base) / SLOT)), n = it.frame;
+      // the first slot still open (one that began under 100 ms ago counts: the loop above notices the quiet a moment late)
+      const ref = last(), base = ref + it.gap, next = Math.max(0, Math.ceil((Date.now() - base - 100) / SLOT)), n = it.frame;
       const s = typeof it.slot === 'function' ? it.slot() : it.slot;
       const k = s !== null ? next + ((s - next) % n + n) % n : next + Math.floor(Math.random() * (Math.round(it.jitter / SLOT) + 1));
       const at = base + k * SLOT;
@@ -1810,7 +1814,7 @@ const SND = (() => {
       ' · session ' + (navigator.audioSession ? navigator.audioSession.type : 'n/a') + ' · decoder ' + (inst !== null ? 'ready' : available() ? 'not started' : 'missing') +
       (extra || '') + ' · heard: ' + (lastHeard || '—') + (lastSent ? ' · sent: ' + lastSent : '') + (err ? ' · ' + err : '');
   }
-  return { PROTOS, available, start, stop, send, test, diag, unlock, turns: true,
+  return { PROTOS, available, start, stop, send, test, diag, unlock, turns: true, GAP, SLOT,
     get opt(){ return opt; }, setOpt(k, v){ opt[k] = v; saveOpt(); emit(); },
     get started(){ return started; }, get sending(){ return sending; }, get queued(){ return queue.length; }, get err(){ return err; },
     get lastSentAt(){ return lastSentAt; },
@@ -3866,7 +3870,8 @@ function gOnR(g, m, via, time){
   const seats=g.started?gSeatsOf(g):[], lines=[]; let more=false;
   // Over the internet the host answers for everyone; the others only fill in for their own seat while the host is away.
   const fill = g.role==='host' || via==='sound' || !NET.here(gHostSeat(g)||'A');
-  if(!m.c.length && (g.role==='host' || (fill && g.started))) lines.push(...gHello(g, via==='sound'));   // they haven't seen the start
+  // they haven't seen the start (by sound only the host says so: the same long chirp from every phone just fills the air)
+  if(!m.c.length && (g.role==='host' || (fill && g.started && via!=='sound'))) lines.push(...gHello(g, via==='sound'));
   seats.forEach((s,i)=>{ const have=((g.moves||{})[s]||[]).length, their=m.c[i]||0;
     if(their<have && (g.role==='host' || via==='sound' || (fill && s===g.mySeat))) for(let k=their;k<have && k<their+8;k++) lines.push(gmsgM(g,s,k));
     if(m.c.length && their>have && their<35) more=true; });
@@ -4016,8 +4021,8 @@ function gNetClick(a, d, t, ev){
 }
 
 // ---------- sound: several phones in one room ----------
-// Chirps that overlap garble each other, so each chirp waits its turn: SND waits for quiet air and a slot (seated
-// phones in seat order once the table has started; random slots before that, the host's replies first). With a sound
+// Chirps that overlap garble each other, so each chirp waits its turn: SND waits for quiet air and a slot (in play,
+// each person's seat has its own slot; before the start, random slots, the host's replies first). With a sound
 // layer that doesn't take turns itself (the tests' stand-in), a phone waits a random moment and for the room to be quiet. A phone that has chosen repeats its move now and then until it has seen the round played out; a phone stuck
 // waiting asks the others ("R") for moves it may have missed. The host answers at once; other phones answer for their
 // own seat after a pause, unless the host already did.
@@ -4035,28 +4040,25 @@ const gSnd = (() => {
       }
       if(job.skip && job.skip()) continue;
       if(!SND.started) { q=[]; break; }
-      SND.send(job.text, gTurn(G, job.skip ? ()=>!job.skip() : null, job.text));
+      SND.send(job.text, gTurn(G, job.skip ? ()=>!job.skip() : null));
       for(let k=0;k<200 && (SND.sending || SND.queued);k++) await sleep(100);
     }
     busy=false;
   }
   // how a chirp waits its turn in SND (see "Taking turns on the air" there)
-  function gTurn(g, still, text){
+  function gTurn(g, still){
     if(!g || g.kind!=='g') return {polite:true, jitter:4200, still};
     if(!g.started) return g.role==='host' ? {polite:true, still} : {polite:true, jitter:6600, gap:2600, still};
+    // In play each person's phone has its seat's slot, so two of them never chirp together (the host, seat A, first:
+    // its answers usually make the others' unnecessary). A phone that only watches waits until every seat's slot has
+    // passed, then takes a random slot.
     const people=gSeatsOf(g).filter(s=>!(g.bots||{})[s]), i=people.indexOf(g.mySeat), n=people.length;
-    if(i<0) return {polite:true, jitter:4200, still};
-    // my slot: the seats after the last move on the air go first, so a round's moves follow one another
-    const slot=()=>{ const j=people.indexOf(lastSeat); return j<0 ? i : ((i-j-1)%n+n)%n; };
-    // when my turn comes, note the last move in my chirp, as every phone that hears it will
-    const go=()=>{ if(still && !still()) return false; text.split('\n').forEach(l=>{ if(l[0]==='M' && l[6]) lastSeat=l[6]; }); return true; };
-    return {polite:true, slot, frame:n, still:go};
+    return i>=0 ? {polite:true, slot:i, frame:n, still} : {polite:true, gap:SND.GAP+n*SND.SLOT, jitter:n*SND.SLOT, still};
   }
   function pack(lines){ const out=[]; let cur=''; for(const l of lines){ if(cur && cur.length+1+l.length>120){ out.push(cur); cur=''; } cur=cur?cur+'\n'+l:l; } if(cur) out.push(cur); return out; }
   function say(lines, why, opts){ lines=lines.filter(l=>l[0]!=='A'); if(!lines.length) return; pack(lines).forEach(text=>q.push(Object.assign({text, why}, opts||{}))); pump(); }
   const heardAt={};                                   // seat+move number -> when another phone chirped that move
-  let lastSeat=null;                                  // seat of the last move on the air (see gTurn)
-  function heard(m){ lastHeard=Date.now(); if(m.type==='M'){ heardAt[m.seat+gB36(m.k,2)]=Date.now(); lastSeat=m.seat; } }
+  function heard(m){ lastHeard=Date.now(); if(m.type==='M') heardAt[m.seat+gB36(m.k,2)]=Date.now(); }
   // answer a request for missed moves: the host soon, anyone else after a pause, and nobody if another phone already chirped them
   function answer(g, lines, fast){ const asked=Date.now(), ms=lines.filter(l=>l[0]==='M').map(l=>l.slice(6,9));
     say(lines,'answer',{min:fast?200:1800, max:fast?1200:5200, skip:()=>ms.length>0 && ms.every(k=>(heardAt[k]||0)>asked)}); }
