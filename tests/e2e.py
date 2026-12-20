@@ -6,6 +6,7 @@ Run:   <venv>/bin/python tests/e2e.py [--only duel_online,grand_online,...] [--s
 LIVE:  LIVE=https://jeremyeic.github.io/marvels-duel/ <venv>/bin/python tests/e2e.py
        plays the published site through the real game relay (alerts stay mocked; tests that need local files are skipped).
 The sound tests: grand_sound_sim runs a simulated room (chirps take time, overlap garbles, some are lost);
+grand_sound_air runs a room of 4 phones through the game's own sound code (turn-taking included);
 grand_sound_real feeds real ggwave chirps to a fake microphone (needs the ggwave script from cdn.jsdelivr.net).
 """
 import json, os, random, struct, subprocess, sys, tempfile, threading, time, shutil
@@ -304,7 +305,7 @@ def t_grand_onephone(browser, n=5, humans=3):
 SND_MOCK = """(()=>{ const M=__MD, SND=M.SND; window.__out=[]; window.__snd={sending:false};
   const def=(k,f)=>Object.defineProperty(SND,k,{get:f,configurable:true});
   def('started',()=>true); def('sending',()=>window.__snd.sending); def('queued',()=>0);
-  SND.available=()=>true; SND.start=async()=>true; SND.stop=()=>{};
+  SND.available=()=>true; SND.start=async()=>true; SND.stop=()=>{}; SND.turns=false;
   SND.send=t=>{ window.__out.push(t); window.__snd.sending=true; setTimeout(()=>window.__snd.sending=false, 400+t.length*30); }; })()"""
 class Room:
     """Chirps take 0.4 s + 30 ms a character; two at once garble both; each listener misses one now and then; a phone hears nothing while it chirps."""
@@ -361,6 +362,102 @@ def t_grand_sound_sim(browser, loss=0.1, rounds=4):
     ok, I = same(phones)
     check('grand sound: %d rounds by sound stay in step (%.0f s, %d chirps, %d garbled, %.0f%% lost)' % (rounds, el, room.sent, room.garbled, loss * 100), done and ok, I)
     no_errors('grand sound', *phones)
+    for p in phones: p.close()
+
+# ---- sound, simulated room through the game's own sound code (window.__AIR) ----
+# The page's SND uses window.__AIR when it exists, so its turn-taking runs for real. A chirp lasts about as long as a
+# real ultrasonic one; a phone hears it only if its microphone was open the whole time and nothing else was chirping at
+# any moment of it (a collision loses both). While a chirp is in the air every listening phone is told the air is busy
+# (its real microphone would pick up the high-pitched energy).
+AIR_INIT = r"""
+window.__AIR = { _h:null, attach(h){ this._h = h; setInterval(() => window.__airBusy().then(b => { if (b) h.busy(); }), 50); }, mic(on){ window.__airMic(!!on); },
+  tx(text){ return window.__airTx(text).then(ms => new Promise(r => setTimeout(r, ms))); },
+  deliver(t){ this._h && this._h.hear(t); } };
+"""
+class Air:
+    def __init__(self): self.reset()
+    def reset(self): self.mics = {}; self.txs = []; self.ids = {}; self.log = []
+    def pid(self, page): return self.ids.setdefault(page, len(self.ids))
+    def mic(self, source, on): self.mics.setdefault(self.pid(source['page']), []).append((time.time(), on))
+    def tx(self, source, text):
+        # the sound starts after the chirp's silent lead-in (0.25 s) and the player's start-up (up to 0.15 s)
+        lead, dur = 0.25 + random.random() * 0.15, 0.6 + 0.055 * len(text)    # ultrasonic-fast: about 1.4 s for a seat request
+        s = time.time() + lead
+        self.txs.append({'src': self.pid(source['page']), 'text': text, 's': s, 'e': s + dur, 'done': False})
+        return int((lead + dur) * 1000)
+    def busy(self, source):
+        pid, now = self.pid(source['page']), time.time()
+        return any(t['s'] <= now < t['e'] and t['src'] != pid for t in self.txs)
+    def open_throughout(self, pid, s, e):
+        state = False
+        for t, on in self.mics.get(pid, []):
+            if t <= s: state = on
+            elif t <= e and not on: return False
+        return state
+    def step(self, pages):
+        now = time.time(); byid = {self.ids[p]: p for p in pages if p in self.ids and not p.is_closed()}
+        for t in self.txs:
+            if t['done'] or now < t['e'] + 0.05: continue
+            t['done'] = True
+            hit = any(o is not t and o['s'] < t['e'] and o['e'] > t['s'] for o in self.txs)
+            heard = []
+            for pid, pg in byid.items():
+                if pid == t['src'] or hit or not self.open_throughout(pid, t['s'], t['e']): continue
+                try: pg.evaluate('t => window.__AIR.deliver(t)', t['text']); heard.append(pid)
+                except Exception: pass
+            self.log.append((t['src'], t['text'][:1], 'collision' if hit else heard))
+    def collisions(self): return sum(1 for l in self.log if l[2] == 'collision')
+AIR = Air()
+def air_phone(browser, name):
+    ctx = browser.new_context(viewport=PHONE, device_scale_factor=2, service_workers='block')
+    ctx.add_init_script(INIT)
+    ctx.expose_binding('__airMic', AIR.mic); ctx.expose_binding('__airTx', AIR.tx); ctx.expose_binding('__airBusy', AIR.busy); ctx.add_init_script(AIR_INIT)
+    ph = Phone(ctx, name); ph.page.goto(URL)
+    if ph.page.locator('#myname').count(): ph.page.fill('#myname', name)
+    return ph
+def air_until(phones, cond, secs, each=None):
+    t0 = time.time()
+    while time.time() - t0 < secs:
+        phones[0].page.wait_for_timeout(100); AIR.step([p.page for p in phones])
+        if each: each()
+        if cond(): return round(time.time() - t0, 1)
+    return None
+
+def t_grand_sound_air(browser, rounds=2):
+    """Three phones listen (Join by sound), then the host opens a grand table and chirps the invite: all three hear it
+    at once and must take turns to ask for seats. Then the table starts and plays by sound."""
+    AIR.reset()
+    joiners = [air_phone(browser, n) for n in ('Bo', 'Cy', 'Di')]
+    for p in joiners: p.act('joinsnd'); wait(p, '__MD.SND.started', 5)
+    H = air_phone(browser, 'Ann'); H.act('glhostsnd'); wait(H, '__MD.G && __MD.G.kind==="g" && __MD.SND.started', 5); H.act('glchirp')
+    phones = [H] + joiners
+    seated = lambda: [p.ev('__MD.G && __MD.G.kind==="g" ? __MD.G.mySeat : null') for p in joiners]
+    t = air_until(phones, lambda: all(seated()), 150)
+    check('grand air: three phones that heard the invite together all get seats within 2 minutes (%s s, %d chirps, %d collisions)' % (t, len(AIR.log), AIR.collisions()),
+          t is not None and t <= 120, (seated(), AIR.log[-12:]))
+    if t is None: return [p.close() for p in phones]
+    check('grand air: four different seats', len(set(seated() + ['A'])) == 4, seated())
+    air_until(phones, lambda: len(H.ev('Object.keys(__MD.G.roster)')) == 4, 30)
+    H.act('glstart')
+    t = air_until(phones, lambda: all(p.ev('!!(__MD.S && __MD.G.started && __MD.G.n===4)') for p in phones), 120)
+    check('grand air: the start reaches every phone (%s s)' % t, t is not None, [p.ev('!!(__MD.G && __MD.G.started)') for p in phones])
+    if t is None: return [p.close() for p in phones]
+    think = {}
+    def play():
+        for i, ph in enumerate(phones):                 # each player takes 0-5 s to choose
+            st = ph.ev('(()=>{ const G=__MD.G, S=__MD.S; return !!(S && G.mySeat && __MD.EG.waiting(S).includes(G.mySeat)); })()')
+            if not st: think.pop(i, None)
+            elif i not in think: think[i] = time.time() + random.random() * 5
+            elif time.time() >= think[i]: ph.ev(GPLAY); think.pop(i, None)
+    def done():
+        ok, I = same(phones); return ok and I[0]['moves'] >= rounds * 4
+    n0 = len(AIR.log); t = air_until(phones, done, 300, play)
+    ok, I = same(phones); played = AIR.log[n0:]; hit = sum(1 for l in played if l[2] == 'collision')
+    check('grand air: %d rounds by sound stay in step (%s s, %d chirps, %d collisions)' % (rounds, t, len(played), hit), t is not None and ok, I)
+    check('grand air: at most a third of the chirps in play collide', hit * 3 <= len(played), (hit, len(played)))
+    quiet = [l for l in AIR.log if l[2] != 'collision']
+    check('grand air: every chirp that did not collide was heard', all(len(l[2]) >= 1 for l in quiet), [l for l in quiet if not l[2]][:5])
+    no_errors('grand air', *phones)
     for p in phones: p.close()
 
 # ---- sound, real ggwave chirps into a fake microphone ----
@@ -445,6 +542,7 @@ def t_duel_sound_real(pw, proto='GGWAVE_PROTOCOL_ULTRASOUND_FAST'):
 TESTS = [('duel_online', lambda pw, b: t_duel_online(b)), ('old_save', lambda pw, b: None if LIVE else t_old_save(b)),
          ('grand_onephone', lambda pw, b: t_grand_onephone(b)), ('grand_online', lambda pw, b: t_grand_online(b)), ('grand_alerts', lambda pw, b: t_grand_alerts(b)),
          ('grand_sound_sim', lambda pw, b: None if LIVE else t_grand_sound_sim(b)),
+         ('grand_sound_air', lambda pw, b: None if LIVE else t_grand_sound_air(b)),
          ('grand_sound_real', lambda pw, b: None if LIVE else t_grand_sound_real(pw)),
          ('duel_sound_real', lambda pw, b: None if LIVE else t_duel_sound_real(pw))]
 if __name__ == '__main__':

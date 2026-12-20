@@ -115,9 +115,11 @@ tokens score too. The rules are in the game (Menu, Rules); the full design is in
 - **Online:** *Host a table*, share the code, and the others join with it (the same *Join online* box as the duel).
   The host adds computer players and starts when everyone is in. A phone that joins a table already under way asks
   which player it is (or just watches) and catches up on every move.
-- **By sound:** host the table by sound. With several phones in one room, each one waits for quiet and a random
-  moment before it chirps, repeats its choice until the round is played out, and asks for anything it missed, so the
-  phones keep in step even when chirps collide. Keep them within a metre or so.
+- **By sound:** host the table by sound. With several phones in one room they take turns: each waits for quiet,
+  then for its slot (in seat order during play, the seat after the last move first), repeats its choice when the room
+  goes quiet before the round is played out, and asks for anything it missed, so the phones keep in step even when
+  chirps collide. Lay the phones in a circle with their bottom edges (speaker and microphone) towards the middle,
+  within half a metre or so.
 - **Alerts:** when everyone else has chosen, the last player gets an alert (unless they're looking at the game),
   and everyone gets one when the game ends.
 

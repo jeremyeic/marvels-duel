@@ -268,7 +268,8 @@ function gOnQ(g, m, via){
   }
   if(via!=='sound'){ gSend(g, gHello(g).concat(g.started?gAllMoves(g):[]), 'answer'); return; }
   if(g.net.internet) NET.publish(g.gid, gHello(g).concat(g.started?gAllMoves(g):[]));
-  if(g.net.sound && SND.started && g===G) gSnd.answer(g, gHello(g,true).concat(g.started?gAllMoves(g).slice(0,36):[]), true);
+  // by sound before the start, just the asker's seat: a short chirp, and the others hear it too
+  if(g.net.sound && SND.started && g===G) gSnd.answer(g, !g.started && w ? [gmsgP(g,w)] : gHello(g,true).concat(g.started?gAllMoves(g).slice(0,36):[]), true);
 }
 // "I have this many moves per seat": send what they lack (the host sends everything, others their own seat's moves)
 function gOnR(g, m, via, time){
@@ -428,8 +429,9 @@ function gNetClick(a, d, t, ev){
 }
 
 // ---------- sound: several phones in one room ----------
-// Chirps that overlap garble each other, so before each chirp a phone waits a random moment and for the room to be
-// quiet. A phone that has chosen repeats its move now and then until it has seen the round played out; a phone stuck
+// Chirps that overlap garble each other, so each chirp waits its turn: SND waits for quiet air and a slot (seated
+// phones in seat order once the table has started; random slots before that, the host's replies first). With a sound
+// layer that doesn't take turns itself (the tests' stand-in), a phone waits a random moment and for the room to be quiet. A phone that has chosen repeats its move now and then until it has seen the round played out; a phone stuck
 // waiting asks the others ("R") for moves it may have missed. The host answers at once; other phones answer for their
 // own seat after a pause, unless the host already did.
 const gSnd = (() => {
@@ -440,32 +442,49 @@ const gSnd = (() => {
     if(busy) return; busy=true;
     while(q.length){
       const job=q.shift();
-      await sleep(rnd(job.min||250, job.max||2400));      // a random pause, so phones that chose together don't chirp together
-      for(let k=0;k<40 && Date.now()-loud<700;k++) await sleep(150);     // wait for quiet (up to ~6 s)
+      if(!SND.turns){
+        await sleep(rnd(job.min||250, job.max||2400));      // a random pause, so phones that chose together don't chirp together
+        for(let k=0;k<40 && Date.now()-loud<700;k++) await sleep(150);     // wait for quiet (up to ~6 s)
+      }
       if(job.skip && job.skip()) continue;
       if(!SND.started) { q=[]; break; }
-      SND.send(job.text);
+      SND.send(job.text, gTurn(G, job.skip ? ()=>!job.skip() : null, job.text));
       for(let k=0;k<200 && (SND.sending || SND.queued);k++) await sleep(100);
     }
     busy=false;
   }
+  // how a chirp waits its turn in SND (see "Taking turns on the air" there)
+  function gTurn(g, still, text){
+    if(!g || g.kind!=='g') return {polite:true, jitter:4200, still};
+    if(!g.started) return g.role==='host' ? {polite:true, still} : {polite:true, jitter:6600, gap:2600, still};
+    const people=gSeatsOf(g).filter(s=>!(g.bots||{})[s]), i=people.indexOf(g.mySeat), n=people.length;
+    if(i<0) return {polite:true, jitter:4200, still};
+    // my slot: the seats after the last move on the air go first, so a round's moves follow one another
+    const slot=()=>{ const j=people.indexOf(lastSeat); return j<0 ? i : ((i-j-1)%n+n)%n; };
+    // when my turn comes, note the last move in my chirp, as every phone that hears it will
+    const go=()=>{ if(still && !still()) return false; text.split('\n').forEach(l=>{ if(l[0]==='M' && l[6]) lastSeat=l[6]; }); return true; };
+    return {polite:true, slot, frame:n, still:go};
+  }
   function pack(lines){ const out=[]; let cur=''; for(const l of lines){ if(cur && cur.length+1+l.length>120){ out.push(cur); cur=''; } cur=cur?cur+'\n'+l:l; } if(cur) out.push(cur); return out; }
   function say(lines, why, opts){ lines=lines.filter(l=>l[0]!=='A'); if(!lines.length) return; pack(lines).forEach(text=>q.push(Object.assign({text, why}, opts||{}))); pump(); }
   const heardAt={};                                   // seat+move number -> when another phone chirped that move
-  function heard(m){ lastHeard=Date.now(); if(m.type==='M') heardAt[m.seat+gB36(m.k,2)]=Date.now(); }
+  let lastSeat=null;                                  // seat of the last move on the air (see gTurn)
+  function heard(m){ lastHeard=Date.now(); if(m.type==='M'){ heardAt[m.seat+gB36(m.k,2)]=Date.now(); lastSeat=m.seat; } }
   // answer a request for missed moves: the host soon, anyone else after a pause, and nobody if another phone already chirped them
   function answer(g, lines, fast){ const asked=Date.now(), ms=lines.filter(l=>l[0]==='M').map(l=>l.slice(6,9));
     say(lines,'answer',{min:fast?200:1800, max:fast?1200:5200, skip:()=>ms.length>0 && ms.every(k=>(heardAt[k]||0)>asked)}); }
   function repeatStart(g){ [9000,20000].forEach(ms=>setTimeout(()=>{ if(g===G && g.net.sound && SND.started) say([gmsgG(g)].concat(gSeatsOf(g).map(s=>gmsgP(g,s))),'start'); },ms)); }
   function reset(){ q=[]; repeats=0; repeatKey=''; lastRepeat=Date.now(); lastAsk=Date.now(); waitSince=Date.now(); }
-  // every few seconds: repeat my unanswered move, ask for missed ones, re-ask for a seat
+  // every few seconds: repeat my unanswered move, ask for missed ones, re-ask for a seat. Times count from my last chirp
+  // actually on the air (a chirp can wait a while for its turn), and repeats and asks wait for a quiet spell: while
+  // others are chirping, the move I'm waiting for may be on its way.
   setInterval(()=>{
     const g=G; if(!g || g.kind!=='g' || !g.net.sound || !SND.started || ui.home || busy || SND.sending) return;
     if(g.net.internet && NET.status==='online') return;          // the relay has it covered
-    const now=Date.now();
+    const now=Date.now(), sent=SND.lastSentAt||0, hush=now-lastHeard>4000;
     if(!g.started){
-      if(g.role!=='host' && !g.mySeat && g.tag && !g.gLook && now-(g.sentQ||0)>rnd(9000,15000) && (g.qTries=(g.qTries||0)+1)<10) gAskSeat(g);
-      else if(g.role!=='host' && g.mySeat && now-lastAsk>25000){ lastAsk=now; say([gmsgR(g)],'ask'); }
+      if(g.role!=='host' && !g.mySeat && g.tag && !g.gLook && now-Math.max(g.sentQ||0, sent)>rnd(9000,15000) && (g.qTries=(g.qTries||0)+1)<10) gAskSeat(g);
+      else if(g.role!=='host' && g.mySeat && now-Math.max(lastAsk, sent)>25000){ lastAsk=now; say([gmsgR(g)],'ask'); }
       return;
     }
     if(!S || S.phase==='over') return;
@@ -473,8 +492,8 @@ const gSnd = (() => {
     if(me && !w.includes(me) && w.length){                      // I've moved; others haven't (as far as this phone knows)
       const L=g.moves[me]||[], key=me+L.length;
       if(key!==repeatKey){ repeatKey=key; repeats=0; lastRepeat=now; waitSince=now; }
-      if(L.length && repeats<2 && now-lastRepeat>(repeats?rnd(10000,16000):rnd(4000,8000))){ repeats++; lastRepeat=now; say([gmsgM(g,me,L.length-1)],'repeat'); return; }
-      if(now-waitSince>9000 && now-lastAsk>rnd(12000,20000)){ lastAsk=now; say([gmsgR(g)],'ask'); }   // still stuck: ask for what I missed
+      if(L.length && repeats<2 && hush && now-Math.max(lastRepeat, sent)>(repeats?rnd(10000,16000):rnd(4000,8000))){ repeats++; lastRepeat=now; say([gmsgM(g,me,L.length-1)],'repeat'); return; }
+      if(hush && now-waitSince>9000 && now-Math.max(lastAsk, sent)>rnd(12000,20000)){ lastAsk=now; say([gmsgR(g)],'ask'); }   // still stuck: ask for what I missed
     } else if(!me && w.length && now-lastHeard>30000 && now-lastAsk>30000){ lastAsk=now; say([gmsgR(g)],'ask'); }
   }, 3000);
   return {say, heard, answer, level, reset, repeatStart, get busy(){ return busy || q.length>0; }};
