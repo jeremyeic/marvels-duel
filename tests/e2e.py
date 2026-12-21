@@ -70,7 +70,7 @@ class Phone:
 def new_phone(browser, name, url=None):
     ctx = browser.new_context(viewport=PHONE, device_scale_factor=2, service_workers='block')
     ctx.add_init_script(INIT)
-    if LIVE: ctx.route('https://ntfy.sh/**', _fake_ntfy)
+    if LIVE: ctx.route('https://ntfy.sh/**', _fake_ntfy); ctx.route('https://game-relay.jeremyeichhorn.workers.dev/alert', _fake_ntfy)
     ph = Phone(ctx, name); ph.page.goto(url or URL)
     if ph.page.locator('#myname').count(): ph.page.fill('#myname', name)
     return ph
