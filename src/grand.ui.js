@@ -784,8 +784,8 @@ function gHomePanel(){
   return `<div class="panel" style="margin-top:14px" id="gtpanel"><h3 class="cin" style="margin:0 0 4px;font-size:20px">Grand table</h3>
    <p style="margin:0 0 6px">3 to 7 players draft at the same time and pass their hands on. Computer players can fill any seat.</p>
    ${setup || '<div class="actions" style="margin-top:8px"><button class="btn won" data-act="gtsetup">Play on one phone</button></div>'}
-   <div class="grid2"><button class="btn main" data-act="glhost">Host a table online</button>${snd ? '<button class="btn alt" data-act="glhostsnd">Host by sound</button>' : ''}</div>
-   <p class="sub" style="margin-bottom:0">To join a table, use <b>Join online</b> or <b>Join by sound</b> above with the host\u2019s code.</p></div>`;
+   <div class="grid2"><button class="btn main" data-act="glhost">Host a table online</button>${snd ? '<button class="btn alt" data-act="glhostsnd">Host by sound</button>' : ''}${NEAR.on ? '<button class="btn alt" data-act="glhostnear">Host a table nearby</button>' : ''}</div>
+   <p class="sub" style="margin-bottom:0">${NEAR.on ? 'To join a table, tap <b>Join nearby</b> above, or <b>Join online</b> with the host\u2019s code.' : 'To join a table, use <b>Join online</b> or <b>Join by sound</b> above with the host\u2019s code.'}</p></div>`;
 }
 function gTitle(g){
   try{

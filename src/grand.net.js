@@ -149,7 +149,7 @@ function gAlertLine(g, force){
 function gAlertUrl(seat){ return location.origin+location.pathname+'?'+new URLSearchParams({k:'g',g:G.gid,s:seat}).toString(); }
 // Alerts: the player everyone is waiting for (and everyone at the end), unless they're looking at the game
 function gAlert(before, N){
-  if(!G.net.internet || !G.mySeat) return;
+  if(!G.net.internet || NEAR.has(G.gid) || !G.mySeat) return;    // no ntfy alerts for nearby tables: they're for when there's no internet
   const ids=G.alertIds||{}, hum=s=>!(G.bots||{})[s], nm2=s=>N.names[s]||s;
   const push=(s,title,msg)=>{ if(s===G.mySeat || !ids[s] || NET.here(s)) return; ALERT.push(ids[s], title, `${msg} \u00b7 check ${EG.stateHash(N)}`, gAlertUrl(s)); };
   if(N.phase==='over' && before.phase!=='over'){
@@ -321,6 +321,7 @@ function gHost(via){
   saveName();
   const tag=gTag(), me=P.cleanName(myName)||'Host';
   const g=makeGame({kind:'g', role:'host', hostSeat:'A', mySeat:'A', tag, me, hostTag:tag, hostName:me, started:false, n:null, roster:{A:{t:tag,n:me}}, names:{A:me}, bots:{}, moves:{}, chk:{}, net:{internet:via!=='sound', sound:via==='sound'}});
+  if(via==='nearby') NEAR.mark(g.gid, true);   // this device keeps the table's message order for everyone
   games[g.gid]=g; openGame(g.gid);
 }
 function gStartTable(){
@@ -341,6 +342,7 @@ function gRematch(){
   gSeatsOf(old).forEach(s=>{ if((old.bots||{})[s]){ roster[EG.SEATS[i]]={bot:1,n:gBotName(EG.SEATS[i])}; i++; } });
   const g=makeGame({kind:'g', role:'host', hostSeat:'A', mySeat:'A', tag, me, hostTag:tag, hostName:me, started:false, n:null, roster, names:{A:me}, bots:{}, moves:{}, chk:{}, net:Object.assign({},old.net)});
   games[g.gid]=g;
+  if(NEAR.has(old.gid)) NEAR.mark(g.gid, true);
   if(old.net.internet) NET.publish(old.gid,[gmsgL(g)]);           // the others are still listening on the old table
   if(old.net.sound && SND.started) gSnd.say([gmsgL(g)],'start');
   openGame(g.gid);
@@ -351,7 +353,7 @@ function gLobbyHTML(){
   const rows=EG.SEATS.map((s,i)=>{ const r=R[s];
     return `<div class="grow" style="${r?'':'opacity:.55'}"><div class="gi"><b>${i+1}. ${r?esc(r.n):'Open seat'}</b><span class="sub">${r?(r.bot?'Computer player':s===g.mySeat?'You':(r.t===g.hostTag&&r.n===g.hostName?'Host':'Player')):'Waiting\u2026'}</span></div>
       ${host && r && s!==g.mySeat?`<button class="pill ghost" data-act="glkick" data-s="${s}" aria-label="Remove ${esc(r.n)}">Remove</button>`:''}</div>`; }).join('');
-  const via=g.net.internet&&g.net.sound?'Other phones tap <b>Join online</b> and type this code, or <b>Join by sound</b> nearby.':g.net.sound?'Other phones tap <b>Join by sound</b> and hold close to this one.':'Other phones tap <b>Join online</b> on the home screen and type this code.';
+  const via=NEAR.has(g.gid)?'Other devices open Marvels, tap <b>Join nearby</b> and pick this table.':g.net.internet&&g.net.sound?'Other phones tap <b>Join online</b> and type this code, or <b>Join by sound</b> nearby.':g.net.sound?'Other phones tap <b>Join by sound</b> and hold close to this one.':'Other phones tap <b>Join online</b> on the home screen and type this code.';
   const full=seated.length>=7;
   const status=host?`${via} Add computer players for any empty seats. 3 to 7 players.`:g.mySeat?'You have a seat. Waiting for the host to start.':full?'This table is full. Ask the host to remove someone.':'Asking the host for a seat\u2026';
   return `<div class="home"><div class="meander"></div><h1 class="cin">Grand table</h1><p class="tag2">Three to seven civilizations, one shared age of marvels.</p>
@@ -375,12 +377,12 @@ function gNetSheet(s){
   }
   // Connection
   const g=G;
-  if(g.role==='local') return `<h2 class="cin">One phone</h2><p>Everyone at this table plays on this phone, passing it around. Computer players choose on their own.</p><p class="sub">To play on several phones, host a table online from the home screen.</p>`;
+  if(g.role==='local') return `<h2 class="cin">One phone</h2><p>Everyone at this table plays on this phone, passing it around. Computer players choose on their own.</p><p class="sub">${NEAR.on?'To play on several devices, host a table nearby or online from the home screen.':'To play on several phones, host a table online from the home screen.'}</p>`;
   const snd=SND.available(), you=g.mySeat?esc(g.names[g.mySeat]||g.me||''):g.role==='host'?esc(g.me):'watching';
   return `<h2 class="cin">Connection</h2><p class="sub">Table code <span class="code" style="font-size:20px">${g.gid}</span> \u00b7 you are <b>${you}</b></p>
    ${S?`<div class="shash"><span><b style="font:inherit;color:inherit;letter-spacing:0">Game check</b><br><small class="sub">${gCount(g)} moves. Every phone should show the same code once a round is played out.</small></span><b id="gshash">${EG.stateHash(S)}</b></div>`:''}
-   <div class="row"><span><b>Internet</b><br><small class="sub" id="netst">${netLine()}</small></span><button class="switch ${g.net.internet?'on':''}" data-act="glnet" aria-label="Internet"></button></div>
-   ${g.mySeat?alertsHTML(true):''}
+   <div class="row"><span><b>${NEAR.has(g.gid)?'Nearby':'Internet'}</b><br><small class="sub" id="netst">${netLine()}</small></span>${NEAR.has(g.gid)?'':`<button class="switch ${g.net.internet?'on':''}" data-act="glnet" aria-label="Internet"></button>`}</div>
+   ${g.mySeat&&!NEAR.has(g.gid)?alertsHTML(true):''}
    ${snd?`<div class="row"><span><b>Sound</b><br><small class="sub">Chirps from speaker to microphone. Keep the phones within a metre or so; with several phones, each one waits for quiet and repeats itself until the others have heard it.</small></span><button class="switch ${g.net.sound?'on':''}" data-act="glsnd" aria-label="Sound"></button></div>
    <details class="adv"><summary>Sound settings & diagnostics</summary>
    <label class="sub" for="sproto" style="display:block;margin-top:6px">Sound mode (each phone hears every mode automatically)</label>
@@ -391,7 +393,7 @@ function gNetSheet(s){
    <p class="diag" id="diag">${esc(SND.diag(' \u00b7 '+gCount(g)+' moves'))}</p></details>`:''}
    ${g.warn?`<p class="sub" style="color:#a33">${esc(g.warn)}</p>`:''}
    <div class="actions"><button class="btn main" data-act="glresend">Resend everything</button></div>
-   <p class="sub">If the phones ever disagree, or after a very long break (the relay keeps a game for 30 days after its last move), tap Resend everything on any phone.</p>`;
+   <p class="sub">${NEAR.has(g.gid)?'If the devices ever disagree, tap Resend everything on any of them.':'If the phones ever disagree, or after a very long break (the relay keeps a game for 30 days after its last move), tap Resend everything on any phone.'}</p>`;
 }
 function gRefreshLive(){
   const h=$('#gshash'); if(h&&S&&G&&G.kind==='g') h.textContent=EG.stateHash(S);
@@ -402,6 +404,7 @@ function gRefreshLive(){
 function gNetClick(a, d, t, ev){
   switch(a){
     case 'glhost': gHost('internet'); return true;
+    case 'glhostnear': gHost('nearby'); return true;
     case 'glhostsnd': soundStartOrWarn().then(ok=>{ if(ok) gHost('sound'); }); return true;
     case 'glbot': { if(G.role!=='host'||G.started) return true; const w=EG.SEATS.find(s=>!G.roster[s]); if(!w) return true;
       G.roster[w]={bot:1,n:gBotName(w)}; G.names[w]=gBotName(w); gSend(G,[gmsgP(G,w)],'lobby'); saveStore(); render(); return true; }
@@ -410,9 +413,9 @@ function gNetClick(a, d, t, ev){
     case 'glleave': { const g=G; ui.pending=null; if(g){ delete games[g.gid]; } goHome(); return true; }
     case 'glchirp': gSend(G, G.role==='host'?gHello(G,true):G.mySeat?[gmsgR(G)]:[gmsgQ(G)], 'lobby'); toastNow('Sent by sound','Hold the phones close.'); return true;
     case 'glpick': gPickSeat(d.s||null); return true;
-    case 'glinv': { const gid=d.g, via=d.v; ui.toastQ=[]; const net={internet:via!=='sound'||(G&&G.net.internet), sound:via==='sound'||(G&&G.net.sound)};
+    case 'glinv': { const gid=d.g, via=d.v; ui.toastQ=[]; if(G && NEAR.has(G.gid)) NEAR.mark(gid); const net={internet:via!=='sound'||(G&&G.net.internet), sound:via==='sound'||(G&&G.net.sound)};
       if(!games[gid]){ const g=games[gid]=gJoinRecord(gid,net); g.gLook=true; } openGame(gid); return true; }
-    case 'glnet': G.net.internet=!G.net.internet;
+    case 'glnet': if(NEAR.has(G.gid)) return true; G.net.internet=!G.net.internet;
       if(G.net.internet){ NET.connect(G.gid); NET.publish(G.gid,gFullSync(G).concat([gmsgR(G)])); } else NET.disconnect();
       saveStore(); render(); return true;
     case 'glsnd':
