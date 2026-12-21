@@ -149,7 +149,7 @@ function gAlertLine(g, force){
 function gAlertUrl(seat){ return location.origin+location.pathname+'?'+new URLSearchParams({k:'g',g:G.gid,s:seat}).toString(); }
 // Alerts: the player everyone is waiting for (and everyone at the end), unless they're looking at the game
 function gAlert(before, N){
-  if(!G.net.internet || NEAR.has(G.gid) || !G.mySeat) return;    // no ntfy alerts for nearby tables: they're for when there's no internet
+  if(!G.net.internet || !G.mySeat) return;
   const ids=G.alertIds||{}, hum=s=>!(G.bots||{})[s], nm2=s=>N.names[s]||s;
   const push=(s,title,msg)=>{ if(s===G.mySeat || !ids[s] || NET.here(s)) return; ALERT.push(ids[s], title, `${msg} \u00b7 check ${EG.stateHash(N)}`, gAlertUrl(s)); };
   if(N.phase==='over' && before.phase!=='over'){
@@ -382,7 +382,7 @@ function gNetSheet(s){
   return `<h2 class="cin">Connection</h2><p class="sub">Table code <span class="code" style="font-size:20px">${g.gid}</span> \u00b7 you are <b>${you}</b></p>
    ${S?`<div class="shash"><span><b style="font:inherit;color:inherit;letter-spacing:0">Game check</b><br><small class="sub">${gCount(g)} moves. Every phone should show the same code once a round is played out.</small></span><b id="gshash">${EG.stateHash(S)}</b></div>`:''}
    <div class="row"><span><b>${NEAR.has(g.gid)?'Nearby':'Internet'}</b><br><small class="sub" id="netst">${netLine()}</small></span>${NEAR.has(g.gid)?'':`<button class="switch ${g.net.internet?'on':''}" data-act="glnet" aria-label="Internet"></button>`}</div>
-   ${g.mySeat&&!NEAR.has(g.gid)?alertsHTML(true):''}
+   ${g.mySeat?alertsHTML(true):''}
    ${snd?`<div class="row"><span><b>Sound</b><br><small class="sub">Chirps from speaker to microphone. Keep the phones within a metre or so; with several phones, each one waits for quiet and repeats itself until the others have heard it.</small></span><button class="switch ${g.net.sound?'on':''}" data-act="glsnd" aria-label="Sound"></button></div>
    <details class="adv"><summary>Sound settings & diagnostics</summary>
    <label class="sub" for="sproto" style="display:block;margin-top:6px">Sound mode (each phone hears every mode automatically)</label>
