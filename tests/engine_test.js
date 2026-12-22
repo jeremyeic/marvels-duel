@@ -232,7 +232,7 @@ if(N>=200) ['military','science','civil','A','B','draft','build','discard','wond
     const many={gid:'k3x9q', moves:new Array(2000).fill('k')}, r2=P.parse(P.msgR(many)); ok(r2 && r2.n===1295, 'R caps the count at 1295');
   } else console.log('NOTE: P.msgR not there yet, skipped');
   // names: at most 8 allowed characters; the longest message (N with an 8-char name) is exactly 16
-  [['Bartholomew','Bartholo'],['Zoë','Zo'],['a.b_c-d','a.b_c-d'],['  pad  ','pad'],['12345678','12345678'],['abcdefg hij','abcdefg']].forEach(([raw,want])=>{
+  [['Bartholomew','Bartholo'],['Zoë','Zoe'],['Jérémy','Jeremy'],['a.b_c-d','a.b_c-d'],['  pad  ','pad'],['12345678','12345678'],['abcdefg hij','abcdefg']].forEach(([raw,want])=>{
     const H={gid:'00000',hostSeat:'A',names:{A:raw,B:raw}}, n=P.msgN(H), p=P.parse(n);
     ok(n.length<=16 && p && p.name===want && P.parse(P.msgJ({gid:'00000',hostSeat:'B',names:{A:raw,B:'x'}})).name===want, 'name '+raw+' -> '+(p&&p.name));
   });

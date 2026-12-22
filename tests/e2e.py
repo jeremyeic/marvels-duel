@@ -6,7 +6,9 @@ Run:   <venv>/bin/python tests/e2e.py [--only duel_online,grand_online,...] [--s
 LIVE:  LIVE=https://jeremyeic.github.io/marvels-duel/ <venv>/bin/python tests/e2e.py
        plays the published site through the real game relay (alerts stay mocked; tests that need local files are skipped).
 The sound tests: grand_sound_sim runs a simulated room (chirps take time, overlap garbles, some are lost);
-grand_sound_air runs a room of 4 phones through the game's own sound code (turn-taking included);
+grand_sound_air runs a room of 4 phones through the game's own sound code (turn-taking included). It runs in real time, and
+on a Mac under heavy load the phones notice a busy room too late and their chirps collide: tests/run_grand_sync.py air
+plays the same room in fake time, and is the one to go by then;
 grand_sound_real feeds real ggwave chirps to a fake microphone (needs the ggwave script from cdn.jsdelivr.net).
 """
 import json, os, random, struct, subprocess, sys, tempfile, threading, time, shutil
@@ -138,6 +140,18 @@ def t_old_save(browser):
     check('old save: it opens with the same state', old.ev('__MD.G && __MD.G.moves.length') == n0 and dhash(old) == h0, (n0, h0, dmoves(old), dhash(old)))
     for _ in range(6): old.ev(DUEL_MOVE); time.sleep(0.05)
     check('old save: and plays on', dmoves(old) > n0, (n0, dmoves(old)))
+    # the same for a Grand table (its picks were saved without the state each was made on)
+    page.goto('http://127.0.0.1:%d/old/' % SITE_PORT); time.sleep(0.5)
+    if old.ev('!__MD.ui.home'): old.ev("(()=>{ const b=document.createElement('button'); b.dataset.act='home'; document.body.appendChild(b); b.click(); b.remove(); })()")
+    old.click('[data-act=gtsetup]'); old.click('[data-act=gtgo]'); time.sleep(0.3)
+    play = "(()=>{ const M=__MD, S=M.S, s=M.EG.waiting(S)[0]; if(!s) return; const m=Object.assign({}, M.EG.botMove(S,s)); M.gAct(m,s); })()"
+    for _ in range(9): old.ev(play); time.sleep(0.05)
+    g2, i0 = old.ev('__MD.G.gid'), ginfo(old)
+    page.goto(URL); time.sleep(0.6)
+    if old.ev('!(__MD.G && __MD.G.gid===%r)' % g2): old.ev('__MD.openGame(%r)' % g2)
+    check('old save: a Grand table opens with the same picks and state', ginfo(old) and ginfo(old)['hash'] == i0['hash'] and ginfo(old)['moves'] == i0['moves'] and i0['moves'] >= 9, (i0, ginfo(old)))
+    for _ in range(4): old.ev(play); time.sleep(0.05)
+    check('old save: and plays on', ginfo(old)['moves'] > i0['moves'] and not ginfo(old)['warn'], ginfo(old))
     no_errors('old save', old); old.close()
 
 # ---------------- grand table ----------------
@@ -300,6 +314,98 @@ def t_grand_onephone(browser, n=5, humans=3):
     ph.page.reload(); time.sleep(0.6)
     check('grand one phone: reopens after a reload with the same game', ph.ev('__MD.G && __MD.G.gid') == gid and ph.ev('__MD.S && __MD.EG.stateHash(__MD.S)') == h)
     no_errors('grand one phone', ph); ph.close()
+
+def t_grand_lobby(browser):
+    """Seats in the lobby: someone the host removed, or who left at once, doesn't come back by themselves."""
+    H = new_phone(browser, 'Ann'); H.click('[data-act=glhost]'); gid = H.ev('__MD.G.gid')
+    roster = lambda: sorted(H.ev('Object.values(__MD.G.roster).map(r=>r.n)'))
+    B = new_phone(browser, 'Bo'); join_code(B, gid); wait(B, '!!__MD.G.mySeat')
+    D = new_phone(browser, 'Di'); join_code(D, gid); wait(D, '__MD.G && __MD.G.kind==="g"'); D.act('glleave')
+    time.sleep(2); check('lobby: a phone that leaves before it has a seat gets none', roster() == ['Ann', 'Bo'], roster())
+    H.click('[data-act=glkick][data-s=B]'); check('lobby: a removed phone says so', wait(B, 'document.querySelector("[data-act=glseat]")', 8))
+    time.sleep(8.5)                                  # past the time after which a waiting phone asks again
+    C = new_phone(browser, 'Cy'); join_code(C, gid); wait(C, '!!__MD.G.mySeat'); time.sleep(2)
+    check('lobby: it isn\u2019t seated again when someone else joins', roster() == ['Ann', 'Cy'], roster())
+    H.page.reload(); wait(H, '__MD.G && __MD.G.kind==="g"'); time.sleep(3)
+    check('lobby: or when the host opens the table again', roster() == ['Ann', 'Cy'], roster())
+    B.click('[data-act=glseat]'); check('lobby: but it can ask again', wait(B, '!!__MD.G.mySeat', 8) and roster() == ['Ann', 'Bo', 'Cy'], roster())
+    H.act('glleave'); check('lobby: when the host closes the table, the others see it', wait(B, '!__MD.G.mySeat && __MD.G.out', 8) and wait(C, '!__MD.G.mySeat && __MD.G.out', 8))
+    no_errors('grand lobby', H, B, C, D); [p.close() for p in (H, B, C, D)]
+
+def t_grand_rematch_twice(browser):
+    """Two players tap Rematch at the same moment: everyone ends up at one new table."""
+    phones, gid = grand_table(browser, bots=0); A, B, C = phones
+    for p in (A, B): p.ev("setTimeout(()=>{ const b=document.createElement('button'); b.dataset.act='gtrematch'; document.body.appendChild(b); b.click(); b.remove(); document.querySelector('[data-act=confirmok]').click(); },300)")
+    ok = wait(A, '__MD.G.gid!==%r' % gid) and wait(B, '__MD.G.gid!==%r' % gid); time.sleep(7)
+    g = [p.ev('[__MD.G.gid,__MD.G.role,__MD.G.mySeat]') for p in (A, B)]
+    check('grand rematch twice at once: both are at the same new table', ok and g[0][0] == g[1][0] and {g[0][1], g[1][1]} == {'host', 'join'} and all(x[2] for x in g), g)
+    no_errors('grand rematch twice', *phones); [p.close() for p in phones]
+
+def t_duel_races(browser):
+    """Small races in the duel: a second device for a seat, sheets that are open when a move arrives, two rematches at once."""
+    A = new_phone(browser, 'Ann'); B = new_phone(browser, 'Bo')
+    A.click('[data-act=hostnet]'); gid = A.ev('__MD.G.gid'); join_code(B, gid); wait(B, '__MD.G && __MD.G.mySeat==="B"')
+    for p in (A, B): p.ev("document.querySelectorAll('[data-act=close]').forEach(b=>b.click())"); p.ev("__MD.prefs.coach=false")
+    A2 = new_phone(browser, 'Ann2'); join_code(A2, gid); wait(A2, 'document.querySelector("[data-act=seatpick]")'); A2.click('[data-act=seatpick][data-s=A]')
+    time.sleep(6.5)                                  # past the quiet time after opening a game
+    def until(who, n=60):                            # play until it's this seat's turn in the middle of an age
+        for _ in range(n):
+            if A.ev('__MD.S.phase==="play" && __MD.S.cur===%r && __MD.S.slots.filter(s=>!s.t).length>2 && __MD.S.hist.length>1' % who): return True
+            for p in (A, B): p.ev(DUEL_MOVE)
+            time.sleep(0.25)
+        return False
+    ok = until('A'); wait(A2, '__MD.G.moves.length===%d' % dmoves(A)); time.sleep(0.5)
+    A.act('undo'); check('duel: the take-back sheet opens', A.page.locator('#layer [data-act=vote]').count() == 1)
+    A.ev("window.__n=0; new MutationObserver(l=>l.forEach(m=>m.addedNodes.forEach(n=>{ if(/turnflash|recap/.test(n.className||'')) window.__n++; }))).observe(document.body,{childList:true,subtree:true})")
+    n = dmoves(A); i = A2.ev('__MD.E.accessibleList(__MD.S)[0]'); A2.ev("i=>__MD.act({type:'discard',i})", i)
+    check('duel: a move made on a second device of the same player counts', ok and wait(A, '__MD.G.moves.length===%d' % (n + 1)) and wait(B, '__MD.G.moves.length===%d' % (n + 1)))
+    check('duel: it closes the take-back sheet (it would now take back another turn)', A.page.locator('#layer [data-act=vote]').count() == 0)
+    check('duel: and doesn\u2019t flash or recap one\u2019s own move', A.ev('window.__n') == 0, A.ev('window.__n'))
+    A.act('rules'); time.sleep(0.5); A.ev("(()=>{ const s=document.querySelector('#layer .sheet'); s.querySelectorAll('details')[1].open=true; s.scrollTop=120; })()")
+    n = dmoves(A); [(B.ev(DUEL_MOVE), time.sleep(0.4)) for _ in range(4) if dmoves(A) == n]; wait(A, '__MD.G.moves.length>%d' % n)
+    st = A.ev("(()=>{ const s=document.querySelector('#layer .sheet'); return s && [s.scrollTop, s.querySelectorAll('details')[1].open, getComputedStyle(s).animationName]; })()")
+    check('duel: an open sheet stays put when the other player moves', st and st[0] == 120 and st[1] and st[2] == 'none', st)
+    A2.close(); A.ev("document.querySelectorAll('[data-act=close]').forEach(b=>b.click())")
+    for p in (A, B): p.ev("setTimeout(()=>{ const b=document.createElement('button'); b.dataset.act='rematch'; document.body.appendChild(b); b.click(); b.remove(); },300)")
+    ok = wait(A, '__MD.G.gid!==%r' % gid) and wait(B, '__MD.G.gid!==%r' % gid); time.sleep(7)
+    g = [p.ev('[__MD.G.gid,__MD.G.role,__MD.G.mySeat,__MD.G.names]') for p in (A, B)]
+    check('duel: both tap Rematch at once and end up in one game, on different sides', ok and g[0][0] == g[1][0] and {g[0][2], g[1][2]} == {'A', 'B'}, g)
+    no_errors('duel races', A, B); A.close(); B.close()
+
+def t_duel_table(browser):
+    """The table device in the duel: no seat, plays for whoever is to move, takes back only what was played on it."""
+    A = new_phone(browser, 'Ann'); B = new_phone(browser, 'Bo'); T = new_phone(browser, 'Tab')
+    for p in (A, B): p.ev("__MD.prefs.alerts=true")
+    A.click('[data-act=hostnet]'); gid = A.ev('__MD.G.gid')
+    def as_table(p, g): p.click('[data-act=astable]'); p.page.fill('#jcode', g); p.click('[data-act=joingo]')
+    as_table(T, gid); check('table: it finds the game before the guest is there', wait(T, '__MD.G.table && __MD.G.hostSeat==="A" && __MD.G.names.A==="Ann" && !__MD.G.mySeat'))
+    time.sleep(1); check('table: the host still waits for a player', not A.ev('__MD.G.joined'))
+    join_code(B, gid); wait(B, '__MD.G && __MD.G.mySeat==="B"'); wait(T, '__MD.G.names.B==="Bo"')
+    check('table: the guest gets the seat, and the table learns the name', A.ev('__MD.G.names.B') == 'Bo' and T.ev('__MD.G.names.B') == 'Bo' and not T.ev('__MD.G.mySeat'))
+    [p.ev("document.querySelectorAll('[data-act=close]').forEach(b=>b.click())") for p in (A, B, T)]
+    in_step = lambda n: all(wait(p, '__MD.G.moves.length===%d' % n, 8) for p in (A, B, T)) and len({dhash(p) for p in (A, B, T)}) == 1
+    undo = lambda p: p.page.locator('.turnbar [data-act=undo]').count()
+    B.ev('__hide(true)'); time.sleep(1); n0 = len(RELAY.alerts)
+    T.ev("document.querySelector('[data-act=dsel]').click(); document.querySelector('[data-act=dpick]').click()")
+    check('table: a wonder picked on it counts for the player to move', in_step(1) and A.ev('__MD.S.P.A.won.length') == 1)
+    time.sleep(1); new = RELAY.alerts[n0:]; check('table: and the next player gets their turn alert', len(new) == 1 and 's=B' in new[0].get('click', ''), new)
+    B.ev('__hide(false)'); check('table: it can take back what was played on it', undo(T) == 1)
+    T.click('.turnbar [data-act=undo]'); T.click('#layer [data-act=vote]'); check('table: every device goes back', in_step(2) and A.ev('__MD.S.P.A.won.length') == 0)
+    A.ev(DUEL_MOVE); check('table: but not a move from a player\u2019s own phone', in_step(3) and undo(T) == 0 and undo(A) == 1)
+    T.click('[data-act=menu]'); check('table: no seat actions in its menu', T.page.locator('#layer [data-act=onephone], #layer [data-act=takeover], #layer [data-act=askrematch]').count() == 0); T.click('#layer [data-act=close]')
+    A.act('rematch'); ok = wait(T, 'document.querySelector("[data-act=invjoin]")', 10); T.click('[data-act=invjoin]')
+    check('table: it follows a rematch as the table', ok and wait(T, '__MD.G.gid===%r && __MD.G.table && __MD.G.hostSeat && !__MD.G.mySeat' % A.ev('__MD.G.gid')) and not A.ev('__MD.G.joined'))
+    g2 = A.ev('__MD.G.gid'); B.ev("document.querySelector('[data-act=invjoin]').click()"); wait(B, '__MD.G.gid===%r && __MD.G.mySeat' % g2)
+    for _ in range(400):
+        if T.ev('__MD.S.phase==="over"'): break
+        for p in (A, B, T): p.ev(DUEL_MOVE)
+        time.sleep(0.03)
+    T.page.reload(); wait(T, '__MD.G && __MD.S.phase==="over"'); A.act('rematch')     # even just after it was opened
+    check('table: once a game is over it goes along to the next one by itself', wait(T, '__MD.G.gid!==%r && __MD.G.table && __MD.G.hostSeat && !__MD.G.mySeat && __MD.S.phase==="draft"' % g2, 10) and T.ev('__MD.G.gid') == A.ev('__MD.G.gid'))
+    T.act('home'); time.sleep(0.3); T.act('gopen', g=g2); time.sleep(1.5); check('table: an old finished game that is opened again stays', T.ev('__MD.G.gid') == g2)
+    T.act('home'); time.sleep(0.3); join_code(T, gid); check('table: the same device can join as a player later', wait(T, 'document.querySelector("[data-act=seatpick]")', 10)); T.act('joincancel')
+    as_table(T, gid); check('table: and be the table again', wait(T, '__MD.G.table && __MD.G.hostSeat && __MD.G.moves.length===3', 10))
+    no_errors('duel table', A, B, T); [p.close() for p in (A, B, T)]
 
 # ---- sound, simulated room ----
 SND_MOCK = """(()=>{ const M=__MD, SND=M.SND; window.__out=[]; window.__snd={sending:false};
@@ -541,6 +647,7 @@ def t_duel_sound_real(pw, proto='GGWAVE_PROTOCOL_ULTRASOUND_FAST'):
 
 TESTS = [('duel_online', lambda pw, b: t_duel_online(b)), ('old_save', lambda pw, b: None if LIVE else t_old_save(b)),
          ('grand_onephone', lambda pw, b: t_grand_onephone(b)), ('grand_online', lambda pw, b: t_grand_online(b)), ('grand_alerts', lambda pw, b: t_grand_alerts(b)),
+         ('grand_lobby', lambda pw, b: None if LIVE else t_grand_lobby(b)), ('grand_rematch_twice', lambda pw, b: None if LIVE else t_grand_rematch_twice(b)), ('duel_table', lambda pw, b: None if LIVE else t_duel_table(b)), ('duel_races', lambda pw, b: None if LIVE else t_duel_races(b)),
          ('grand_sound_sim', lambda pw, b: None if LIVE else t_grand_sound_sim(b)),
          ('grand_sound_air', lambda pw, b: None if LIVE else t_grand_sound_air(b)),
          ('grand_sound_air2', lambda pw, b: None if LIVE else t_grand_sound_air(b, names=('Bo',), bots=2)),

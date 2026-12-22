@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Marvels">
-<meta name="build" content="20261221-1251-d7d5ddb5">
+<meta name="build" content="20261221-1900-852d9ac9">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -179,7 +179,7 @@ h1,h2,h3,.cin{font-family:Cinzel,serif;letter-spacing:.02em}
 .sheet .sub{color:var(--pdim);font-size:14px}
 .sx{position:sticky;top:-8px;height:0;z-index:6;display:flex;justify-content:flex-end;margin:-8px -8px 0 0}
 .sheet .close{width:44px;height:44px;border-radius:50%;font-size:20px;font-weight:800;color:var(--pink);background:#efe0bd;box-shadow:0 2px 8px rgba(0,0,0,.25),inset 0 0 0 1.5px #c9b088;flex:none}
-.sheet h2{padding-right:44px}
+.sheet h2{padding-right:44px}.sheet .sx ~ h2 + p{padding-right:40px}
 .shead{display:flex;gap:12px;align-items:center;margin-bottom:6px}
 .chip{display:inline-flex;align-items:center;gap:3px;padding:2px 8px;border-radius:14px;background:#efe0bd;font-size:14px;margin:2px 2px 2px 0}
 .sw{width:14px;height:40px;border-radius:5px;background:var(--c);flex:none}
@@ -274,6 +274,27 @@ table.score tr.tot td{font-weight:800;font-size:18px;border-bottom:0}
 select{font:inherit;font-size:16px;width:100%;min-height:46px;border-radius:12px;border:1.5px solid #c9b088;background:#fff;color:var(--pink);padding:6px 10px}
 input[type=range]{width:100%;accent-color:#7a4a00;min-height:36px}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+.still,.still *{animation:none!important}   /* redrawn, but it was on screen already: no second entrance */
+.tablebtn{flex-direction:column;gap:0;line-height:1.25}
+/* table device: the pyramid with a city on each side (or above it), nobody's point of view */
+.tbs{display:none}
+.tb{display:flex;align-items:center;gap:4px;min-height:23px;padding:1px 5px 1px 8px;border-radius:6px;background:rgba(255,255,255,.1);box-shadow:inset 4px 0 0 var(--c);font-size:12px;line-height:1.1}
+.tb>b{flex:1;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.tb i{display:inline-flex;align-items:center;gap:1px;font-style:normal;font-size:13px;flex:none}
+body.table .home{max-width:600px;margin:0 auto}
+body.table .city.me{cursor:pointer}
+body.table .tcL .recap{margin:8px 0;width:100%;z-index:0;box-shadow:inset 0 0 0 1.5px var(--gold)}
+@media (min-width:700px){body.table .wrap{max-width:1000px}body.table .turnbar .in{max-width:760px}
+body.table .tduel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px;align-items:start}
+body.table .tcA{grid-area:1/1}body.table .tcB{grid-area:1/2}body.table .tcM{grid-area:2/1/3/3}body.table .tcL{grid-area:3/1/4/3}
+body.table .tduel .tbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:4px;margin-top:8px}
+body.table .tduel .crow3>span:first-child{display:none}body.table .tokens{justify-content:center}
+body.table .track{max-width:680px;margin-left:auto;margin-right:auto}}
+@media (min-width:700px) and (max-width:979px),(min-width:980px) and (orientation:portrait){body.table .tcL .recap{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:8px 14px}
+body.table .tcL .rrow{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin:0;padding:0;border:0}body.table .tcL .rname{margin:0}body.table .tcL .rprod{display:none}}
+@media (min-width:980px) and (orientation:landscape){body.table .wrap{max-width:1360px}
+body.table .tduel{grid-template-columns:minmax(250px,1fr) minmax(0,2.1fr) minmax(250px,1fr);grid-template-rows:auto 1fr}
+body.table .tcA{grid-area:1/1}body.table .tcM{grid-area:1/2/3/3}body.table .tcB{grid-area:1/3}body.table .tcL{grid-area:2/1}body.table .tcL.B{grid-area:2/3}
+body.table .tduel .wrow{grid-template-columns:repeat(2,minmax(0,1fr))}}
 </style>
 </head>
 <body>
@@ -1437,7 +1458,7 @@ const shortHash = s => b36(fnv('md:'+s)%1679616,4);
 const stateHash = S => b36(fnv(canon(S))%1679616,4).toUpperCase();
 function newGid(){ let g=''; const a=new Uint8Array(5); (self.crypto||crypto).getRandomValues(a); for(const x of a) g+=(x%36).toString(36); return g; }
 function rand3(){ let g=''; const a=new Uint8Array(3); (self.crypto||crypto).getRandomValues(a); for(const x of a) g+=(x%36).toString(36); return g; }
-const cleanName = s => String(s||'').replace(/[^A-Za-z0-9 ._-]/g,'').trim().slice(0,8).trim();
+const cleanName = s => String(s||'').normalize('NFD').replace(/[^A-Za-z0-9 ._-]/g,'').trim().slice(0,8).trim();
 
 // action <-> code (2-3 chars), relative to the state the move is played on
 function encode(S,a){
@@ -1540,8 +1561,9 @@ const NET = (() => {
       if (d.p) { if (d.s) { if (d.p === 'h') here[d.s] = Date.now(); else delete here[d.s]; } return; }
       if (typeof d.message !== 'string') return;
       if (d.id) { if (d.id > lastId) lastId = d.id; const k = wsGid + ':' + d.id; if (seen.has(k)) return; seen.add(k); }
-      if (sent.has(d.message)) return;              // our own echo
-      d.message.split('\n').forEach(t => { t = t.trim(); if (t) onText(t, 'internet', d.time); });
+      const own = sent.has(d.message);              // our own message, back with its place in the log: SYNC wants its moves
+      onText('=', 'internet', d.time);              // a new message begins (SYNC reads what it says about itself)
+      d.message.split('\n').forEach(t => { t = t.trim(); if (t && (!own || /^[MBTXY]/.test(t))) onText(t, 'internet', d.time); });
     };
     s.onclose = () => { if (ws !== s) return; ws = null; here = {}; if (!wsGid) return; status = navigator.onLine === false ? 'offline' : 'reconnecting'; emit(); later(); };
     s.onerror = () => {};                             // onclose follows
@@ -1597,7 +1619,7 @@ const NET = (() => {
       const r = await fetch(BASE + '/' + topicOf(gid) + '/json?since=all', {cache: 'no-store'});
       if (!r.ok) return null;
       return (await r.text()).split('\n').map(l => { try { return JSON.parse(l); } catch (_) { return null; } })
-        .filter(d => d && typeof d.message === 'string').map(d => ({time: d.time, lines: d.message.split('\n').map(t => t.trim()).filter(Boolean)}));
+        .filter(d => d && typeof d.message === 'string').map(d => ({time: d.time, lines: ['=', ...d.message.split('\n').map(t => t.trim()).filter(Boolean)]}));
     } catch (_) { return null; }
   }
   return { connect, disconnect, publish, topicOf, history, here: isHere, BASE,
@@ -1841,16 +1863,18 @@ const NEAR = (() => {
   let gids = new Set(), hosts = new Set();
   try { gids = new Set(JSON.parse(localStorage.getItem(KEY) || '[]')); hosts = new Set(JSON.parse(localStorage.getItem(HKEY) || '[]')); } catch (_) {}
   const save = () => { try { localStorage.setItem(KEY, JSON.stringify([...gids])); localStorage.setItem(HKEY, JSON.stringify([...hosts])); } catch (_) {} };
-  const post = o => { try { if (o.gid && hosts.has(o.gid)) o.host = true; bridge.postMessage(o); } catch (_) {} };
-  let cur = null, status = 'off', peers = 0, here = {}, waits = {}, req = 0, rooms = [], onRooms = null;
+  let verOf = () => '000000', onRelog = () => {}, onVer = () => {};      // SYNC's: the version of a game's log (it changes when a game is switched)
+  const post = o => { try { if (o.gid){ if (hosts.has(o.gid)) o.host = true; o.ver = verOf(o.gid); } bridge.postMessage(o); } catch (_) {} };
+  let cur = null, curVer = '', hosting = false, status = 'off', peers = 0, here = {}, waits = {}, req = 0, rooms = [], onRooms = null;
   const last = {}, own = {};   // per game: the newest message id this page has had, and the ids of its own sends
+  let onlineHistory = () => Promise.resolve(null);
   let onText = () => {}, onStatus = () => {}, me = () => '', describe = () => '';
   const shown = () => typeof document === 'undefined' || document.visibilityState !== 'hidden';
   const hello = () => { if (cur) post({op: 'here', gid: cur, p: shown() ? 'h' : 'g', s: me() || ''}); };
   function open(gid){
-    if (cur === gid) return;
-    close();
-    cur = gid; status = 'connecting'; peers = 0; here = {};
+    if (cur === gid && curVer === verOf(gid)) return;
+    if (cur !== gid) close();
+    cur = gid; curVer = verOf(gid); hosting = hosts.has(gid); status = 'connecting'; peers = 0; here = {};
     post({op: 'open', gid, label: describe(gid) || ''});
     onStatus(); hello();
   }
@@ -1873,21 +1897,29 @@ const NEAR = (() => {
       setTimeout(() => { if (waits[id]) { delete waits[id]; res(null); } }, 12000);
     });
   }
+  const emit = (text, time, own) => { onText('=', 'internet', time); text.split('\n').forEach(t => { t = t.trim(); if (t && (!own || /^[MBTXY]/.test(t))) onText(t, 'internet', time); }); };
   // The app calls these.
+  // v: the version of the log. A new one (the game was switched) counts from 1 again.
+  const logs = {};
+  let onLeft = () => {};
+  function newLog(gid, v){ if (!v || logs[gid] === v) return; if (logs[gid]){ last[gid] = 0; own[gid] = new Set(); onRelog(gid); } logs[gid] = v; }
   W.__near = {
-    msgs(gid, list){
+    msgs(gid, list, v){
       if (gid !== cur) return;
+      newLog(gid, v);
       for (const d of list) {
         if (d.id <= (last[gid] || 0) || (own[gid] && own[gid].has(d.id))) continue;   // like NET: each message once per page
         last[gid] = d.id;
-        d.message.split('\n').forEach(t => { t = t.trim(); if (t) onText(t, 'internet', d.time); });
+        emit(d.message, d.time);
       }
     },
-    status(gid, s, n){ if (gid !== cur) return; status = s; peers = n; onStatus(); },
+    status(gid, s, n, own, v){ if (gid !== cur) return; if (v && v > verOf(gid)) onVer(gid, v); status = s; peers = n; hosting = !!own; onStatus(); },
     here(gid, seat, p){ if (gid !== cur || !seat) return; if (p === 'h') here[seat] = 1; else delete here[seat]; },
-    sent(gid, id){ (own[gid] = own[gid] || new Set()).add(id); },
+    // One of this page's own messages has its place in the log now: SYNC needs to see it there, like NET's echoes.
+    sent(gid, id, text, time, v){ if (gid !== cur) return; newLog(gid, v); const s = own[gid] = own[gid] || new Set(); if (s.has(id) || id <= (last[gid] || 0)) return; s.add(id); if (text) emit(text, time, true); },
     reply(id, v){ const w = waits[id]; delete waits[id]; if (w) w(v); },
     rooms(list){ rooms = list || []; if (onRooms) onRooms(rooms); },
+    left(gid, v){ onLeft(gid, v); },                                       // the others have taken this game online
     shown(){ hello(); },
     alerts(st){ alertState = st || alertState; note = ''; drawAlerts(); }
   };
@@ -1935,6 +1967,7 @@ const NEAR = (() => {
     const R = {connect: NET.connect, disconnect: NET.disconnect, publish: NET.publish, history: NET.history, here: NET.here,
       status: d('status').get, pending: d('pending').get, lastErr: d('lastErr').get, gid: d('gid').get,
       onText: d('onText').set, onStatus: d('onStatus').set, me: d('me').set};
+    onlineHistory = R.history;
     Object.defineProperties(NET, {
       connect: {value: gid => { if (gids.has(gid)) { R.disconnect(); open(gid); } else { close(); R.connect(gid); } tellAlerts(true); }},
       disconnect: {value: () => { close(); R.disconnect(); tellAlerts(false); }},
@@ -1957,13 +1990,20 @@ const NEAR = (() => {
     has: gid => on && gids.has(gid),
     // Call before NET.connect / publish for a game played nearby: mark(gid, true) when this device hosts it
     // (it made the game: Host nearby, a rematch, one device to two), mark(gid) when it joins.
-    mark(gid, host){ gids.add(gid); if (host) hosts.add(gid); save(); },
+    // again: the game was switched to a new log, so who hosts is decided afresh.
+    mark(gid, host, again){ gids.add(gid); if (host) hosts.add(gid); else if (again) hosts.delete(gid); save(); },
+    // The game has gone online: tell the devices nearby, now and when they come by later.
+    unmark(gid){ if (on && gids.has(gid)) post({op: 'left', gid}); gids.delete(gid); hosts.delete(gid); save(); },
     // f(list) gets [{gid, label}]: the games of this kind other devices nearby have open now. NEAR.browse(null) stops.
     browse(f){ onRooms = f; post({op: 'browse', on: !!f}); },
     get rooms(){ return rooms; },
     get peers(){ return peers; },
     here: seat => !!here[seat],     // is that seat's player looking at the open nearby game, as last heard (tests)
     get status(){ return status; },
+    get hosting(){ return hosting; },                  // does this device keep the open game's order?
+    set verOf(f){ verOf = f; }, set onRelog(f){ onRelog = f; }, set onVer(f){ onVer = f; }, set onLeft(f){ onLeft = f; },
+    onlineHistory: gid => onlineHistory(gid),
+    awake(on){ try { app.postMessage({op: 'awake', on: !!on}); } catch (_) {} },
     // describe(gid) -> the label other devices see in their Join nearby list, e.g. "Ana vs Guest"
     set describe(f){ describe = f || (() => ''); },
     relabel(){ if (cur) post({op: 'label', gid: cur, label: describe(cur) || ''}); },
@@ -1986,6 +2026,287 @@ const NEAR = (() => {
   };
 })();
 /*@@NEAR-END@@*/
+/*@@SYNC-BEGIN@@*/
+// ===== SYNC: one order of moves for every device, switching between online and nearby, and table devices =====
+// Master copy: games-ios/nearby/sync.js (tools/near_copy.py copies it into each game, right after the NEAR block).
+//
+// Every message of a game goes through one log: the relay's online, the hosting device's nearby. All devices read it
+// in the same order, their own messages included (NET and NEAR hand those back too), so they can all follow one rule:
+// THE FIRST MOVE IN THE LOG THAT FITS COUNTS. A device plays its own move at once and takes it back if the log had
+// another one first. So two devices may play for the same player (a phone and the table device) with no conflict.
+//
+//   settled   the first r.ok moves of g.moves are in the log; anything after them was made here and is on its way
+//   B line    'B' gid index hash     sent before each move: the state the move was made on. A move made on another
+//                                    state (its maker had missed something) never fits by accident
+//   T line    'T' gid mode version   first in every message once a game has been switched. A game's version goes up each
+//                                    time it moves between online ('o') and nearby ('n'), or to a new hosting device.
+//                                    Messages of an older version are ignored, so nothing late gets in after a switch.
+//                                    Version: 2 base-36 digits that count up, then 4 random ones (two devices that
+//                                    switch at the same moment without hearing each other: the higher one wins)
+// Older copies of the games ignore both lines.
+const SYNC = (() => {
+  let o = null;                        // the game's hooks, from setup()
+  const recs = new Map();              // gid -> what this page knows about the log
+  const V0 = '000000', now = () => Date.now();
+  const b36 = (n, w) => n.toString(36).padStart(w, '0');
+  const fresh = () => ({ok: 0, buf: {}, tries: 0, last: now(), stuck: 0, asked: 0, st: null});
+  const rec = g => { let r = recs.get(g.gid); if (!r) recs.set(g.gid, r = fresh()); return r; };
+  const ver = g => g.ver || V0;
+  const mode = g => NEAR.has(g.gid) ? 'n' : 'o';
+  const cur = () => o && o.cur();
+  const two = g => !!(g && g.role !== 'local' && g.net && g.net.internet);
+
+  // ---- the state after the first i moves of g, kept so that a normal move costs one step
+  function at(g, i){
+    const r = rec(g), c = r.st;
+    let k = 0;
+    if (c && c.codes.length <= i){ while (k < c.codes.length && c.codes[k] === g.moves[k]) k++; if (k < c.codes.length) k = -1; } else k = -1;
+    let x = k < 0 ? {codes: [], s: o.start(g), h: null} : c;
+    if (x.codes.length < i){ let s = x.s; const codes = x.codes.slice(); for (let j = codes.length; j < i; j++){ s = o.step(s, g.moves[j]); codes.push(g.moves[j]); } x = {codes, s, h: null}; }
+    r.st = x;
+    return x;
+  }
+  const hashAt = (g, i) => { const x = at(g, i); return x.h || (x.h = o.hash(x.s)); };
+  // does this move fit the state after k moves? (made on that state, and legal there)
+  function fits(g, k, e){
+    try { if (e.base && e.base !== hashAt(g, k)) return false; o.step(at(g, k).s, e.code); return true; } catch (_) { return false; }
+  }
+
+  // ---- reading the log
+  let ctx = {gid: '', ver: V0, base: null};      // what the message being read said about itself
+  // First thing in the game's onText. True: nothing more to do with this line.
+  function line(text){
+    const t = String(text || '').trim();
+    if (t === '='){ ctx = {gid: '', ver: V0, base: null}; return true; }     // a new message begins
+    const k = t[0], gid = t.slice(1, 6), g = o.games()[gid];
+    if (k === 'T'){
+      const m = /^T([0-9a-z]{5})([no])([0-9a-z]{6})$/.exec(t);
+      if (m){ ctx.gid = gid; ctx.ver = m[3]; if (g) heard(g, m[2], m[3]); }
+      return true;
+    }
+    if (k === 'B'){ const m = /^B([0-9a-z]{5})([0-9a-z]{2})([0-9A-Z]{4})$/.exec(t); ctx.base = m ? {gid, i: parseInt(m[2], 36), h: m[3]} : null; return true; }
+    if (g && 'MXY'.includes(k) && old(g, k)) { ctx.base = null; return true; }
+    return false;
+  }
+  // From before the game's last switch? (An older copy of the game never says; it can only be playing the current one.)
+  function old(g, k){
+    const v = ctx.gid === g.gid ? ctx.ver : V0;
+    if (v >= ver(g)) return false;
+    return !(v === V0 && k === 'M' && !(ctx.base && ctx.base.gid === g.gid));
+  }
+
+  // A move line. Null when nothing changes; otherwise {rewrite, newMoves, lost}: g.moves has changed, and the game
+  // brings its state up to date (rewrite: moves were replaced, so from the start). lost: moves made here that went.
+  function move(g, m, via){
+    const e = {code: m.code, chk: m.chk, base: ctx.base && ctx.base.gid === g.gid && ctx.base.i === m.i ? ctx.base.h : null}; ctx.base = null;
+    g.exp = g.exp || {};
+    if (via === 'sound') return heardMove(g, m, e);
+    const r = rec(g); if (r.ok > g.moves.length) r.ok = g.moves.length;
+    if (m.i === r.ok - 1 && o.undo(g.moves[m.i]) && !o.undo(m.code) && fits(g, m.i, e)){
+      // a take-back that crossed with the next player's move: the move stands
+      const lost = g.moves.slice(m.i); g.moves.length = m.i; g.moves.push(m.code); g.exp[m.i] = m.chk; r.st = null;
+      drain(g, r); return {rewrite: true, newMoves: true, lost, crossed: true};
+    }
+    if (m.i < r.ok) return null;                                             // that place is taken
+    const list = r.buf[m.i] = r.buf[m.i] || [];
+    if (list.length < 8 && !list.some(x => x.code === e.code && x.base === e.base)) list.push(e);
+    return drain(g, r);
+  }
+  // Settle as much as the log allows, strictly in order. (A log that has forgotten how the game began, after 30 quiet days,
+  // gets the moves again from a device that still has them: they count as unsent there.)
+  function drain(g, r){
+    let res = null;
+    for (;;){
+      const k = r.ok, hit = (r.buf[k] || []).find(e => fits(g, k, e));
+      if (!hit) break;
+      for (const j of Object.keys(r.buf)) if (+j <= k) delete r.buf[j];
+      r.ok = k + 1;
+      if (g.moves[k] === hit.code) continue;                                 // as we had it
+      res = res || {rewrite: false, newMoves: true, lost: []};
+      if (k < g.moves.length){ res.rewrite = true; res.lost.push(...g.moves.slice(k)); g.moves.length = k; r.st = null; for (const j of Object.keys(g.exp)) if (+j >= k) delete g.exp[j]; }
+      g.moves.push(hit.code); if (hit.chk) g.exp[k] = hit.chk;
+    }
+    r.stuck = Object.keys(r.buf).length ? r.stuck || now() : 0;
+    if (r.ok >= g.moves.length) r.tries = 0;
+    return res;
+  }
+  // By sound there is no log: phones hear each other directly, and only the player whose turn it is moves.
+  function heardMove(g, m, e){
+    const n = g.moves.length, r = rec(g);
+    if (m.i < n){
+      const mine = g.moves[m.i]; if (mine === m.code) return null;
+      if (o.undo(mine) && !o.undo(m.code)){ const lost = g.moves.slice(m.i); g.moves.length = m.i; g.moves.push(m.code); g.exp[m.i] = m.chk; r.st = null; return {rewrite: true, newMoves: true, lost, crossed: true}; }
+      if (o.undo(m.code)) return null;
+      return {disagree: m.i};
+    }
+    g.buf = g.buf || {}; g.buf[m.i] = {code: m.code, chk: m.chk};
+    let res = null;
+    while (g.buf[g.moves.length]){ const k = g.moves.length, b = g.buf[k]; g.exp[k] = b.chk; g.moves.push(b.code); delete g.buf[k]; res = {rewrite: false, newMoves: true, lost: []}; }
+    return res;
+  }
+
+  // ---- sending: every message says its version first, and each move says what it was made on
+  const rawPublish = NET.publish;
+  function publish(gid, lines){
+    const g = o && o.games()[gid], head = g && ver(g) !== V0 ? 'T' + gid + mode(g) + ver(g) : '';
+    let body = [], len = 0;
+    const flush = () => { if (body.length) rawPublish(gid, head ? [head, ...body] : body); body = []; len = 0; };
+    for (const l of lines || []){
+      if (!l) continue;
+      const add = [];
+      if (g && l[0] === 'M' && l.slice(1, 6) === gid && (!o.base || o.base(g))){ const i = parseInt(l.slice(6, 8), 36); try { if (i < g.moves.length) add.push('B' + gid + b36(i, 2) + hashAt(g, i)); } catch (_) {} }
+      add.push(l);
+      const n = add.reduce((a, x) => a + x.length + 1, 0);
+      if (len + n > 3300) flush();                                           // under NET's own limit, so it never splits one of ours
+      body.push(...add); len += n;
+    }
+    flush();
+  }
+  NET.publish = publish;
+
+  // ---- switching
+  // Start a switch from this device: to 'n' or 'o', or to the same mode with this device hosting ("carry on without
+  // the host's device"). If the log can be reached, the switch happens when our T line comes back in it: by then this
+  // device has everything that came before, and so will every other device when it gets there. If not, right away.
+  function go(g, to){
+    if (!two(g) || (to === 'n' && !NEAR.on)) return;
+    const t = parseInt(ver(g).slice(0, 2), 36) + (to === mode(g) ? 2 : 1);
+    if (g.want || t > 1295) return;
+    const v = b36(t, 2) + b36(Math.floor(Math.random() * 1679616), 4);
+    g.want = {ver: v, to}; o.save();                       // saved: the switch is finished even if the app closes right now
+    go2(g);
+  }
+  let going = '';                      // the version this page is switching to
+  function go2(g){
+    const {ver: v, to} = g.want; if (v <= ver(g)){ g.want = null; return; }
+    going = v;
+    if (NET.status === 'online' && NET.gid === g.gid) { rawPublish(g.gid, ['T' + g.gid + to + v]); setTimeout(() => { if (g.want && g.want.ver === v) heard(g, to, v); }, 4000); if (o.refresh) o.refresh(); }
+    else heard(g, to, v);
+  }
+  // The game has moved on to another version (from the log, or our own switch when the log can't be reached).
+  function heard(g, to, v){
+    if (v <= ver(g)){ if (g.want && g.want.ver <= ver(g)) g.want = null; return; }
+    const mine = !!(g.want && g.want.ver === v), was = mode(g);
+    g.ver = v; g.want = null; recs.set(g.gid, fresh());
+    g.moved = false;
+    if (to === 'n'){ if (NEAR.on) NEAR.mark(g.gid, mine, true); else g.moved = true; }   // a web page can't play nearby: say where the game went
+    else NEAR.unmark(g.gid);
+    if (o.renew) o.renew(g);
+    o.save();
+    if (g !== cur()) return;
+    const changed = was !== to && !g.moved;
+    setTimeout(() => {
+      if (g !== cur() || ver(g) !== v) return;
+      if (changed || (to === 'n' && NEAR.on)) o.connect(g);                  // (re)connect: a new log, or a new host for it
+      if (mine) publish(g.gid, o.full(g));
+      if (was !== to) o.toast(g.moved ? 'Moved to nearby play' : to === 'n' ? 'Playing nearby now' : 'Playing online now',
+        g.moved ? 'The players carry on nearby in the Pocket Table app.' : to === 'n' ? 'No internet needed. Keep the devices close.' : 'Everyone in the game needs internet now.');
+      o.refresh();
+    }, 0);
+  }
+  NEAR.verOf = gid => { const g = o && o.games()[gid]; return g ? ver(g) : V0; };
+  NEAR.onRelog = gid => { const g = o && o.games()[gid]; if (g && NEAR.has(gid)) recs.set(gid, fresh()); };
+  NEAR.onVer = (gid, v) => { const g = o && o.games()[gid]; if (g && NEAR.has(gid)) heard(g, 'n', v); };     // the log on this device is newer than the page knew
+  NEAR.onLeft = (gid, v) => { const g = o && o.games()[gid]; if (g && NEAR.has(gid)) heard(g, 'o', v); };
+
+  // ---- once a second, for the game on screen
+  let seenGid = '', seenAt = 0;
+  const openedAt = g => { if (seenGid !== g.gid){ seenGid = g.gid; seenAt = now(); } return seenAt; };
+  let downAt = 0, downGid = '', polled = 0, hostedAt = 0, shownState = '';
+  const down = () => downAt ? now() - downAt : 0;
+  function tick(){
+    const g = cur();
+    if (!g || !two(g) || g.moved){ downAt = 0; return; }
+    // a switch this device had begun when the app closed
+    if (g.want && going !== g.want.ver && now() - openedAt(g) > 3000) go2(g);
+    const r = rec(g), up = NET.status === 'online' && NET.gid === g.gid;
+    if (up || downGid !== g.gid) downAt = 0;
+    if (!up && !downAt){ downAt = now(); downGid = g.gid; }
+    if (up && !o.busy(g)){
+      // moves made here that the log still doesn't have: send them again (they may have been made offline)
+      if (g.moves.length > r.ok && !NET.pending && now() - r.last > Math.min(60000, 4000 * 2 ** r.tries)){
+        r.last = now(); r.tries++;
+        publish(g.gid, o.moves(g, r.ok));
+      }
+      // moves in the log that don't join on to ours: ask for the whole game
+      if (r.stuck && now() - r.stuck > 3000 && now() - r.asked > 20000){ r.asked = now(); publish(g.gid, [o.ask(g)]); }
+    }
+    if (mode(g) === 'n' && !up){
+      // The table device is always on, so it takes over by itself when the hosting phone has gone to sleep.
+      if (g.table && !NEAR.hosting && down() > 4000 && now() - hostedAt > 30000){ hostedAt = now(); go(g, 'n'); }
+      // Perhaps the others have gone back online: the relay would have the switch.
+      if (down() > 8000 && now() - polled > 45000 && (typeof navigator === 'undefined' || navigator.onLine !== false)){ polled = now(); lookOnline(g); }
+    }
+    const s = g.gid + mode(g) + (up ? 1 : 0) + (down() > 6000 ? 1 : 0) + (g.want ? 1 : 0); if (s !== shownState){ shownState = s; o.refresh(); }
+  }
+  async function lookOnline(g){
+    const h = await NEAR.onlineHistory(g.gid); if (!h || g !== cur() || mode(g) !== 'n') return;
+    let best = null;
+    h.forEach(x => x.lines.forEach(l => { const m = /^T([0-9a-z]{5})o([0-9a-z]{6})$/.exec(l); if (m && m[1] === g.gid && m[2] > ver(g) && (!best || m[2] > best)) best = m[2]; }));
+    if (best) heard(g, 'o', best);
+  }
+
+  // Two players may tap "Rematch" at the same moment and each start a new game. The first invite in the old game's log
+  // counts: a device whose own invite came second joins the other game. take(line) gets that invite. (Only invites from
+  // just before our own: an older one was there to be seen, and this player didn't take it.)
+  async function rematch(oldGid, gid, take){
+    for (const ms of [1200, 3000]){
+      await new Promise(r => setTimeout(r, ms));
+      const g = o.games()[gid]; if (!g || g !== cur() || g.moves.length) return;
+      const inv = [];
+      for (const x of await NET.history(oldGid) || []) for (const l of x.lines) if (/^[NL][0-9a-z]{5}/.test(l) && l.slice(1, 6) !== oldGid) inv.push({l, gid: l.slice(1, 6), t: x.time});
+      const ours = inv.find(x => x.gid === gid); if (!ours) continue;
+      const first = inv.find(x => x.t > ours.t - 20 && (x.gid === gid || !o.games()[x.gid]));
+      if (first.gid !== gid && cur() === g && !g.moves.length) return take(first.l);
+    }
+  }
+
+  // ---- what the player sees. bar(text, attributes of the button, label): the game's own banner
+  function banner(bar){
+    const g = cur(); if (!g || !two(g)) return '';
+    if (g.moved) return bar('This game is being played nearby in the Pocket Table app.', 'data-sync="o"', 'Bring it back online');
+    if (g.want) return bar('Switching…', '', '');
+    if (down() < 6000) return '';
+    if (mode(g) === 'o') return NEAR.on ? bar('No connection. Are you together?', 'data-sync="n"', 'Play nearby') : '';
+    return NEAR.hosting ? bar('Nobody else is connected. Are you apart?', 'data-sync="o"', 'Play online')
+      : bar('The device that hosts this game is away.', 'data-sync="n"', 'Carry on without it') + bar('Are you apart?', 'data-sync="o"', 'Play online');
+  }
+  // For the connection sheet (in the app): where this game is played
+  function modeRow(){
+    const g = cur(); if (!NEAR.on || !g || !two(g)) return '';
+    const m = mode(g), b = (k, t) => `<button ${k === m ? '' : `data-sync="${k}"`} class="${k === m ? 'on' : ''}">${t}</button>`;
+    return `<h3>Play this game</h3><div class="seg">${b('o', 'Online')}${b('n', 'Nearby')}</div><p class="sub">Every device in the game switches with you.</p>`;
+  }
+  if (typeof document !== 'undefined') document.addEventListener('click', ev => {
+    const b = ev.target.closest && ev.target.closest('[data-sync]'); if (!b) return;
+    ev.stopPropagation(); ev.preventDefault(); const g = cur(); if (g) go(g, b.dataset.sync);
+  }, true);
+
+  // A table device keeps its screen on while its game is open.
+  let lock = null, awake = false;
+  function stayAwake(on){
+    if (on === awake) return; awake = on;
+    if (NEAR.on) return NEAR.awake(on);
+    try { if (on && navigator.wakeLock) navigator.wakeLock.request('screen').then(l => { if (awake) lock = l; else l.release(); }, () => {}); else if (lock) { lock.release(); lock = null; } } catch (_) {}
+  }
+  if (typeof document !== 'undefined') document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && awake && !NEAR.on){ awake = false; stayAwake(true); } });
+
+  return {
+    // Hooks: games() cur() | base(g): false for a table whose moves aren't one list (Marvels' grand table)
+    // start(g) step(state, code) hash(state) undo(code): the rules, step must not change `state`
+    // moves(g, from): move lines | full(g): everything another device needs | ask(g): "send me the game" line
+    // connect(g): (re)join the game's log and say hello | renew(g): forget what was already sent (it was in the old log)
+    // busy(g): still reading the log after opening | save() | refresh(): redraw status, banner, sheet | toast(title, text)
+    setup(h){ o = h; if (typeof setInterval === 'function') setInterval(() => { tick(); const g = cur(); stayAwake(!!(g && g.table)); }, 1000); },
+    line, move, go, rematch, banner, modeRow, tick, ver, mode,
+    // the game's setup changed (options learnt from the host's invite): work the states out again
+    reset(g){ rec(g).st = null; },
+    settled: g => rec(g).ok, pending: g => Math.max(0, g.moves.length - rec(g).ok), switching: g => !!g.want,
+    // "Resend everything": everyone takes this device's copy of the game
+    force(g){ if (two(g)) go(g, mode(g)); }
+  };
+})();
+/*@@SYNC-END@@*/
 /*@@NET-END@@*/
 /*@@UI-BEGIN@@*/
 {
@@ -2107,13 +2428,22 @@ function describe(c){
 // ---------- perspective ----------
 const actorNow = () => S ? E.actor(S) : null;
 const isNet = () => !!(G && G.role!=='local');
-const watching = () => !!(isNet() && G.oneSeat && G.oneSeat!==G.mySeat);
+const watching = () => !!(isNet() && G.oneSeat && G.oneSeat!==G.mySeat && !G.table);
 const bothHere = () => !!(G && (G.role==='local' || (G.oneSeat && G.oneSeat===G.mySeat)));
-function viewSeat(){ if(!S) return 'A'; if(isNet() && !G.oneSeat && G.mySeat) return G.mySeat; if(prefs.flip){ const a=actorNow(); if(a) return a; return ui.lastActor||G.mySeat||'A'; } return (G&&G.mySeat)||'A'; }
-function canAct(){ const a=actorNow(); if(!a||!G) return false; if(G.role==='local') return true; if(!G.mySeat) return false; if(G.oneSeat) return G.oneSeat===G.mySeat; return a===G.mySeat; }
+function viewSeat(){ if(!S || (G && G.table)) return 'A'; if(isNet() && !G.oneSeat && G.mySeat) return G.mySeat; if(prefs.flip){ const a=actorNow(); if(a) return a; return ui.lastActor||G.mySeat||'A'; } return (G&&G.mySeat)||'A'; }
+// The table device: which moves can be made on it for the player to move? In the duel everything is in the open (both
+// phones show the Great Library's three tokens and the discard pile too), so all of them, and taking back only what was
+// just played here. At the Grand table: a progress token from the board or a card from the discard pile. Never a pick from
+// a hand, or one of the Great Library's tokens (only that player's own device shows those).
+function tableMay(a){
+  if(!G || !G.table || !S || G.moved) return false;
+  if(G.kind==='g'){ const pd=S.phase==='pending' && S.pending[0]; return !!pd && pd.k!=='library' && ['token','maus','skip'].includes(a.type); }
+  return a.type==='revert' ? canUndo() : !!G.hostSeat;
+}
+function canAct(){ const a=actorNow(); if(!a||!G||G.moved) return false; if(G.role==='local') return true; if(G.table) return tableMay({type:'any'}); if(!G.mySeat) return false; if(G.oneSeat) return G.oneSeat===G.mySeat; return a===G.mySeat; }
 const nm = w => esc(S.names[w]);
-const pricer = () => canAct()? actorNow() : viewSeat();
-const modeLabel = () => !G?'':G.role==='local'?'one phone':watching()?'watching live':G.oneSeat?'one phone (both sides)':'two phones';
+const pricer = () => canAct() || (G && G.table) ? actorNow()||ui.lastActor||'A' : viewSeat();
+const modeLabel = () => !G?'':G.table?'table':G.role==='local'?'one phone':watching()?'watching live':G.oneSeat?'one phone (both sides)':'two phones';
 
 // ---------- coach ----------
 function evalCard(i, who){
@@ -2174,8 +2504,8 @@ function coachContent(){
 
 // ---------- rendering ----------
 function render(prev){
-  const app=$('#app'); nearRelabel();
-  if(G && G.kind==='g' && !ui.home){ if(!G.started || !S) app.innerHTML=gLobbyHTML(); else gRender(prev); renderLayer(); return; }   // grand table
+  const app=$('#app'); nearRelabel(); document.body.classList.toggle('table', !!(G && G.table && !ui.home));
+  if(G && G.kind==='g' && !ui.home){ if(!G.started || !S) app.innerHTML=gLobbyHTML(); else gRender(prev); keepStill(app); renderLayer(); return; }   // grand table
   if(!S || ui.home){ app.innerHTML=homeHTML(); renderLayer(); return; }
   if(prev && prev.id===S.id && prev.age===S.age && prev.phase!=='draft') ui.prevRects=captureRects(); else ui.prevRects=null;
   const vs=viewSeat(), os=E.opp(vs);
@@ -2186,11 +2516,14 @@ function render(prev){
   if(S.phase==='draft') mid=draftHTML();
   else mid=`<div class="boardhead"><h2 class="cin">Age ${ROM[S.age]}</h2><span class="mini">${S.slots.filter(s=>!s.t).length} cards left · ${S.built}/7 wonders</span>
       <button data-act="discards">Discards (${S.discard.length})</button></div><div id="pyr">${S.slots.map((s,i)=>s.t?'':cardHTML(s,i)).join('')}</div>`;
-  app.innerHTML = top + bannersHTML() + cityHTML(os,false) + trackHTML(vs) + tokensHTML() + coachHTML() + mid + cityHTML(vs,true) + `<div class="meander" style="margin-top:12px"></div>`;
-  layoutPyr();
+  if(G.table) app.innerHTML = top + bannersHTML() + `<div class="tduel"><div class="tcA">${cityHTML('A',true)}</div><div class="tcM">${trackHTML('A')}${tokensHTML()}${mid}</div><div class="tcB">${cityHTML('B',true)}</div>${ui.tlast?`<div class="tcL ${ui.tlast.by||''}">${recapHTML(ui.tlast,true)}</div>`:''}</div>`;
+  else app.innerHTML = top + bannersHTML() + cityHTML(os,false) + trackHTML(vs) + tokensHTML() + coachHTML() + mid + cityHTML(vs,true) + `<div class="meander" style="margin-top:12px"></div>`;
+  layoutPyr(); keepStill(app);
   renderLayer();
   runFx(prev);
 }
+// The coach and the table's "last turn" box: redrawn with the same words, they don't make a second entrance.
+function keepStill(app){ const was=ui.stillTxt||{}, now=ui.stillTxt={}; app.querySelectorAll('.coach,.tcL>.recap').forEach(e=>{ const k=e.className, t=e.textContent; now[k]=t; if(was[k]===t) e.classList.add('still'); }); }
 function syncHTML(){ return `<span class="syncw">${syncBtn()}${quickHTML()}</span>`; }
 function quickHTML(){
   if(!isNet() || !G.net.sound) return '';
@@ -2213,8 +2546,10 @@ function bannersHTML(){
   if(isNet() && G.role==='host' && !G.joined && S.phase!=='over') h+=bar(NEAR.has(G.gid)?'Waiting for a player nearby: on their device, open Marvels and tap <b>Join nearby</b>':`Code <span class="code">${G.gid}</span> \u00b7 waiting for the other phone to join`,'link','How');
   if(G.warn) h+=bar(`<b>Out of step.</b> ${esc(G.warn)}`,'resend','Resend','bad');
   if(isNet() && G.net.sound && !SND.started) h+=bar('Sound is off','soundon','Turn on');
-  return h;
+  return h+SYNC.banner(gBanner);
 }
+// the table device has room to show every building
+function builtHTML(p){ return ['raw','man','civ','sci','com','mil','gld'].map(t=>p.cards.filter(id=>CARDS[id].t===t).map(id=>`<span class="tb t-${t}" title="${CARDS[id].n}"><b>${CARDS[id].n}</b><i>${effHTML(CARDS[id])}</i></span>`).join('')).join(''); }
 function cityHTML(who, isMe){
   const p=S.P[who], pr=E.prod(p), fl=E.flexes(p), sy=[...E.symbols(p)], sc=E.scoreOf(S,who), act=actorNow()===who;
   return `<section class="city ${isMe?'me':'opp'} ${act?'active':''}" id="city-${who}" data-act="city" data-who="${who}" aria-label="${nm(who)}'s city">
@@ -2223,7 +2558,7 @@ function cityHTML(who, isMe){
    <div class="crow2"><span style="font-size:12px;color:var(--dim)">Makes</span>${RES.map(r=>`<span class="res ${pr[r]?'':'zero'}" title="${RN[r]}">${ic(r)}${pr[r]}</span>`).join('')}${fl.map(f=>`<span class="res flex" title="one of">${[...f].map(r=>ic(r)).join('')}</span>`).join('')}</div>
    <div class="crow3"><span>${['raw','man','civ','sci','com','mil','gld'].map(t=>{const n=E.ofType(p,t);return n?`<i class="cc t-${t}">${n}</i>`:''}).join('')||'<span style="color:var(--dim);font-size:13px">No buildings yet</span>'}</span>
     <span class="syms">${sy.map(sciIc).join('')}</span><span>${p.tok.map(tokIc).join(' ')}</span></div>
-   <div class="wrow">${p.won.map(w=>wonderMini(w)).join('')}${'<div class="wmini" style="opacity:.25"></div>'.repeat(Math.max(0,4-p.won.length))}</div></section>`;
+   <div class="wrow">${p.won.map(w=>wonderMini(w)).join('')}${'<div class="wmini" style="opacity:.25"></div>'.repeat(Math.max(0,4-p.won.length))}</div>${G.table&&p.cards.length?`<div class="tbs">${builtHTML(p)}</div>`:''}</section>`;
 }
 function wonderMini(w){ const W=WONDERS[w.id];
   return `<div class="wmini ${w.b?'built':''} ${w.gone?'gone':''}" data-act="winfo" data-w="${w.id}"><b>${W.n.replace(/^The /,'')}</b><div class="wc">${w.b?effHTML(W):costHTML(W)}</div></div>`; }
@@ -2262,8 +2597,10 @@ function cardHTML(s,i){
 }
 function layoutPyr(){
   const el=$('#pyr'); if(!el||!S||!S.slots.length) return;
-  const W=el.clientWidth, u=W/12.3, cw=Math.min(2*u-4, 92), ch=Math.round(cw*1.38), rh=Math.round(ch*.57);
-  const rows=Math.max(...S.slots.map(s=>s.r))+1;
+  const rows=Math.max(...S.slots.map(s=>s.r))+1, W=el.clientWidth, u=W/12.3;
+  // on the table device: as big as the screen has room for, "last turn" box included when that's below
+  const room=G && G.table && innerWidth>=700 ? Math.min(116, Math.max(58, (innerHeight-el.getBoundingClientRect().top-scrollY-(innerWidth>=980 && innerWidth>innerHeight?92:212))/(1.38+.787*(rows-1)))) : 92;
+  const cw=Math.min(2*u-4, room), ch=Math.round(cw*1.38), rh=Math.round(ch*.57);
   el.style.height=(ch+(rows-1)*rh+8)+'px'; el.style.setProperty('--cw',cw+'px');
   const uu=(cw+4)/2;
   el.querySelectorAll('.card').forEach(n=>{ const s=S.slots[+n.dataset.i];
@@ -2294,9 +2631,10 @@ function homeHTML(){
     <div class="grid2"><button class="btn main" data-act="hostnet">Host online</button><button class="btn main" data-act="joinnet">Join online</button>
      ${snd?'<button class="btn alt" data-act="hostsnd">Host by sound</button><button class="btn alt" data-act="joinsnd">Join by sound</button>':''}
      ${NEAR.on?'<button class="btn alt" data-act="hostnear">Host nearby</button><button class="btn alt" data-act="joinnear">Join nearby</button>':''}</div>
+    ${ui.asTable&&(ui.nearBox||ui.joinBox)?'<p class="sub" style="margin:12px 0 0"><b>This device will be the table:</b> it shows the board for everyone, and the player to move can play on it. Pick the game.</p>':''}
     ${ui.nearBox?`<div class="joinbox"><label>Games open on devices nearby</label><div id="nearlist">${nearListHTML()}</div></div>`:''}
-    ${ui.joinBox?`<div class="joinbox"><label for="jcode">Game code: join a game, or carry on one of yours on this phone</label><div style="display:flex;gap:8px"><input type="text" id="jcode" maxlength="5" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="e.g. k3x9q"><button class="btn won" data-act="joingo" style="flex:none">Join</button></div></div>`:''}
-    <div class="actions"><button class="btn alt" data-act="local">Pass and play on one phone</button></div>
+    ${ui.joinBox?`<div class="joinbox"><label for="jcode">${ui.asTable?'Game code (on the players\u2019 screens, in Connection)':'Game code: join a game, or carry on one of yours on this phone'}</label><div style="display:flex;gap:8px"><input type="text" id="jcode" maxlength="5" autocapitalize="off" autocomplete="off" spellcheck="false" placeholder="e.g. k3x9q"><button class="btn won" data-act="joingo" style="flex:none">Join</button></div></div>`:''}
+    <div class="actions"><button class="btn alt" data-act="local">Pass and play on one phone</button><button class="btn alt tablebtn" data-act="astable"><span>Use this device as the table</span><small>shows the board for a game on other devices</small></button></div>
     <details class="adv" ${ui.optsOpen?'open':''}><summary>Options</summary>
      <label>When hosting, I play as</label><div class="seg"><button data-act="hseat" data-s="A" class="${ui.hseat==='A'?'on':''}">Player 1 (first)</button><button data-act="hseat" data-s="B" class="${ui.hseat==='B'?'on':''}">Player 2</button></div>
      <label for="name2">Other player\u2019s name (one phone)</label><input type="text" id="name2" maxlength="8" value="${esc(LS.get('name2','Player 2'))}" autocomplete="off">
@@ -2304,26 +2642,43 @@ function homeHTML(){
     </details>
     <p class="sub" style="text-align:center;margin-bottom:0"><button data-act="primer" style="text-decoration:underline;color:#7a4a00;min-height:40px">How to play</button></p></div>
    ${gHomePanel()}
-   ${list.length?`<div class="panel" style="margin-top:14px"><h3 class="cin" style="margin-top:0">Your games</h3>${list.map(g=>`<div class="grow"><div class="gi"><b>${g.kind==='g'?gTitle(g):esc(g.names.A)+' vs '+esc(g.names.B)}</b><span>${esc(g.sum||'')}</span><span class="sub">${g.role==='local'?'One phone':(g.net.internet?NEAR.word(g.gid):'')+(g.net.internet&&g.net.sound?' + ':'')+(g.net.sound?'Sound':'')+(!g.net.internet&&!g.net.sound?'Not linked':'')} \u00b7 code <span class="code">${g.gid}</span></span></div><button class="pill" data-act="gopen" data-g="${g.gid}">Open</button><button class="pill ghost" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">\u2715</button></div>`).join('')}</div>`:''}
+   ${list.length?`<div class="panel" style="margin-top:14px"><h3 class="cin" style="margin-top:0">Your games</h3>${list.map(g=>`<div class="grow"><div class="gi"><b>${g.kind==='g'?gTitle(g):esc(g.names.A)+' vs '+esc(g.names.B)}</b><span>${esc(g.sum||'')}</span><span class="sub">${g.role==='local'?'One phone':g.table?'Table \u00b7 '+NEAR.word(g.gid):(g.net.internet?NEAR.word(g.gid):'')+(g.net.internet&&g.net.sound?' + ':'')+(g.net.sound?'Sound':'')+(!g.net.internet&&!g.net.sound?'Not linked':'')} \u00b7 code <span class="code">${g.gid}</span></span></div><button class="pill" data-act="gopen" data-g="${g.gid}">Open</button><button class="pill ghost" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">\u2715</button></div>`).join('')}</div>`:''}
   </div>`;
 }
 
 // ---------- overlays (modal layer) ----------
 function toastHTML(){ return ui.toastQ.length ? `<div class="toast" role="status"><div class="tx">${OWL.replace('class="owl"','style="width:34px;height:34px;flex:none"')}<div><b>${ui.toastQ[0].t}</b><div>${ui.toastQ[0].p}</div></div><button class="pill" data-act="toastok">Got it</button></div></div>` : ''; }
+// Redraw everything over the board. What was on screen before stays still, and keeps its scroll and open sections: another
+// device's move must not make an open sheet jump.
+const LK=new WeakMap(); let lkN=0;
+const lk=o=>{ if(!o) return 0; if(!LK.has(o)) LK.set(o,++lkN); return LK.get(o); };
+function layerKey(e){
+  if(e.dataset.act==='scrim') return 'sheet'+lk(ui.sheet);
+  if(e.matches('.recap')) return 'recap'+lk(G&&G.kind==='g'?gtui.recap:ui.recap);
+  const t=e.querySelector('h2,b'); return e.className+'|'+(e.matches('.toast') && e.querySelector('[data-act=toastok]') ? lk(ui.toastQ[0]) : t?t.textContent:'');
+}
 function renderLayer(){
-  const L=$('#layer'); let h='';
+  const L=$('#layer'), was=ui.layerWas||{}, now=ui.layerWas={};
+  const box=e=>e.matches('.recap')?e:e.querySelector('.sheet');
+  [...L.children].forEach(e=>{ const w=was[e.dataset.key], b=box(e); if(w && b){ w.top=b.scrollTop; w.open=[...b.querySelectorAll('details')].map(d=>d.open); } });
+  drawLayer(L);
+  [...L.children].forEach(e=>{ const k=layerKey(e), w=was[k], b=box(e); e.dataset.key=k; now[k]={}; if(!w) return;
+    e.classList.add('still'); if(b && w.open){ b.querySelectorAll('details').forEach((d,i)=>{ if(w.open[i]!==undefined) d.open=w.open[i]; }); b.scrollTop=w.top; } });
+}
+function drawLayer(L){
+  let h='';
   if(G && G.kind==='g' && !ui.home){ L.innerHTML=gLayer()+toastHTML(); return; }   // grand table: its own bars, sheets and overlays
   if(S && !ui.home){
     h+=turnbarHTML();
     const a=actorNow();
     if(S.phase==='over' && ui.overSeen!==S.v && !voteOK()) h+=overHTML();
-    else if(isNet() && !G.mySeat){ if(!(ui.sheet && ui.sheet.k==='seat')) h+=waitJoinHTML(); }
+    else if(isNet() && !G.mySeat && !(G.table && G.hostSeat)){ if(!(ui.sheet && ui.sheet.k==='seat')) h+=waitJoinHTML(); }
     else if(ui.gate) h+=`<div class="gate"><div>${ui.recap&&prefs.recap?recapHTML(ui.recap,true):''}${OWL.replace('class="owl"','style="width:90px;height:90px"')}<h2 class="cin">Pass to ${nm(ui.gate)}</h2><p style="color:var(--dim)">It’s ${nm(ui.gate)}’s turn. Board flips to their side.</p><button class="btn won" data-act="gateok" style="margin:16px auto 0;min-width:220px">I’m ${nm(ui.gate)}, let’s go</button></div></div>`;
     else if((S.phase==='pending'||S.phase==='choose') && !ui.peek) h+=choiceHTML();
   }
   if(ui.sheet) h+=sheetHTML();
-  if(ui.invite && !ui.home) h+=`<div class="toast" style="bottom:150px"><div class="tx"><div><b>New game invite</b><div>${esc(ui.invite.name)} started a new game (code <span class="code">${ui.invite.gid}</span>).</div></div></div><div class="actions" style="grid-template-columns:1fr 1fr"><button class="btn won" data-act="invjoin">Join it</button><button class="btn alt" data-act="invno">Not now</button></div></div>`;
-  if(ui.recap && prefs.recap && !ui.gate && !ui.sheet && S && !ui.home) h+=recapHTML(ui.recap,false);
+  if(ui.invite && !ui.home) h+=`<div class="toast" style="bottom:150px"><div class="tx"><div><b>New game invite</b><div>${esc(ui.invite.name)} started a new game (code <span class="code">${ui.invite.gid}</span>).</div></div></div><div class="actions" style="grid-template-columns:1fr 1fr"><button class="btn won" data-act="invjoin">${G&&G.table?'Show it here':'Join it'}</button><button class="btn alt" data-act="invno">Not now</button></div></div>`;
+  if(ui.recap && prefs.recap && !ui.gate && !ui.sheet && S && !ui.home && !G.table) h+=recapHTML(ui.recap,false);      // (the table shows it beside the board)
   if(ui.toastQ.length) h+=`<div class="toast" role="status"><div class="tx">${OWL.replace('class="owl"','style="width:34px;height:34px;flex:none"')}<div><b>${ui.toastQ[0].t}</b><div>${ui.toastQ[0].p}</div></div><button class="pill" data-act="toastok">Got it</button></div></div>`;
   L.innerHTML=h;
 }
@@ -2332,18 +2687,25 @@ function turnbarHTML(){
   let msg='', small='';
   if(S.phase==='over'){ msg=S.winner.who==='tie'?'Shared victory':`${nm(S.winner.who)} wins`; small={military:'Military supremacy',science:'Scientific supremacy',civil:'Civilian victory'}[S.winner.how]; }
   else if(S.phase==='draft'){ msg=mine?`${nm(a)}: pick a wonder`:`Waiting for ${nm(a)}`; small=mine?'Tap a wonder, then confirm':'They’re drafting'; }
-  else if(S.phase==='play'){ msg=mine?`${nm(a)}’s turn`:`Waiting for ${nm(a)}`; small=mine?'Tap a glowing card':(isNet()?'Their move appears here as soon as it arrives':''); }
-  else { msg=mine?`${nm(a)}: make a choice`:`${nm(a)} is choosing`; }
+  else if(S.phase==='play'){ msg=mine?`${nm(a)}’s turn`:`Waiting for ${nm(a)}`; small=mine?(G.table?'Here, or on their own device':'Tap a glowing card'):(isNet()?'Their move appears here as soon as it arrives':''); }
+  else { msg=mine?`${nm(a)}: make a choice`:`${nm(a)} is choosing`; if(G.table){ const k=S.phase==='choose'?'':S.pending[0].k; if(mine) small='Here, or on their own device';
+    msg=k===''?`${nm(a)} chooses who starts Age ${ROM[S.age+1]}`:`${nm(a)} ${k==='token'?'takes a progress token':k==='library'?'keeps a Great Library token':k==='destroy'?'tears down a card':'rebuilds a discarded card'}`; } }
   if(watching() && S.phase!=='over'){ msg='Watching live'; small=`${nm(G.oneSeat)}\u2019s phone is playing both sides`; }
   const undoOK=canUndo(), vo=voteOK(), waitV=vo && Object.keys(S.vote.yes).length===1;
   let btn='';
   if(S.phase==='over') btn=`<button class="pill" data-act="showover">Scores</button>`;
   else if(S.phase==='draft' && mine && ui.sel && E.draftOptions(S).includes(ui.sel)) btn=`<button class="pill" data-act="dpick">Take ${WONDERS[ui.sel].n.replace(/^The /,'')}</button>`;
-  else if((S.phase==='pending'||S.phase==='choose') && ui.peek) btn=`<button class="pill" data-act="unpeek">Back to choice</button>`;
+  else if((S.phase==='pending'||S.phase==='choose') && ui.peek) btn=`<button class="pill" data-act="unpeek">${G.table?'Choose here':'Back to choice'}</button>`;
   return `<div class="turnbar"><div class="in"><div class="msg">${msg}${small?`<small>${small}</small>`:''}</div>
    ${undoOK?`<button class="pill ghost" data-act="undo" aria-label="Go back a turn">${ic('undo')}</button>`:''}<button class="pill ghost" data-act="log">Log</button>${btn}</div></div>`;
 }
-function canUndo(){ return !!(S && S.hist && S.hist.length && (S.mode==='two' ? !!seat() : !watching())); }
+function canUndo(){
+  if(!S || !S.hist || !S.hist.length || G.moved) return false;
+  if(G.table){ // only a turn that was played on this device, while it's the last one (its follow-up choices go with it)
+    const n=G.moves.length; let k=n-1; while(k>=0 && 'txmk'.includes(G.moves[k][0])) k--;
+    return n>0 && G.mineAt===n-1 && k>=G.mineFrom; }
+  return S.mode==='two' ? !!seat() : !watching();
+}
 function voteOK(){ return !!(S && S.vote && S.vote.v===S.v && S.vote.yes); }
 const lastTurnLabel = () => { const h=S.hist[S.hist.length-1]; return h ? (h.w?nm(h.w)+' ':'')+esc(h.t) : ''; };
 function castVote(w){
@@ -2352,7 +2714,7 @@ function castVote(w){
 function dropVote(w){ meta(N=>{ N.vote=null; N.log.push({w,t:'keeps playing (no take-back).',v:N.v}); }); }
 function voteSheet(){
   const by=S.mode==='two'?seat():'';
-  return `<h2 class="cin">Go back a turn?</h2><p>This rewinds the game to just before: <b>${lastTurnLabel()}</b></p><p class="sub">Any follow-up choices from that turn (tokens, tear-downs) are undone too. You can go back up to ${S.hist.length} turn${S.hist.length>1?'s':''}.${S.mode==='two'?' The other phone updates right away.':''}</p>
+  return `<h2 class="cin">Go back a turn?</h2><p>This rewinds the game to just before: <b>${lastTurnLabel()}</b></p><p class="sub">Any follow-up choices from that turn (tokens, tear-downs) are undone too. You can go back up to ${S.hist.length} turn${S.hist.length>1?'s':''}.${S.mode==='two'||G.table?' The other devices update right away.':''}</p>
    <div class="actions"><button class="btn main" data-act="vote" data-s="${by}">${ic('undo')} Go back a turn</button><button class="btn alt" data-act="close">Never mind</button></div>`;
 }
 function voteModalHTML(){
@@ -2362,6 +2724,8 @@ function voteModalHTML(){
 }
 function waitJoinHTML(){
   const L=LOOK[G.gid];
+  if(G.table) return `<div class="scrim center"><div class="sheet"><h2 class="cin">Looking for game ${G.gid}\u2026</h2><p>Keep the game open on a player\u2019s device${NEAR.has(G.gid)?', close by':', and check the code matches the one there (in Connection)'}.</p>
+   <p class="sub" id="netst">${NEAR.has(G.gid)?NEAR.line():'Internet: '+NET.status}</p><div class="actions"><button class="btn alt" data-act="joincancel">Cancel</button></div></div></div>`;
   if(L && !L.none) return `<div class="scrim center"><div class="sheet"><h2 class="cin">Looking up game ${G.gid}\u2026</h2><p>${NEAR.has(G.gid)?'Reading the game from the devices nearby.':'Reading the game from the relay.'}</p><div class="actions"><button class="btn alt" data-act="joincancel">Cancel</button></div></div></div>`;
   if(L) return `<div class="scrim center"><div class="sheet"><h2 class="cin">Game ${G.gid}</h2><p>Nothing has been sent with this code yet. Check it matches the code on the other phone. If it\u2019s an older game, open it on the other phone: it sends the game again and this phone picks it up.</p>
    <p class="sub" id="netst">${NEAR.has(G.gid)?NEAR.line():'Internet: '+NET.status}</p><div class="actions"><button class="btn alt" data-act="link">Connection settings</button><button class="btn alt" data-act="joincancel">Cancel</button></div></div></div>`;
@@ -2401,7 +2765,7 @@ function overHTML(){
    ${w.how==='civil'?'':'<p class="sub">Supremacy ends the game instantly; points are shown just for fun.</p>'}
    <table class="score"><tr><th></th><th>${nm('A')}</th><th>${nm('B')}</th></tr>${rows.map(([k,l])=>`<tr><td>${l}</td><td data-count="${sc.A[k]}">${sc.A[k]}</td><td data-count="${sc.B[k]}">${sc.B[k]}</td></tr>`).join('')}
    <tr class="tot"><td>Total</td><td data-count="${sc.A.total}">${sc.A.total}</td><td data-count="${sc.B.total}">${sc.B.total}</td></tr></table>
-   <div class="actions"><button class="btn won" data-act="rematch">Rematch</button><button class="btn alt" data-act="closeover">Look at the board</button></div></div></div>`;
+   <div class="actions">${G.table?'':'<button class="btn won" data-act="rematch">Rematch</button>'}<button class="btn alt" data-act="closeover">Look at the board</button></div></div></div>`;
 }
 
 // ---------- sheets ----------
@@ -2450,7 +2814,7 @@ function cardSheet(i){
   if(acc && S.phase==='play'){
     const u=E.uncovers(S,i), downs=u.filter(j=>!S.slots[j].up).length;
     acts+=`<p class="sub">${u.length?`Taking it opens ${u.length} card${u.length>1?'s':''} for ${nm(E.opp(who))}${downs?` (${downs} face-down, flipped when opened)`:''}.`:'Taking it opens no new cards.'}</p>`;
-    if(prefs.coach){ const ev=evalCard(i,who); if(ev.why.length) acts+=`<p class="sub">${OWL.replace('class="owl"','style="width:22px;height:22px;vertical-align:-6px"')} Coach: ${esc(ev.why.join(', '))}.</p>`; }
+    if(prefs.coach && !G.table){ const ev=evalCard(i,who); if(ev.why.length) acts+=`<p class="sub">${OWL.replace('class="owl"','style="width:22px;height:22px;vertical-align:-6px"')} Coach: ${esc(ev.why.join(', '))}.</p>`; }
     if(can){
       const dv=E.discardValue(S,who);
       acts+=`<div class="actions"><button class="btn main" data-act="build" data-i="${i}" ${q.ok?'':'disabled'}>Build${q.ok?` · ${q.total?q.total+(q.total===1?' coin':' coins'):'free'}`:`<small>need ${q.total-me.coins} more coins</small>`}</button>
@@ -2504,32 +2868,34 @@ function menuHTML(){
   let link='';
   if(!net) link=`<p class="sub">Both players share this phone. Want to each use your own phone?</p><div class="actions"><button class="btn won" data-act="upgrade">Play on two phones\u2026</button></div>`;
   else {
-    link=`<p class="sub">Code <span class="code">${G.gid}</span> \u00b7 you are <b>${nm(G.mySeat)}</b> \u00b7 ${modeLabel()}</p><div class="actions"><button class="btn alt" data-act="link">Connection & sound\u2026</button>`;
-    if(watching()) link+=`<button class="btn alt" data-act="takeover">Take over: play both sides on this phone</button>`;
+    link=`<p class="sub">Code <span class="code">${G.gid}</span> \u00b7 ${G.table?'this device is the table: it shows the board, and the player to move can play here':`you are <b>${nm(G.mySeat)}</b> \u00b7 ${modeLabel()}`}</p><div class="actions"><button class="btn alt" data-act="link">${NEAR.on||G.table?'Connection\u2026':'Connection & sound\u2026'}</button>`;
+    if(G.table) ;
+    else if(watching()) link+=`<button class="btn alt" data-act="takeover">Take over: play both sides on this phone</button>`;
     else if(G.oneSeat) link+=`<button class="btn won" data-act="twophones">Switch back to two phones</button>`;
     else link+=`<button class="btn alt" data-act="onephone">Switch to one phone<small>this phone plays both sides; the other watches</small></button>`;
     link+='</div>';
   }
   return `<h2 class="cin">Menu</h2><h3 class="cin">Phones</h3>${link}
    <h3 class="cin">Help</h3>
-   <div class="row"><span>Coach tips & suggestions</span><button class="switch ${prefs.coach?'on':''}" data-act="pref" data-p="coach" aria-label="Coach"></button></div>
+   ${G.table?'':`<div class="row"><span>Coach tips & suggestions</span><button class="switch ${prefs.coach?'on':''}" data-act="pref" data-p="coach" aria-label="Coach"></button></div>
    <div class="row"><span>Flip board to whoever\u2019s turn it is</span><button class="switch ${prefs.flip?'on':''}" data-act="pref" data-p="flip" aria-label="Flip"></button></div>
    <div class="row"><span>\u201cPass the phone\u201d screen</span><button class="switch ${prefs.gate?'on':''}" data-act="pref" data-p="gate" aria-label="Pass screen"></button></div>
-   <div class="row"><span>Flash the screen when it’s my turn<br><small class="sub">Two-phone games</small></span><button class="switch ${prefs.flash?'on':''}" data-act="pref" data-p="flash" aria-label="Turn flash"></button></div>
+   <div class="row"><span>Flash the screen when it’s my turn<br><small class="sub">Two-phone games</small></span><button class="switch ${prefs.flash?'on':''}" data-act="pref" data-p="flash" aria-label="Turn flash"></button></div>`}
    <div class="row"><span>Turn recap animation<br><small class="sub">What each turn added: production, coins, points</small></span><button class="switch ${prefs.recap?'on':''}" data-act="pref" data-p="recap" aria-label="Turn recap"></button></div>
-   <div class="row"><span>Reset one-time rule tips</span><button class="pill ghost" data-act="resettips">Reset</button></div>
+   ${G.table?'':'<div class="row"><span>Reset one-time rule tips</span><button class="pill ghost" data-act="resettips">Reset</button></div>'}
    ${net?'':`<h3 class="cin">Players</h3><div style="display:grid;grid-template-columns:1fr 1fr;gap:8px"><input type="text" id="rnA" maxlength="8" value="${nm('A')}" aria-label="Player 1 name"><input type="text" id="rnB" maxlength="8" value="${nm('B')}" aria-label="Player 2 name"></div><div class="actions"><button class="btn alt" data-act="rename">Save names</button></div>`}
    <div class="actions"><button class="btn alt" data-act="rules">Rules & icon guide</button><button class="btn alt" data-act="primer">Quick tutorial</button>
-   <button class="btn alt" data-act="home">Home: all games</button><button class="btn alt" data-act="askrematch">New game, same players</button></div>`;
+   <button class="btn alt" data-act="home">Home: all games</button>${G.table?'':'<button class="btn alt" data-act="askrematch">New game, same players</button>'}</div>`;
 }
 function linkSheet(){
   if(!isNet()) return `<h2 class="cin">One phone</h2><p>This game is pass-and-play on this phone. To use two phones, open the menu and choose <b>Play on two phones</b>; the other phone catches up on every move so far.</p><div class="actions"><button class="btn won" data-act="upgrade">Play on two phones\u2026</button></div>`;
   const snd=SND.available();
-  return `<h2 class="cin">Connection</h2><p class="sub">Game code <span class="code" style="font-size:20px">${G.gid}</span> \u00b7 you are <b>${nm(G.mySeat||G.hostSeat||'A')}</b></p>
-   <div class="shash"><span><b style="font:inherit;color:inherit;letter-spacing:0">Game check</b><br><small class="sub">Move <span id="smove">${G.moves.length}</span>. Both phones should show the same code.</small></span><b id="shash">${P.stateHash(S)}</b></div>
+  return `<h2 class="cin">Connection</h2><p class="sub">Game code <span class="code" style="font-size:20px">${G.gid}</span> \u00b7 ${G.table?'this device is the <b>table</b>':`you are <b>${nm(G.mySeat||G.hostSeat||'A')}</b>`}</p>
+   ${SYNC.modeRow()}
+   <div class="shash"><span><b style="font:inherit;color:inherit;letter-spacing:0">Game check</b><br><small class="sub">Move <span id="smove">${G.moves.length}</span>. Every device should show the same code.</small></span><b id="shash">${P.stateHash(S)}</b></div>
    <div class="row"><span><b>${NEAR.has(G.gid)?'Nearby':'Internet'}</b><br><small class="sub" id="netst">${netLine()}</small></span>${NEAR.has(G.gid)?'':`<button class="switch ${G.net.internet?'on':''}" data-act="tnet" aria-label="Internet"></button>`}</div>
-   ${alertsHTML()}
-   ${snd?`<div class="row"><span><b>Sound</b><br><small class="sub">Chirps from speaker to microphone. Keep phones within a metre or so.</small></span><button class="switch ${G.net.sound?'on':''}" data-act="tsnd" aria-label="Sound"></button></div>
+   ${G.table?'':alertsHTML()}
+   ${snd&&!G.table?`<div class="row"><span><b>Sound</b><br><small class="sub">Chirps from speaker to microphone. Keep phones within a metre or so.</small></span><button class="switch ${G.net.sound?'on':''}" data-act="tsnd" aria-label="Sound"></button></div>
    <details class="adv"><summary>Sound settings & diagnostics</summary>
    <label class="sub" for="sproto" style="display:block;margin-top:6px">Sound mode (each phone hears every mode automatically)</label>
    <select id="sproto">${SND.PROTOS.map(([k,l])=>`<option value="${k}" ${SND.opt.proto===k?'selected':''}>${l}</option>`).join('')}</select>
@@ -2631,7 +2997,7 @@ function recapHTML(r, inGate){
    ${r.mil?`<div class="rchips" style="margin-top:6px">${r.mil}</div>`:''}
    ${inGate?'':'<div class="rtap">Tap to close</div>'}</div>`;
 }
-function tip(k){ if(!prefs.coach || prefs.seen[k] || !TIPS[k] || quiet()) return; prefs.seen[k]=1; savePrefs(); ui.toastQ.push({t:TIPS[k][0],p:TIPS[k][1]}); }
+function tip(k){ if((G && G.table) || !prefs.coach || prefs.seen[k] || !TIPS[k] || quiet()) return; prefs.seen[k]=1; savePrefs(); ui.toastQ.push({t:TIPS[k][0],p:TIPS[k][1]}); }
 
 // ---------- animation ----------
 function captureRects(){ const m={}; document.querySelectorAll('#pyr .card').forEach(n=>{ m[n.dataset.i]=n.getBoundingClientRect(); }); return m; }
@@ -2673,7 +3039,7 @@ function sparks(el){ if(!el||RM) return; const r=el.getBoundingClientRect(); for
   n.style.cssText=`left:${r.left+r.width/2}px;top:${r.top+r.height/2}px;--dx:${Math.cos(a)*d}px;--dy:${Math.sin(a)*d}px`; $('#fx').appendChild(n); setTimeout(()=>n.remove(),950); } }
 function confetti(){ if(RM) return; const cols=['#e5b44f','#c0392b','#2f6fb5','#2f8f5b','#7d4aa0','#f7f0e1']; for(let k=0;k<90;k++){ const n=document.createElement('div'); n.className='confetti';
   n.style.cssText=`left:${Math.random()*100}vw;background:${cols[k%6]};animation-duration:${2.2+Math.random()*2}s;animation-delay:${Math.random()*.8}s`; $('#fx').appendChild(n); setTimeout(()=>n.remove(),5200); } }
-function countUp(){ if(ui.countedV===S.v) return; ui.countedV=S.v; document.querySelectorAll('[data-count]').forEach((n,k)=>{ const to=+n.dataset.count; if(RM){ n.textContent=to; return; } n.textContent='0'; const t0=performance.now()+k*40;
+function countUp(){ if(!S || ui.countedV===S.v) return; ui.countedV=S.v; document.querySelectorAll('[data-count]').forEach((n,k)=>{ const to=+n.dataset.count; if(RM){ n.textContent=to; return; } n.textContent='0'; const t0=performance.now()+k*40;
   const step=t=>{ const p=Math.min(1,Math.max(0,(t-t0)/900)); n.textContent=Math.round(to*p*(2-p)); if(p<1) requestAnimationFrame(step); }; requestAnimationFrame(step); }); }
 function turnFlash(){ const f=$('#fx'); if(!f) return; const n=document.createElement('div'); n.className='turnflash'+(RM?' calm':''); f.appendChild(n); setTimeout(()=>n.remove(),1400); }
 let toastTimer=null;
@@ -2687,15 +3053,18 @@ function setState(N, local){
   S=N; saveStore();
   const na=E.actor(S);
   if(!local && !quiet() && prefs.flash && P && P.id===N.id && isNet() && G.mySeat && !G.oneSeat && na===G.mySeat && pa!==G.mySeat && S.phase!=='over') turnFlash();
-  if(local && S.mode==='pass' && prefs.flip && prefs.gate && pa && na && na!==pa && S.phase!=='over') ui.gate=na;
-  if((S.fx||[]).some(f=>f.k==='undo') || !P || P.id!==S.id) ui.recap=null;
-  if(prefs.recap && !quiet()){ const r=computeRecap(P,S); if(r && r.players.some(p=>p.chips.length)){ ui.recap=r; clearTimeout(recapTimer); recapTimer=setTimeout(()=>{ if(ui.recap===r && !ui.gate){ ui.recap=null; renderLayer(); } }, RM?6000:5200); } }
+  if(local && S.mode==='pass' && !G.table && prefs.flip && prefs.gate && pa && na && na!==pa && S.phase!=='over') ui.gate=na;
+  if((S.fx||[]).some(f=>f.k==='undo') || !P || P.id!==S.id) ui.recap=ui.tlast=null;
+  // the state changed under this device's hands: whatever was half chosen goes
+  if(P && P!==S){ ui.sel=ui.csel=null; if(ui.sheet && ui.sheet.k==='vote') ui.sheet=null; }
+  const ownElsewhere = !local && isNet() && G.mySeat && !G.oneSeat && pa===G.mySeat && P.v===S.v-1;      // my own move, played on another device
+  if(prefs.recap && !quiet() && !ownElsewhere){ const r=computeRecap(P,S); if(r && r.players.some(p=>p.chips.length)){ r.by=pa; ui.recap=ui.tlast=r; clearTimeout(recapTimer); recapTimer=setTimeout(()=>{ if(ui.recap===r && !ui.gate){ ui.recap=null; renderLayer(); } }, RM?6000:5200); } }
   if(na) ui.lastActor=na;
   if(S.phase!=='play') ui.sheet = ui.sheet && ['menu','rules','log','city','winfo','tinfo','syncinfo','primer','discards','trackinfo','vote','cinfo','seat','link'].includes(ui.sheet.k)?ui.sheet:null;
   else if(ui.sheet && ui.sheet.k==='card' && S.slots[ui.sheet.i] && S.slots[ui.sheet.i].t) ui.sheet=null;
   if(ui.sheet && ui.sheet.k==='vote' && P && P.vote && P.vote.v===P.v && !voteOK()) ui.sheet=null;
-  if(!P || P.phase!=='draft' || S.phase!=='draft') ui.sel=null;
   if(S.phase!=='pending' && S.phase!=='choose') ui.peek=false;
+  else if(G.table && P!==S) ui.peek=true;             // on the table a choice opens when the player taps "Choose here"
   render(P);
   if(S.phase==='over' && ui.overSeen!==S.v) setTimeout(countUp,60);
 }
@@ -2705,7 +3074,8 @@ function summarize(g,s){
   try{ s=s||P.replay(g); }catch(e){ return; }
   const a=E.actor(s), n=g.names;
   g.sum = s.phase==='over' ? (s.winner.who==='tie'?'Finished: shared victory':`Finished: ${n[s.winner.who]} won`)
-    : !g.mySeat && g.role==='join' ? 'Waiting for the host\u2019s invite'
+    : g.table && !g.hostSeat ? 'Looking for the game'
+    : !g.mySeat && !g.table && g.role==='join' ? 'Waiting for the host\u2019s invite'
     : s.phase==='draft' ? `Drafting \u00b7 ${n[a]} to pick` : `Age ${ROM[s.age]} \u00b7 ${n[a]}\u2019s turn`;
 }
 function saveStore(){ if(G && S){ G.updated=Date.now(); summarize(G,S); } LS.set('games',games); LS.set('cur', G && !ui.home ? G.gid : null); }
@@ -2720,42 +3090,48 @@ function safeReplay(g){
 }
 function openGame(gid){
   G=games[gid]; if(!G) return;
+  ui.asTable=ui.joinBox=false; ui.toastQ=[]; window.scrollTo(0,0);     // a new screen: from the top, without the last one's notices
   if(ui.nearBox){ ui.nearBox=false; NEAR.browse(null); }
+  if(ui.invite && ui.invite.gid===gid) ui.invite=null;
   if(G.kind==='g') return gOpenGame(gid);
+  ui.tlast=ui.csel=null; ui.peek=!!G.table;
   S=decorate(safeReplay(G)); applied=G.moves.length;
   ui.home=false; ui.overSeen=S.phase==='over'?S.v:null; ui.lastFx=S.v; ui.gate=null; ui.recap=null; ui.sheet=null; ui.sel=null; ui.lastActor=E.actor(S);
   if(G.net.internet){ ui.quietUntil=Date.now()+4000; ui.quietCap=Date.now()+6000; NET.connect(G.gid); } else NET.disconnect();
   saveStore(); render();
   if(looking(G) && G.net.internet && !LOOK[G.gid]) startLook(G);
-  if(isNet() && G.mySeat){ const lines=[]; const al=alertLine(); if(al) lines.push(al); if(G.net.internet){ lines.push(P.msgR(G)); NET.publish(G.gid,lines); } else if(al) sendAll(lines); }
+  if(G.table && !G.hostSeat && G.net.internet) tableLook(G);
+  if(isNet() && (G.mySeat || G.table)){ const lines=[]; const al=alertLine(); if(al) lines.push(al); if(G.net.internet){ lines.push(P.msgR(G)); NET.publish(G.gid,lines); } else if(al) sendAll(lines); }
 }
-function goHome(){ ui.home=true; ui.sheet=null; if(!(ui.joining)) { NET.disconnect(); if(SND.started) SND.stop(); } G=null; S=null; saveStore(); render(); }
+function goHome(){ ui.home=true; ui.sheet=null; ui.invite=null; ui.toastQ=ui.toastQ.filter(q=>!/data-act="glinv"/.test(q.p)); if(!(ui.joining)) { NET.disconnect(); if(SND.started) SND.stop(); } G=null; S=null; saveStore(); render(); window.scrollTo(0,0); }
 // ---------- local moves ----------
 function act(a){
   if(a.type==='revert' ? !canUndo() : !canAct()) return;
   if(a.type==='revert') a.by = isNet()? G.mySeat : null;
   let code, N;
   try{ code=P.encode(S,a); N=E.apply(S,a); }catch(e){ toastNow('Not allowed', esc(e.message)); return; }
-  const before=E.actor(S);
+  const before=E.actor(S), i=G.moves.length;
+  if(G.mineAt!==i-1) G.mineFrom=i; G.mineAt=a.type==='revert'?-1:i;       // what was played on this device (the table takes back only that)
   G.moves.push(code); applied=G.moves.length; decorate(N);
   setState(N,true);
   if(isNet()){ sendMove(G.moves.length-1); if(a.type!=='revert') turnAlert(before, N); }
 }
 function alertUrl(seat){ const q=new URLSearchParams({g:G.gid,s:seat,h:G.hostSeat||'A',a:G.names.A,b:G.names.B}); return location.origin+location.pathname+'?'+q.toString(); }
 function turnAlert(before, N){   // push to the other player's ntfy topic when the turn passes to them
-  if(!G.net.internet || G.oneSeat || !G.mySeat) return;
-  const other=E.opp(G.mySeat), id=(G.alertIds||{})[other]; if(!id) return;
+  const me=G.table?before:G.mySeat;            // a table device plays for the player whose turn it was
+  if(!G.net.internet || G.oneSeat || !me) return;
+  const other=E.opp(me), id=(G.alertIds||{})[other]; if(!id) return;
   const over=N.phase==='over', next=E.actor(N);
   if(!over && (next!==other || before===other)) return;
   if(NET.here(other)) return;                  // they're looking at the game right now: no push needed
-  const what=N.log.filter(l=>l.v===N.v).map(l=>(l.w?N.names[l.w]+' ':'')+l.t).join(' ').slice(0,180) || (N.names[G.mySeat]+' moved.');
+  const what=N.log.filter(l=>l.v===N.v).map(l=>(l.w?N.names[l.w]+' ':'')+l.t).join(' ').slice(0,180) || (N.names[me]+' moved.');
   ALERT.push(id, over?'Marvels: game over':'Marvels: your turn', (over?what+' Open to see the final score.':what)+` · check ${P.stateHash(N)}`, alertUrl(other));
 }
 function castVote(){ ui.sheet=null; act({type:'revert'}); }
 function meta(fn){ fn(G); decorate(S); saveStore(); render(); }
 function sendMove(i){
   const m=P.msgM(G,i,P.check(S)), al=alertLine();
-  if(G.net.internet){ const lines=[m]; if(al) lines.unshift(al); if(G.role==='join'&&!G.sentJnet&&G.hostSeat){ lines.unshift(P.msgJ(G)); G.sentJnet=true; } NET.publish(G.gid,lines); }
+  if(G.net.internet){ const lines=[m]; if(al) lines.unshift(al); if(G.role==='join'&&!G.table&&!G.sentJnet&&G.hostSeat){ lines.unshift(P.msgJ(G)); G.sentJnet=true; } NET.publish(G.gid,lines); }
   if(G.net.sound && SND.started){ const lines=[m]; if(al) lines.unshift(al); if(G.role==='join'&&!G.sentJsnd){ lines.unshift(P.msgJ(G)); G.sentJsnd=true; } chirp(lines); }
   saveStore();
 }
@@ -2766,7 +3142,7 @@ function chirp(lines){           // pack short messages into chirps of up to ~12
   out.forEach(p=>SND.send(p)); G.sndLast=(G.sndLast||[]).concat(out).slice(-3); saveStore();
 }
 function checksOf(g){ let s=E.newGame({gid:g.gid,a:g.names.A,b:g.names.B}); return g.moves.map(c=>{ s=E.apply(s,P.decode(s,c)); return P.check(s); }); }
-const hello = () => G.role==='join' ? (G.hostSeat?P.msgJ(G):null) : P.msgN(G);
+const hello = () => G.role==='join' && !G.table ? (G.hostSeat?P.msgJ(G):null) : G.hostSeat?P.msgN(G):null;
 function alertLine(g, force){   // tell the other phone where to push my turn alerts (only when it changed)
   g=g||G; if(!g || !g.mySeat || g.role==='local') return null;
   const want=myAlert()||'-'; if(!force && g.sentA===want) return null;
@@ -2776,8 +3152,8 @@ function alertLine(g, force){   // tell the other phone where to push my turn al
 function fullSync(from=0){
   const h=hello(); if(!h) return [];
   // both names and the host seat, so a phone that only knows the code can ask which player it is
-  const ch=checksOf(G), lines=[P.msgN(G)]; if(G.role==='join' || G.joined) lines.push(P.msgJ(G)); for(let i=from;i<G.moves.length;i++) lines.push(P.msgM(G,i,ch[i]));
-  if(G.oneSeat) lines.push(P.msgX(G,G.oneSeat)); else if(G.hadX) lines.push(P.msgY(G,G.mySeat));
+  const ch=checksOf(G), lines=[P.msgN(G)]; if((G.role==='join' && !G.table) || G.joined) lines.push(P.msgJ(G)); for(let i=from;i<G.moves.length;i++) lines.push(P.msgM(G,i,ch[i]));
+  if(G.oneSeat) lines.push(P.msgX(G,G.oneSeat)); else if(G.hadX) lines.push(P.msgY(G,G.mySeat||G.hostSeat));
   if(G.mySeat && (prefs.alerts || G.sentA)) lines.push(alertLine(G,true));
   return lines;
 }
@@ -2790,13 +3166,14 @@ function sndLastLines(){   // what to re-chirp: the last chirps, or the invite p
 }
 function resend(){
   if(!isNet()) return; let did=[];
-  if(G.net.internet){ NET.publish(G.gid,fullSync()); did.push('internet'); }
+  if(G.net.internet){ SYNC.force(G); did.push(NEAR.has(G.gid)?'nearby':'internet'); }       // everyone takes this device's copy
   if(G.net.sound && SND.started){ const last=sndLastLines(); last.forEach(p=>SND.send(p)); did.push('sound'); }
   G.warn=null; saveStore(); render();
-  toastNow(did.length?'Resent':'Nothing to resend with', did.length?`Sent again by ${did.join(' and ')}.`:'Turn on internet or sound in Link settings.');
+  toastNow(did.length?'Resent':'Nothing to resend with', did.length?`Sent again by ${did.join(' and ')}.`:'Turn on internet or sound in Connection.');
 }
 // ---------- incoming ----------
 function onText(text, via, time){
+  gNote(text); if(SYNC.line(text)) return;
   if(gRoute(text, via, time)) return;            // grand table lobby and moves
   const m=P.parse(text); if(!m) return;
   let g=games[m.gid];
@@ -2804,23 +3181,21 @@ function onText(text, via, time){
   if(!g){
     if(m.type!=='N') return;
     if(ui.joining && via==='sound'){ g=games[m.gid]=makeGame({gid:m.gid,role:'join',net:{internet:false,sound:true}}); applyN(g,m); ui.joining=null; openGame(m.gid); toastNow('Joined!', `You\u2019re playing ${esc(m.name)}. Moves will chirp between the phones.`); return; }
-    if(G && isNet() && !ui.home){ ui.invite=Object.assign({},m,{via}); renderLayer(); }
+    if(G && isNet() && !ui.home){ ui.invite=Object.assign({},m,{via});
+      if(tableFollows(time)) joinInvite(); else renderLayer(); }
     return;
   }
   const cur = g===G; let changed=false, rewrite=false, newMoves=false;
   if(looking(g)) noteLook(g,m);
-  if(m.type==='N'){ /* a phone joining by code takes its seat in decideJoin(), once it has read the game */ }
-  else if(m.type==='J'){ if(g.role==='host'){ const s=E.opp(g.hostSeat); if(g.names[s]!==m.name||!g.joined){ const first=!g.joined; g.names[s]=m.name; g.joined=true; changed=true; if(first&&cur) toastNow(`${esc(m.name)} joined`, 'Connected. Moves now appear on both phones.'); } } }
+  if(m.type==='N'){ // (a phone joining by code takes its seat in decideJoin(), once it has read the game)
+    if(g.table && (g.hostSeat!==m.hostSeat || g.names[m.hostSeat]!==m.name)){ g.hostSeat=m.hostSeat; g.names[m.hostSeat]=m.name; if(!g.joined) g.names[E.opp(m.hostSeat)]='Guest'; changed=true; } }
+  else if(m.type==='J'){ if(g.role==='host' || (g.table && g.hostSeat)){ const s=E.opp(g.hostSeat); if(g.names[s]!==m.name||!g.joined){ const first=!g.joined; g.names[s]=m.name; g.joined=true; changed=true; if(first&&cur&&(!g.table||!quiet())) toastNow(`${esc(m.name)} joined`, g.table?'Everyone is here.':'Connected. Moves now appear on both phones.'); } } }
   else if(m.type==='M'){
-    if(m.i < g.moves.length){ const mine=g.moves[m.i];
-      if(mine===m.code){ /* already have it */ }
-      else if(mine[0]==='u' && m.code[0]!=='u'){ g.moves.length=m.i; g.moves.push(m.code); g.exp[m.i]=m.chk; rewrite=changed=newMoves=true; if(cur) toastNow('Take-back cancelled','Your take-back crossed with their move, so their move stands.'); }
-      else if(m.code[0]==='u' && mine[0]!=='u'){ /* their take-back lost the race; they will roll back */ }
-      else { g.warn=`The phones disagree about move ${m.i+1}. Tap Resend on the other phone.`; changed=true; }
-    } else {
-      g.buf[m.i]={code:m.code,chk:m.chk};
-      while(g.buf[g.moves.length]){ const k=g.moves.length, b=g.buf[k]; g.exp[k]=b.chk; g.moves.push(b.code); delete g.buf[k]; changed=newMoves=true; }
-    }
+    const n0=g.moves.length, r=SYNC.move(g,m,via);
+    if(r && r.disagree!==undefined){ g.warn=`The phones disagree about move ${r.disagree+1}. Tap Resend on the other phone.`; changed=true; }
+    else if(r){ changed=true; rewrite=r.rewrite; newMoves=r.newMoves;
+      if(r.lost.length){ const from=n0-r.lost.length, here=g.mineAt>=from; if(g.mineAt>=from) g.mineAt=-1;
+        if(cur && (here || r.crossed)) r.crossed?toastNow('Take-back cancelled','The take-back crossed with the next move, so that move stands.'):toastNow('Already played','That turn had just been played on another device, so that move counts.'); } }
   }
   else if(m.type==='X'){ if(g.oneSeat!==m.seat){ g.oneSeat=m.seat; g.hadX=true; changed=true; if(cur && g.mySeat && g.mySeat!==m.seat) toastNow('Watching live', `${esc(g.names[m.seat])} is playing both sides on their phone. You\u2019ll see every move here.`); } }
   else if(m.type==='A'){ if(m.seat!==g.mySeat){ g.alertIds=g.alertIds||{}; if((g.alertIds[m.seat]||null)!==m.id){ g.alertIds[m.seat]=m.id; changed=true; } } }
@@ -2832,7 +3207,7 @@ function onText(text, via, time){
 // A phone asks for the moves it's missing ("I have n"): send what it lacks, or ask back when it has more than us.
 function handleR(g,m,via,time){
   if(via==='internet' && time && Date.now()/1000-time>120) return;           // an old request replayed by since=all
-  if(!g.mySeat && g.role!=='host') return;
+  if(!g.mySeat && g.role!=='host' && !(g.table && g.hostSeat)) return;
   const have=g.moves.length, was=G;
   const send=(lines)=>{ if(g.net.internet) NET.publish(g.gid,lines); if(via==='sound' && g.net.sound && SND.started && g===G) chirp(lines); };
   if(m.n < have || !m.n){ G=g; const lines=fullSync(m.n); G=was; send(lines); }
@@ -2842,12 +3217,18 @@ function handleR(g,m,via,time){
 // A phone that enters a code it doesn't have reads the game from the relay first. A fresh invite (no guest, no moves)
 // joins as the guest; a game under way asks "Which player are you?". Nothing found: ask any phone that has it to resend.
 const LOOK={};          // gid -> {N, J, read, none, t}
-const looking = g => !!(g && g.role==='join' && !g.mySeat);
+const looking = g => !!(g && g.role==='join' && !g.mySeat && !g.table);
+// The table device reads the whole log too when it doesn't know the game yet (this page may have seen it before, and the
+// live connection doesn't repeat anything).
+async function tableLook(g){
+  const hist=await NET.history(g.gid); if(!hist || g!==G || g.hostSeat || g.hostTag || g.started) return;
+  hist.forEach(r=>{ onText('=','internet',r.time); r.lines.forEach(t=>onText(t,'internet',r.time)); }); onText('=');
+}
 async function startLook(g){
   const L=LOOK[g.gid]={N:null,J:null,read:false,none:false}; renderLayer();
   const hist=await NET.history(g.gid);
   if(LOOK[g.gid]!==L || !looking(g)) return;
-  if(hist) hist.forEach(r=>r.lines.forEach(t=>onText(t,'internet',r.time)));
+  if(hist){ hist.forEach(r=>{ onText('=','internet',r.time); r.lines.forEach(t=>onText(t,'internet',r.time)); }); onText('='); }
   else await sleep(3000);                   // relay unreachable: go by what the live connection brings
   if(LOOK[g.gid]!==L) return;
   L.read=true; decideJoin(g);
@@ -2878,7 +3259,7 @@ function pickSeat(s){
   if(s!==h && !L.J) applyN(g,L.N);           // nobody has joined yet: take the open seat as a new guest
   else { Object.assign(g,{role:s===h?'host':'join',hostSeat:h,mySeat:s,joined:true,sentJnet:true}); g.names[h]=L.N.name; if(L.J) g.names[E.opp(h)]=L.J.name; }
   summarize(g); LS.set('games',games); openGame(g.gid);
-  toastNow(`You\u2019re ${esc(g.names[s])}`, `This phone plays ${esc(g.names[s])}\u2019s side now, at move ${g.moves.length}. If another device is still open as ${esc(g.names[s])}, play on just one of them.`);
+  toastNow(`You\u2019re ${esc(g.names[s])}`, `This device plays ${esc(g.names[s])}\u2019s side now, at move ${g.moves.length}. If another one is still open as ${esc(g.names[s])}, both can play: the first move counts.`);
 }
 function seatSheet(){
   const L=LOOK[G.gid]||{}, N=L.N; if(!N) return '';
@@ -2886,13 +3267,13 @@ function seatSheet(){
   const btn=(s,cls)=>`<button class="btn ${cls}" data-act="seatpick" data-s="${s}">${s===h?esc(N.name):guest?esc(guest):'Join as '+esc(P.cleanName(myName)||'Guest')}<small style="display:block;font-weight:500;opacity:.8">${s===h?'started the game':guest?'joined the game':'the open seat'}</small></button>`;
   return `<h2 class="cin">Found game ${G.gid}</h2><p>${esc(N.name)} vs ${guest?esc(guest):'an open seat'} \u00b7 ${n} move${n===1?'':'s'} so far.</p><h3 class="cin">Which player are you?</h3>
    <div class="actions" style="grid-template-columns:1fr 1fr">${btn(h,'main')}${btn(o,'won')}</div>
-   <p class="sub">This phone takes over that player\u2019s side and catches up on every move. If another device is still open as the same player, play on just one of them.</p>
+   <p class="sub">This device plays that player\u2019s side and catches up on every move. Another one may stay open as the same player: the first move counts.</p>
    <div class="actions"><button class="btn alt" data-act="joincancel">Cancel</button></div>`;
 }
 function applyN(g,m){ g.hostSeat=m.hostSeat; g.mySeat=E.opp(m.hostSeat); g.names[m.hostSeat]=m.name; g.names[g.mySeat]=P.cleanName(myName)||'Guest';
   if(g.net.internet && !g.sentJnet){ NET.publish(g.gid,[P.msgJ(g),alertLine(g)].filter(Boolean)); g.sentJnet=true; } }
 function syncCurrent(rewrite, newMoves){
-  let N=S, start=applied;
+  let N=S, start=applied; const own=!!G.mySeat && !G.oneSeat && !rewrite && start===G.moves.length-1 && E.actor(S)===G.mySeat;    // one move, my own: played on another device
   if(rewrite){ N=E.newGame({gid:G.gid,a:G.names.A,b:G.names.B,created:G.created}); start=0; }
   for(let i=start;i<G.moves.length;i++){
     try{ N=E.apply(N,P.decode(N,G.moves[i])); }
@@ -2900,7 +3281,7 @@ function syncCurrent(rewrite, newMoves){
     const x=G.exp[i]; if(x){ if(x!==P.check(N)) G.warn=`Move ${i+1} doesn\u2019t match the other phone. Tap Resend on either phone.`; else { delete G.exp[i]; if(i===G.moves.length-1) G.warn=null; } }
   }
   applied=G.moves.length; decorate(N);
-  if(newMoves && !quiet()){ try{ if(navigator.userActivation && navigator.userActivation.hasBeenActive && navigator.vibrate) navigator.vibrate(40); }catch(_){} }
+  if(newMoves && !own && !quiet()){ try{ if(navigator.userActivation && navigator.userActivation.hasBeenActive && navigator.vibrate) navigator.vibrate(40); }catch(_){} }
   if(N!==S) setState(N,false); else { saveStore(); render(); }
 }
 // ===== GRAND TABLE: screens and one-phone play =====
@@ -3038,6 +3419,33 @@ table.gx-sc.cols tr.tot td{font-weight:800;font-size:17px;border-bottom:0}
 .gx-main .coach h3{padding-right:40px;overflow-wrap:anywhere}
 .gx-main,.gx-chip,.gx-wr,table.gx-sc,.gx-price,.gx-nb{font-variant-numeric:lining-nums}
 .gx-pend .citem,.gx-hi .citem{min-height:46px}
+/* table device: every city at once */
+.gx-order{display:flex;flex-wrap:wrap;gap:0 6px}.gx-order i{font-style:normal;color:var(--gold2)}
+.gx-tg{display:grid;grid-template-columns:minmax(0,1fr);gap:8px;margin:8px 0;align-items:stretch}
+.gx-tp{margin:0;display:flex;flex-direction:column;gap:5px}
+.gx-tp .crow1{flex-wrap:wrap;gap:3px 8px}.gx-tp .pname{flex:1 1 84px;font-size:15px}.gx-tp .pname .ic{width:14px;height:14px;margin-right:3px;opacity:.8}
+.gx-tp .stat{font-size:17px;gap:2px}.gx-tp .stat>b{font-size:15px}
+.gx-tp .st{flex:none;height:20px;min-width:20px;padding:0 5px;border-radius:10px;display:inline-grid;place-items:center;font-size:12px;font-weight:800;line-height:1}
+.gx-tp .st.ok{background:#23754a;color:#fff}.gx-tp .st.ch{background:var(--gold);color:#3d2a06}.gx-tp .st.out{background:rgba(255,255,255,.14)}
+.gx-tp .st.wait{display:inline-flex;align-items:center;justify-content:center;gap:2px;padding:0 3px;background:rgba(0,0,0,.25)}.gx-tp .st.wait i{width:4px;height:4px;border-radius:50%;background:var(--gold2);animation:gxdot 1.2s ease-in-out infinite}
+.gx-tp .st.wait i:nth-child(2){animation-delay:.2s}.gx-tp .st.wait i:nth-child(3){animation-delay:.4s}
+.gx-tp.on{box-shadow:inset 0 0 0 2px var(--gold)}.gx-tp.win{box-shadow:inset 0 0 0 3px var(--gold2),0 0 22px rgba(247,217,138,.4)}
+.gx-tp .crow2,.gx-tp .crow3{margin-top:0;gap:3px 7px}.gx-tp .crow3:empty{display:none}
+.gx-tp .gx-bh{margin-top:0;justify-content:space-between}.gx-tp .gx-bh b{font-size:12px}.gx-tp .gx-board{margin-top:0;gap:4px}.gx-tp .gx-board .wmini{min-height:46px;padding:3px 5px}
+.gx-tp .lst{margin-top:auto;font-size:13px;color:var(--dim);line-height:1.2;min-height:1.2em}.gx-tp .lst b{color:var(--ink);font-weight:700}
+.gx-ti{border-radius:var(--r);padding:8px 10px;background:rgba(0,0,0,.18);box-shadow:inset 0 0 0 1px var(--line)}
+.gx-ti h3{margin:0 0 4px;font-size:14px;color:var(--gold2)}.gx-ti .gx-tk{min-height:52px;min-width:56px;padding:4px 3px}
+.gx-ti .gx-chg{margin-top:8px}.gx-ti .pill{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line);min-height:36px}
+@media (max-width:699px){.gx-t4,.gx-t5,.gx-t6,.gx-t7{grid-template-columns:repeat(2,minmax(0,1fr))}.gx-ti{grid-column:1/-1}.gx-t4 .gx-bh,.gx-t5 .gx-bh,.gx-t6 .gx-bh,.gx-t7 .gx-bh{display:none}.gx-tg:not(.gx-t3) .lb{display:none}}
+@media (min-width:700px){.gx-tg{grid-template-columns:repeat(2,minmax(0,1fr))}.gx-t4 .gx-ti,.gx-t6 .gx-ti{grid-column:1/-1}
+.gx-tp .tbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(112px,1fr));gap:4px}.gx-tp .cnt{display:none}
+.gx-t6 .tbs,.gx-t7 .tbs{display:flex;flex-wrap:wrap}.gx-t6 .tb>b,.gx-t7 .tb>b{display:none}.gx-t6 .tb,.gx-t7 .tb{min-height:26px}
+.gx-t3 .gx-tp,.gx-t4 .gx-tp{min-height:calc(50vh - 200px)}.gx-t5 .gx-tp,.gx-t6 .gx-tp{min-height:calc(33vh - 72px)}.gx-t7 .gx-tp{min-height:calc(25vh - 54px)}
+.gx-t3 .tb,.gx-t4 .tb,.gx-t5 .tb{min-height:27px;font-size:13px}.gx-tp .pname{font-size:17px}.gx-tp .stat{font-size:19px}.gx-tp .crow2{font-size:16px}}
+@media (min-width:980px) and (orientation:landscape){.gx-t3{grid-template-columns:repeat(3,minmax(0,1fr))}.gx-t3 .gx-ti{grid-column:1/-1}.gx-t4,.gx-t6,.gx-t7{grid-template-columns:repeat(4,minmax(0,1fr))}.gx-t5{grid-template-columns:repeat(3,minmax(0,1fr))}.gx-t6 .gx-ti{grid-column:span 2}
+.gx-t5 .gx-tp,.gx-t6 .gx-tp,.gx-t7 .gx-tp{min-height:calc(50vh - 108px)}.gx-t5 .tb{min-height:23px;font-size:12px}.gx-tp .pname{font-size:15px}.gx-tp .stat{font-size:17px}.gx-tp .crow1{gap:3px 6px}
+.gx-t3 .gx-tp,.gx-t4 .gx-tp{min-height:calc(100vh - 300px)}.gx-t3 .gx-ti,.gx-t4 .gx-ti{display:flex;align-items:center;justify-content:center;gap:10px 18px;flex-wrap:wrap}.gx-t3 .gx-ti .gx-chg,.gx-t4 .gx-ti .gx-chg{margin-top:0}
+.gx-t3 .tb{min-height:28px;font-size:14px}.gx-t3 .pname{font-size:19px}.gx-t3 .stat{font-size:21px}.gx-t3 .crow2,.gx-t3 .crow3{font-size:17px}.gx-t3 .tbs{grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}}
 @media (max-width:359px){.gx-wide{display:none}.gx-top .sync{padding:4px 8px;font-size:12px}.gx-hand{gap:6px;--cw:calc((100vw - 38px)/4)}.gx-chip{padding:5px 6px 6px}.gx-who{width:96px;font-size:13px}.gx-rr .rname{flex-basis:62px}}
 </style>`);
 document.body.insertAdjacentHTML('afterbegin', `<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
@@ -3081,7 +3489,7 @@ function gtFollow(){
 }
 function gtReset(){
   clearTimeout(gtui.recapT);
-  Object.assign(gtui, {gid:G ? G.gid : null, vs:null, wars:[], warReplay:false, recap:null, recapT:0, recapShown:false, overSeen:!!(S && S.phase === 'over'), peek:false, csel:null, fxV:'', confV:'', cntV:''});
+  Object.assign(gtui, {gid:G ? G.gid : null, vs:null, wars:[], warReplay:false, warT:0, recap:null, recapT:0, recapShown:false, overSeen:!!(S && S.phase === 'over'), peek:!!(G && G.table), csel:null, fxV:'', confV:'', cntV:''});
 }
 function gtFresh(){ if(G && gtui.gid !== G.gid) gtReset(); gtFollow(); }
 function gOnOpen(){ gtReset(); gtFollow(); }
@@ -3174,17 +3582,55 @@ function gRender(prev){
   gtFresh();
   const vs = gtui.vs, over = S.phase === 'over';
   const sub = over ? 'Game over' : `Age ${ROM[S.age]} \u00b7 ${S.round === 7 ? 'extra round' : 'round ' + S.round + '/6'}`;
-  const mode = !gtLocal() && !G.mySeat ? ' \u00b7 watching' : '';
+  const mode = G.table ? ' \u00b7 table' : '';
   const top = `<header class="top gx-top"><button class="iconbtn" data-act="gtmenu" aria-label="Menu">${ic('menu')}</button>
     <h1>Marvels<small><span class="gx-wide">Grand table \u00b7 </span>${sub}${mode}</small></h1>${syncHTML()}<button class="iconbtn" data-act="gtrules" aria-label="Rules">${ic('book')}</button></header><div class="meander"></div>`;
   let h = top;
   if(G.warn) h += `<div class="bar2 bad"><div><b>Out of step.</b> ${esc(G.warn)}</div><button class="pill" data-act="link">Fix</button></div>`;
   if(!gtLocal() && G.net && G.net.sound && typeof SND !== 'undefined' && !SND.started) h += `<div class="bar2"><div>Sound is off on this phone.</div><button class="pill" data-act="link">Turn on</button></div>`;
-  h += gtStripHTML() + gtStatusHTML() + gtCoachHTML() + gtHandHTML();
-  if(vs) h += gtCityHTML(vs) + gtTradeHTML(vs);
-  h += '<div class="meander" style="margin-top:12px"></div>';
+  if(!gtLocal()) h += SYNC.banner(gBanner);
+  if(G.table) h += gtTableHTML();
+  else {
+    h += gtStripHTML() + gtStatusHTML() + gtCoachHTML() + gtHandHTML();
+    if(vs) h += gtCityHTML(vs) + gtTradeHTML(vs);
+    h += '<div class="meander" style="margin-top:12px"></div>';
+  }
   $('#app').innerHTML = `<div class="gx-main">${h}</div>`;
   gtFx(prev);
+}
+// The table device: every city side by side, in seat order. Only what is in the open: who has chosen and who hasn't, never
+// what, and no hands (nor anything worked out from them: prices, suggestions).
+function gtTableHTML(){
+  const over = S.phase === 'over', n = S.seats.length;
+  const ord = [S.seats[0]]; while(ord.length < n) ord.push(gtPassTo(ord[ord.length - 1]));
+  const pass = over ? '<span>The final count is in.</span>' : `<span class="gx-order">Hands pass to the ${S.age === 2 ? 'right' : 'left'}: ${ord.concat(ord[0]).map(s => `<b>${gtNm(s)}</b>`).join('<i>\u2192</i>')}</span>`;
+  const toks = (S.board || []).map(t => `<button class="gx-tk" data-act="gttok" data-t="${t}" aria-label="${TOKENS[t].n}">${tokIc(t)}<span>${TOKENS[t].n}</span></button>`).join('');
+  return `<div class="gx-pass">${ic('gtpass', S.age === 2 ? 'flip' : '')}${pass}</div>
+   <div class="gx-tg gx-t${n}">${S.seats.map(gtPanelHTML).join('')}
+   <section class="gx-ti" aria-label="In the middle of the table"><div>${toks ? `<h3 class="cin">Progress tokens left</h3><div class="gx-tl">${toks}</div>` : '<h3 class="cin">No progress tokens left</h3>'}</div>
+    <div class="gx-chg"><button class="pill ghost" data-act="gtdisc">Discards (${S.discard.length})</button>${S.last && Object.keys(S.last).length ? '<button class="pill ghost" data-act="gtrecap">Last round</button>' : ''}</div></section></div>`;
+}
+function gtLastText(s){
+  const r = S.last && S.last[s]; if(!r) return '';
+  if(r.act === 'b' && CARDS[r.c]) return `Built <b>${CARDS[r.c].n}</b>`;
+  if(r.act === 'w') return `Built <b>wonder stage ${ROM[r.st] || ''}</b>`;
+  if(r.act === 's' && CARDS[r.c]) return `Sold <b>${CARDS[r.c].n}</b>`;
+  return '';
+}
+function gtPanelHTML(s){
+  const p = S.P[s], pr = EG.prodOf(S, s), fl = EG.flexOf(S, s), sy = [...EG.symbols(S, s)], sc = EG.scoreOf(S, s), sts = gtStages(s), home = EG.BOARDS[p.board].home, w = gtWait();
+  const pd = S.phase === 'pending' && S.pending[0], out = S.phase === 'pick' && !S.inRound.includes(s), win = S.phase === 'over' && ((S.winner && S.winner.who) || []).includes(s);
+  const st = pd ? (pd.who === s ? '<span class="st ch">choosing</span>' : '') : S.phase !== 'pick' ? '' : out ? '<span class="st out">sits out</span>'
+    : w.includes(s) ? '<span class="st wait" role="img" aria-label="still choosing"><i></i><i></i><i></i></span>' : '<span class="st ok" role="img" aria-label="has chosen">\u2713</span>';
+  const last = gtLastText(s), war = p.war.reduce((a, v) => a + v, 0);
+  const cnt = ['raw', 'man', 'civ', 'sci', 'com', 'mil', 'gld'].map(t => { const n = p.cards.filter(id => CARDS[id].t === t).length; return n ? `<i class="cc t-${t}">${n}</i>` : ''; }).join('');
+  return `<section class="city gx-tp ${(pd ? pd.who === s : S.phase === 'pick' && w.includes(s)) ? 'on' : ''} ${win ? 'win' : ''}" data-act="gtcity" data-s="${s}" id="gtcity-${s}" aria-label="${gtNm(s)}\u2019s city">
+   <div class="crow1" id="gtchip-${s}"><span class="pname">${gtIsBot(s) ? ic('gtbot') : ''}${gtNm(s)}</span>${st}<span class="stat" title="Coins" id="gtco-${s}">${coinIc(p.coins)}</span><span class="stat" title="Points so far">${vpIc(sc.total)}</span><span class="stat" title="Shields">${ic('shield')}<b>${EG.shields(S, s)}</b></span>${p.war.length ? `<span class="stat" title="Battle points">${ic('gtswords')}<b>${war > 0 ? '+' : war < 0 ? '\u2212' : ''}${Math.abs(war)}</b></span>` : ''}</div>
+   <div class="crow2">${RES.map(r => pr[r] ? `<span class="res" title="${RN[r]}">${ic(r)}${pr[r]}</span>` : '').join('')}${fl.map(f => `<span class="res flex" title="one of">${[...f].map(r => ic(r)).join('')}</span>`).join('')}<span class="syms">${sy.map(sciIc).join('')}${EG.wilds(S, s) ? '<span class="sci" style="font-weight:800;color:#233">?</span>' : ''}</span>${p.tok.map(tokIc).join(' ')}</div>
+   <div class="gx-bh"><b>${gtW(s)}</b><span>home ${ic(home)}</span></div>
+   <div class="gx-board">${sts.map((x, k) => `<button class="wmini ${k < p.stages ? 'built' : k === p.stages ? 'nx' : ''}" data-act="gtboard" data-s="${s}" aria-label="Stage ${ROM[k + 1]}${k < p.stages ? ', built' : ''}"><b><span class="lb">Stage </span>${ROM[k + 1]}${k < p.stages ? ' \u2713' : ''}</b><div class="wc">${k < p.stages ? '' : costHTML({cc:0, cr:x.cr}) + ' \u2192 '}${gtStEff(x)}</div></button>`).join('')}</div>
+   ${p.cards.length ? `<div class="crow3 cnt">${cnt}</div><div class="tbs">${builtHTML(p)}</div>` : ''}
+   ${last ? `<div class="lst">${last}</div>` : ''}</section>`;
 }
 function gtStripHTML(){
   const vs = gtui.vs, w = gtWait(), L = vs ? EG.left(S, vs) : null, R = vs ? EG.right(S, vs) : null, pend = S.phase === 'pending' && S.pending[0];
@@ -3237,7 +3683,7 @@ function gtCoachHTML(){
 function gtCoachText(){
   const vs = gtui.vs;
   if(S.phase === 'over') return {h:'Game over', p:'Tap <b>Scores</b> to see how the points broke down. Tap any player to look back at their city.'};
-  if(!vs) return {h:'Watching', p:`You\u2019re watching this table. Tap any player to look at their city. ${gtWait().length ? 'Waiting for ' + gtList(gtWait().map(gtNm)) + '.' : ''}`};
+  if(!vs) return null;
   if(S.phase === 'pending'){
     const pd = S.pending[0];
     if(!pd || pd.who !== vs) return {h:'One moment', p:`${pd ? gtNm(pd.who) : 'Someone'} has a choice to make before the hands pass on.`};
@@ -3337,10 +3783,14 @@ function gLayer(){
   if(!G || !G.started || !S) return ui.sheet ? gtSheetFrame() : '';
   let h = gtBarHTML();
   const gate = gtGateSeat(), pd = S.phase === 'pending' && S.pending[0];
-  if(gtui.wars.length) h += gtWarHTML(!!gate);
+  if(gtui.wars.length){
+    h += gtWarHTML(!!gate);
+    // nobody may be near the table device: it moves on by itself
+    if(G.table && gtui.warT !== gtui.wars[0] && !gtui.warReplay){ const a = gtui.warT = gtui.wars[0], g = G; setTimeout(() => { if(G === g && !ui.home && gtui.wars[0] === a && !gtui.warReplay) gtWarOK(); }, 12000); }
+  }
   else if(S.phase === 'over' && !gtui.overSeen) h += gtOverHTML();
   else if(gate) h += gtGateHTML(gate);
-  else if(pd && pd.who === gtui.vs && gtMine(pd.who) && !gtui.peek) h += gtPendHTML(pd);
+  else if(pd && (G.table || pd.who === gtui.vs) && gtMine(pd.who) && !gtui.peek) h += gtPendHTML(pd);
   else if(gtui.recap && prefs.recap){
     h += gtRecapHTML(false);
     if(!gtui.recapShown){ gtui.recapShown = true; const r = gtui.recap; clearTimeout(gtui.recapT); gtui.recapT = setTimeout(() => { if(gtui.recap === r){ gtui.recap = null; renderLayer(); } }, RM ? 15000 : 11000); }
@@ -3353,6 +3803,11 @@ function gtBarHTML(){
   const vs = gtui.vs, w = gtWait(), pd = S.phase === 'pending' && S.pending[0];
   let msg = '', small = '', btn = '';
   if(S.phase === 'over'){ const win = (S.winner && S.winner.who) || []; msg = win.length > 1 ? 'Shared win: ' + gtList(win.map(gtNm)) : gtNm(win[0]) + ' wins'; small = 'Grand table finished'; btn = '<button class="pill" data-act="gtscores">Scores</button>'; }
+  else if(G.table){
+    const here = pd && gtMine(pd.who), what = pd && (pd.k === 'token' ? 'a progress token' : pd.k === 'library' ? 'a token from the Great Library' : 'a card from the discard pile');
+    if(pd){ msg = `${gtNm(pd.who)} chooses ${what}`; small = here ? 'Here, or on their own device' : 'On their own device'; if(here && gtui.peek) btn = '<button class="pill" data-act="gtunpeek">Choose here</button>'; }
+    else { msg = !w.length ? 'Playing the round' : w.length === S.inRound.filter(s => !gtIsBot(s)).length && w.length > 1 ? 'Everyone chooses a card' : 'Waiting for ' + (w.length > 3 ? w.length + ' players' : gtList(w.map(gtNm))); small = `Age ${ROM[S.age]} \u00b7 ${S.round === 7 ? 'extra round, last card' : 'round ' + S.round + ' of 6'} \u00b7 each on their own device`; }
+  }
   else if(pd){ if(pd.who === vs && gtMine(vs)){ msg = `${gtNm(vs)}: make a choice`; small = pd.k === 'maus' ? 'Build a card from the discard pile' : 'Take a progress token'; if(gtui.peek) btn = '<button class="pill" data-act="gtunpeek">Choose</button>'; } else { msg = `${gtNm(pd.who)} is choosing`; small = 'Then the hands pass on'; } }
   else if(!vs){ msg = 'Watching'; small = w.length ? 'Waiting for ' + gtList(w.map(gtNm)) : ''; }
   else if(w.includes(vs) && gtMine(vs)){ msg = `${gtNm(vs)}: choose a card`; small = `Age ${ROM[S.age]} \u00b7 ${S.round === 7 ? 'extra round, last card' : 'round ' + S.round + ' of 6'} \u00b7 tap a card`; }
@@ -3446,10 +3901,10 @@ function gtOverHTML(){
   return `<div class="scrim center gx-hi"><div class="sheet" role="dialog" aria-modal="true"><div class="sx"><button class="close" data-act="gtoverclose" aria-label="Close">\u2715</button></div>
     <div class="banner"><svg viewBox="0 0 120 80"><g transform="translate(24 2) scale(3)">${LAUREL.replace('fill="#2f6fb5"', 'fill="#e5b44f"')}</g></svg>
     <h2 class="cin">${win.length > 1 ? gtList(win.map(gtNm)) + ' share the win!' : gtNm(win[0]) + ' wins!'}</h2><p class="sub">${tie}</p></div>${table}
-    <div class="actions"><button class="btn won" data-act="gtrematch">Rematch</button><button class="btn alt" data-act="gtoverclose">Look at the table</button><button class="btn alt" data-act="home">Home</button></div></div></div>`;
+    <div class="actions">${G.table ? '' : '<button class="btn won" data-act="gtrematch">Rematch</button>'}<button class="btn alt" data-act="gtoverclose">Look at the table</button><button class="btn alt" data-act="home">Home</button></div></div></div>`;
 }
 function gtCount(){
-  const key = G.gid + S.v; if(gtui.cntV === key) return; gtui.cntV = key;
+  if(!G || !S) return; const key = G.gid + S.v; if(gtui.cntV === key) return; gtui.cntV = key;
   document.querySelectorAll('[data-gtcount]').forEach((n, k) => { const to = +n.dataset.gtcount; if(RM || !to){ n.textContent = to; return; } n.textContent = '0'; const t0 = performance.now() + k * 18;
     const step = t => { const p = Math.min(1, Math.max(0, (t - t0) / 900)); n.textContent = Math.round(to * p * (2 - p)); if(p < 1) requestAnimationFrame(step); }; requestAnimationFrame(step); });
 }
@@ -3548,17 +4003,15 @@ function gtMenuHTML(){
   const loc = gtLocal();
   const sw = (p, label, sub) => `<button class="row gx-row" data-act="gtpref" data-p="${p}"><span>${label}${sub ? `<br><small class="sub">${sub}</small>` : ''}</span><span class="switch ${prefs[p] ? 'on' : ''}" aria-hidden="true"></span></button>`;
   return `<h2 class="cin">Menu</h2>
-   <p class="sub" style="padding-right:40px">${loc ? 'One phone: pass it around. Computer players choose on their own.' : `Table code <span class="code">${G.gid}</span> \u00b7 ${G.mySeat ? 'you are <b>' + gtNm(G.mySeat) + '</b>' : 'watching'}`}</p>
+   <p class="sub" style="padding-right:40px">${loc ? 'One phone: pass it around. Computer players choose on their own.' : `Table code <span class="code">${G.gid}</span> \u00b7 ${G.mySeat ? 'you are <b>' + gtNm(G.mySeat) + '</b>' : 'this device is the table: it shows every city, and choices made in the open can be made here'}`}</p>
    <div class="actions"><button class="btn alt" data-act="link">Connection</button></div>
    <h3 class="cin">Help</h3>
-   ${sw('coach', 'Coach tips & suggestions')}
-   ${loc ? sw('gate', '\u201cPass the phone\u201d screen', 'Hides the last hand between players') : sw('flash', 'Flash the screen when it\u2019s my turn')}
-   ${sw('recap', 'Round recap', 'What everyone did each round')}
+   ${G.table ? '' : sw('coach', 'Coach tips & suggestions') + (loc ? sw('gate', '\u201cPass the phone\u201d screen', 'Hides the last hand between players') : sw('flash', 'Flash the screen when it\u2019s my turn')) + sw('recap', 'Round recap', 'What everyone did each round')}
    <div class="actions" style="grid-template-columns:1fr 1fr">
     <button class="btn alt" data-act="gtrecap">Last round</button><button class="btn alt" data-act="gtwars" ${S.wars && Object.keys(S.wars).length ? '' : 'disabled'}>Last battles</button>
     <button class="btn alt" data-act="gtlog">Game log</button><button class="btn alt" data-act="gtdisc">Discards</button>
     <button class="btn alt" data-act="gtrules">Rules</button><button class="btn alt" data-act="gtprimer">How to play</button></div>
-   <div class="actions"><button class="btn alt" data-act="gtrematch">Rematch: new table, same players</button><button class="btn alt" data-act="home">Home: all games</button></div>`;
+   <div class="actions">${G.table ? '' : '<button class="btn alt" data-act="gtrematch">Rematch: new table, same players</button>'}<button class="btn alt" data-act="home">Home: all games</button></div>`;
 }
 function gtRulesHTML(){
   const g = (a, b) => `<span>${a}</span><span>${b}</span>`;
@@ -3639,22 +4092,25 @@ function gtFx(prev){
 }
 
 // ---------- state changes ----------
+function gtWarOK(){ const was = gtui.wars[0], replay = gtui.warReplay; gtui.wars = []; gtui.warReplay = false; render(); if(!replay && was && was === S.age - 1) setTimeout(gtAgeSplash, 120); }
+const gtPendKey = N => N.phase === 'pending' && N.pending[0] ? N.pending[0].who + N.pending[0].k : '';
 function gtResolved(P0, N){ return P0.phase === 'pick' && (N.phase !== 'pick' || N.round !== P0.round || N.age !== P0.age); }
-function gSetState(N, local){
+function gSetState(N, local, back){            // back: some picks were replaced, so N may be earlier than what was on screen: no recap, battles or flash
   const same = !!(G && S && N && gtui.gid === G.gid && S.id === N.id);
   const P0 = same ? S : null;
   S = N;
   if(!same) gtReset();
   saveStore();
-  const calm = quiet();
+  const calm = quiet() || back;
+  if(back){ gtui.wars = []; gtui.recap = null; clearTimeout(gtui.recapT); if(ui.sheet && ui.sheet.k === 'gtcard') ui.sheet = null; }
   if(P0){
     const ageEnd = N.age !== P0.age || (N.phase === 'over' && P0.phase !== 'over');
     if(ageEnd && !calm && N.wars && Object.keys(N.wars).length){ const a = N.wars[N.seats[0]].age; if(!gtui.wars.includes(a)){ gtui.wars = [a]; gtui.warReplay = false; } }
     if(gtResolved(P0, N)){
       gtui.csel = null;
-      if(!calm && prefs.recap){ clearTimeout(gtui.recapT); gtui.recap = {age:P0.age, round:P0.round}; gtui.recapShown = false; gtui.recapT = 0; }
+      if(!calm && prefs.recap && !G.table){ clearTimeout(gtui.recapT); gtui.recap = {age:P0.age, round:P0.round}; gtui.recapShown = false; gtui.recapT = 0; }
     }
-    if(N.phase !== P0.phase || N.round !== P0.round) gtui.peek = false;
+    if(N.phase !== P0.phase || N.round !== P0.round || gtPendKey(N) !== gtPendKey(P0)){ gtui.peek = !!G.table; gtui.csel = null; }     // (on the table a choice opens with "Choose here")
     if(N.phase === 'over' && P0.phase !== 'over') gtui.overSeen = false;
     if(!local && !calm && prefs.flash && !gtLocal() && G.mySeat && N.phase !== 'over'){
       const me = G.mySeat; if(EG.waiting(N).includes(me) && !EG.waiting(P0).includes(me)) turnFlash();
@@ -3665,21 +4121,7 @@ function gSetState(N, local){
   const sh = ui.sheet;
   if(sh && sh.k === 'gtcard' && (!P0 || sh.key !== gtKey() || sh.s !== gtui.vs || gtui.vs !== vs0 || !EG.waiting(S).includes(sh.s))) ui.sheet = null;
   if(gtGateSeat() && ui.sheet && ['gtcard', 'gtcity', 'gtcinfo', 'gtboard', 'gtdisc'].includes(ui.sheet.k)) ui.sheet = null;
-  gtKeepLayer(() => render(P0));
-}
-// Another phone's pick re-draws the layer: keep what stayed on screen still (no replayed slide-in), and keep a sheet's scroll and open sections.
-function gtKeepLayer(draw){
-  const L = $('#layer');
-  if(!L){ draw(); return; }
-  const kinds = ['.scrim', '.recap', '.gx-gate'], had = kinds.filter(q => L.querySelector(q));
-  const sh = L.querySelector('.sheet'), k0 = ui.sheet && ui.sheet.k;
-  const keep = sh && k0 ? {top:sh.scrollTop, open:[...sh.querySelectorAll('details')].map(d => d.open)} : null;
-  draw();
-  try{
-    for(const q of had){ const n = L.querySelector(q); if(n) [n, ...n.querySelectorAll('*')].forEach(e => { e.style.animation = 'none'; }); }
-    const sh2 = L.querySelector('.sheet');
-    if(keep && sh2 && ui.sheet && ui.sheet.k === k0){ sh2.querySelectorAll('details').forEach((d, i) => { if(keep.open[i]) d.open = true; }); sh2.scrollTop = keep.top; }
-  }catch(e){}
+  render(P0);
 }
 
 // ---------- the games list and home ----------
@@ -3736,8 +4178,8 @@ function gClick(a, d, t, ev){
     case 'gtback': if(ui.sheet && ui.sheet.back) openSheet(ui.sheet.back); else closeSheet(); return true;
     case 'gtcard': { const s = gtui.vs; if(!s || !S.hands[s] || !S.hands[s][+d.h]) return true; gtui.recap = null; openSheet({k:'gtcard', h:+d.h, s, key:gtKey()}); return true; }
     case 'gtdo': {
-      const s = gtui.vs, i = +d.h, m = d.m;
-      if(!s || !gtMine(s) || !gtWait().includes(s) || S.phase !== 'pick') { closeSheet(); return true; }
+      const s = gtui.vs, i = +d.h, m = d.m, sh = ui.sheet;
+      if(!s || !gtMine(s) || !gtWait().includes(s) || S.phase !== 'pick' || !sh || sh.k !== 'gtcard' || sh.key !== gtKey() || sh.h !== i) { closeSheet(); return true; }
       closeSheet();
       gAct({type:'pick', i, act:m}, s);
       return true; }
@@ -3746,10 +4188,10 @@ function gClick(a, d, t, ev){
     case 'gtrecap': ui.sheet = null; clearTimeout(gtui.recapT); gtui.recap = {}; gtui.recapShown = false; renderLayer(); return true;
     case 'gtrecapok': gtui.recap = null; clearTimeout(gtui.recapT); renderLayer(); return true;
     case 'gtwars': ui.sheet = null; if(S.wars && Object.keys(S.wars).length){ gtui.wars = [S.wars[S.seats[0]].age]; gtui.warReplay = true; } renderLayer(); return true;
-    case 'gtwarok': { const was = gtui.wars[0], replay = gtui.warReplay; gtui.wars = []; gtui.warReplay = false; render(); if(!replay && was && was === S.age - 1) setTimeout(gtAgeSplash, 120); return true; }
+    case 'gtwarok': gtWarOK(); return true;
     case 'gtscores': gtui.overSeen = false; gtui.cntV = ''; gtui.confV = G.gid + S.v; renderLayer(); setTimeout(gtCount, 60); return true;
     case 'gtoverclose': gtui.overSeen = true; renderLayer(); return true;
-    case 'gtrematch': ui.pending = () => gRematch(); openSheet({k:'confirm', title:'Rematch?', text:gtLocal() ? 'Starts a new table with the same players on this phone. This game stays in your list.' : 'Opens a new table with you as host. The others get an invite to join it.', ok:'New table'}); return true;
+    case 'gtrematch': if(G.table) return true; ui.pending = () => gRematch(); openSheet({k:'confirm', title:'Rematch?', text:gtLocal() ? 'Starts a new table with the same players on this phone. This game stays in your list.' : 'Opens a new table with you as host. The others get an invite to join it.', ok:'New table'}); return true;
     case 'gtcoachoff': prefs.coach = false; savePrefs(); render(); toastNow('Coach hidden', 'Turn it back on anytime from the menu.'); return true;
     case 'gtpref': prefs[d.p] = !prefs[d.p]; savePrefs(); gtFollow(); render(); return true;
     case 'gtpeek': gtui.peek = true; render(); return true;
@@ -3764,12 +4206,22 @@ function gClick(a, d, t, ev){
 
 // ===== GRAND TABLE: lobby, online and sound sync =====
 // Picks are simultaneous, so each seat has its own list of move codes (G.moves = {A:[...], ...}, with the sender's check
-// character for each in G.chk) and replay is a scheduler (EG.replay): the order picks arrive in doesn't change the result.
+// character for each in G.chk) and replay is a scheduler (gBuild): the order picks arrive in doesn't change the result.
 // Computer players never send anything: every phone works out their moves itself.
+//
+// Two devices may choose for the same seat (a player's phone and tablet, or the table device for a card from the discard
+// pile). Every device reads one message log, so they all follow one rule, SYNC's rule kept for each seat's list:
+//   THE FIRST PICK IN THE LOG FOR (seat, number) THAT FITS COUNTS. It fits when it was made on the state the game has
+//   when it is that seat's turn for it (a 'B' line before the M line says which: the state's 4-character hash; an older
+//   copy of the game only sends the M line's check character).
+// gLog(g) holds what this page has read of the log: the state after the picks that count so far, how many of each seat's
+// list those are, and picks that can't be judged yet. Anything after them in G.moves was chosen here and is on its way:
+// it gives way to another one that got into the log first, and is sent again until it is there.
 // Messages (16 chars max):
 //   L host's lobby (tag, name) · Q a phone asks for a seat (tag, name) · P the host seats someone (tag+name, * computer,
 //   - empty) · G the host starts (player count + computer seats) · M a move (seat, its index in that seat's list, code,
-//   check of the state it was made on) · A where to push a seat's alerts · R catch-up ("I have this many moves per seat").
+//   check of the state it was made on) · B before an M: its number in the seat's list and the state it was made on ·
+//   A where to push a seat's alerts · R catch-up ("I have this many moves per seat"). T (a switch) is SYNC's.
 // The tag is one random character per phone, so two guests with the same name can be told apart.
 const gB36 = (n,w) => n.toString(36).padStart(w,'0');
 const gTag = () => { const a=new Uint8Array(1); (self.crypto||crypto).getRandomValues(a); return (a[0]%36).toString(36); };
@@ -3779,11 +4231,13 @@ const gBotName = s => EG.BOT_NAMES[EG.SEATS.indexOf(s)] || 'Computer';
 const gCount = g => Object.values(g.moves||{}).reduce((a,l)=>a+l.length,0);
 const gHostSeat = g => gSeatsOf(g).find(s => { const r=(g.roster||{})[s]; return r && !r.bot && r.t===g.hostTag && r.n===g.hostName; }) || null;
 
-const gmsgL = g => 'L'+g.gid+'1'+(g.tag||'0')+P.cleanName(g.me||'Host');
+const gmsgL = g => g.role==='host' ? 'L'+g.gid+'1'+(g.tag||'0')+P.cleanName(g.me||'Host') : 'L'+g.gid+'1'+(g.hostTag||'0')+P.cleanName(g.hostName||'Host');
 const gmsgQ = g => 'Q'+g.gid+g.tag+P.cleanName(g.me||'Guest');
 const gmsgP = (g,s) => { const r=(g.roster||{})[s]; return 'P'+g.gid+s+(!r?'-':r.bot?'*':r.t+P.cleanName(r.n)); };
 const gmsgG = g => 'G'+g.gid+g.n+gB36(gSeatsOf(g).reduce((m,s,i)=>m|((g.bots||{})[s]?1<<i:0),0),2);
 const gmsgM = (g,s,k) => 'M'+g.gid+s+gB36(k,2)+g.moves[s][k]+(((g.chk||{})[s]||[])[k]||'0');
+const gmsgB = (g,s,k) => { const h=((g.hs||{})[s]||[])[k]; return h ? 'B'+g.gid+gB36(k,2)+h : null; };
+const gmsgBM = (g,s,k) => [gmsgB(g,s,k), gmsgM(g,s,k)].filter(Boolean);        // a pick, and the state it was made on
 const gmsgA = (g,s,id) => 'A'+g.gid+s+(id||'-');
 const gmsgR = g => 'R'+g.gid+gSeatsOf(g).map(s=>gB36(Math.min(35,((g.moves||{})[s]||[]).length),1)).join('').slice(0, g.started?7:0)+gNonce();
 function gParse(t){
@@ -3802,16 +4256,85 @@ function gParse(t){
 
 // ---------- game records and state ----------
 const gRec = g => ({gid:g.gid, n:g.n, names:g.names, bots:g.bots||{}, created:0, moves:g.moves||{}});
-function gFull(g){
-  let r;
-  for(let k=0;k<8;k++){
-    r=EG.replay(gRec(g)); if(!r.bad) break;
-    const b=r.bad; g.moves[b.seat].length=b.k; if(g.chk&&g.chk[b.seat]) g.chk[b.seat].length=b.k;
-    g.warn=`A move from ${g.names[b.seat]||'another phone'} couldn\u2019t be played here. Tap Resend everything on their phone.`;
-  }
-  r.S.names=Object.assign({},g.names); return r;
+// ---- what this page has read of a game's log (a new one after each switch between online and nearby)
+const gLogs = new WeakMap();
+function gLog(g){
+  const v=SYNC.ver(g); let r=gLogs.get(g);
+  if(!r || r.ver!==v) gLogs.set(g, r={ver:v, S:null, ok:{}, buf:{}, last:Date.now(), tries:0, stuck:0, asked:0, asks:0});
+  return r;
 }
-function gMine(seat){ if(!G||G.kind!=='g'||!seat) return false; if(G.role==='local') return !(G.bots||{})[seat]; return G.mySeat===seat; }
+const gUnsent = g => gSeatsOf(g).reduce((n,s)=>n+Math.max(0, ((g.moves||{})[s]||[]).length-(gLog(g).ok[s]||0)), 0);
+const gCut = (g,s,k) => ['moves','chk','hs'].forEach(f=>{ const L=(g[f]||{})[s]; if(L && L.length>k) L.length=k; });
+// A pick from the log. Null when nothing changes here; otherwise {rewrite, lost}: G.moves has changed.
+function gHeard(g, m, base){
+  const r=gLog(g); if(m.k<(r.ok[m.seat]||0)) return null;                        // that place is taken
+  const L=r.buf[m.seat]=r.buf[m.seat]||{}, list=L[m.k]=L[m.k]||[];
+  if(list.length<12 && !list.some(e=>e.code===m.code && e.h===base && e.chk===m.chk)) list.push({code:m.code, chk:m.chk, h:base});
+  return gDrain(g);
+}
+// Settle as much as the log allows: whoever is due to choose, in seat order, takes the first pick that fits.
+function gDrain(g){
+  if(!g.started) return null;
+  const r=gLog(g); r.S=r.S||EG.newGame(gRec(g));
+  let res=null, more=true; const tell=[];
+  while(more){
+    more=false; let h=null, c=null;
+    for(const s of EG.waiting(r.S)){
+      const k=r.ok[s]||0, list=(r.buf[s]||{})[k]; if(!list) continue;
+      h=h||EG.stateHash(r.S); c=c||EG.check(r.S);
+      for(const e of list){
+        if(e.h ? e.h!==h : e.chk!=='0' && e.chk!==c) continue;
+        let N; try{ N=EG.apply(r.S,s,EG.decode(r.S,s,e.code)); }catch(_){ continue; }
+        ['moves','chk','hs'].forEach(f=>{ g[f]=g[f]||{}; g[f][s]=g[f][s]||[]; });
+        const M=g.moves[s];
+        if(M[k]!==e.code){ res=res||{rewrite:false, lost:[]};
+          if(k<M.length){ res.rewrite=true; for(let j=k;j<M.length;j++) res.lost.push(s+j); gCut(g,s,k); }
+          M.push(e.code); }
+        g.chk[s][k]=c; g.hs[s][k]=h; if(gTell.delete(g.gid+s+k)) tell.push([r.S,N,s]); r.S=N; r.ok[s]=k+1; delete r.buf[s][k]; more=true; break;
+      }
+      if(more) break;
+    }
+  }
+  // Something is missing when a pick waits further on than we are, or one from an older copy of the game doesn't fit.
+  // (One that says it was made on another state: that device had lost a race, and takes it back itself.)
+  const w=EG.waiting(r.S), gap=Object.keys(r.buf).some(s=>Object.keys(r.buf[s]).some(k=>!(w.includes(s) && +k===(r.ok[s]||0) && r.buf[s][k].every(e=>e.h))));
+  if(gap) r.stuck=r.stuck||Date.now(); else { r.stuck=0; r.asks=0; }
+  if(!gUnsent(g)) r.tries=0;
+  if(g===G) tell.forEach(x=>gAlert(...x));
+  return res;
+}
+// Play what G.moves has beyond `used` onto N, in the scheduler's order (first waiting seat with a move to play). A move
+// that was made on another state, or can't be played, goes, with everything after it in that seat's list.
+function gPlay(g, N, used){
+  g.hs=g.hs||{}; g.chk=g.chk||{}; const dropped=[]; let n=0;
+  for(let guard=0; guard<2000; guard++){
+    let did=false;
+    for(const s of EG.waiting(N)){
+      const L=(g.moves||{})[s]||[], k=used[s]||0; if(k>=L.length) continue;
+      const H=g.hs[s]=g.hs[s]||[], C=g.chk[s]=g.chk[s]||[], h=EG.stateHash(N), c=EG.check(N), known=!!H[k];
+      if(known && H[k]!==h){ dropped.push(s+k); gCut(g,s,k); continue; }
+      if(!known && C[k] && C[k]!=='0' && C[k]!==c) g.warn=`${g.names[s]||s}\u2019s move ${k+1} doesn\u2019t match this device. Tap Resend everything on either device.`;
+      else if(g.warn && /doesn.t match/.test(g.warn)) g.warn=null;
+      try{ N=EG.apply(N,s,EG.decode(N,s,L[k])); H[k]=h; if(!C[k] || C[k]==='0') C[k]=c; used[s]=k+1; n++; did=true; }
+      catch(e){ dropped.push(s+k); gCut(g,s,k); if(!known) g.warn=`A move from ${g.names[s]||'another device'} couldn\u2019t be played here. Tap Resend everything on their device.`; continue; }
+      break;
+    }
+    if(!did) break;
+  }
+  return {S:N, used, dropped, n};
+}
+// The state now: what the log has settled, then what was chosen here and isn't in it yet.
+function gBuild(g){
+  const r=gLog(g), o=gPlay(g, r.S||EG.newGame(gRec(g)), Object.assign({},r.S?r.ok:{}));
+  if(o.S===r.S) o.S=E.clone(o.S); o.S.names=Object.assign({},g.names); return o;
+}
+// May this device choose for that seat? The table device: only what is chosen in the open (tableMay).
+function gMine(seat){
+  if(!G||G.kind!=='g'||!seat||G.moved) return false;
+  if(G.role==='local') return !(G.bots||{})[seat];
+  if(G.table){ const pd=S&&S.phase==='pending'&&S.pending[0]; return !!pd && pd.who===seat && tableMay({type:pd.k==='maus'?'maus':'token'}); }
+  return G.mySeat===seat;
+}
 function gCreateLocal(o){
   const g=makeGame({kind:'g', role:'local', started:true, n:o.n, names:Object.assign({},o.names), bots:Object.assign({},o.bots), moves:{}, chk:{}});
   games[g.gid]=g; openGame(g.gid);
@@ -3819,40 +4342,43 @@ function gCreateLocal(o){
 function gOpenGame(gid){
   G=games[gid]; if(!G) return;
   G.moves=G.moves||{}; G.chk=G.chk||{}; G.roster=G.roster||{}; G.bots=G.bots||{};
+  if(G.role==='join' && G.started && !G.mySeat && !G.gLook) G.table=true;       // it only watched: that's the table device now
   S=null; ui.gUsed={};
-  if(G.started){ try{ const r=gFull(G); S=r.S; ui.gUsed=Object.assign({},r.used); }catch(e){ S=null; G.warn='This game couldn\u2019t be rebuilt here ('+esc(e.message)+').'; } }
+  if(G.started){ try{ gDrain(G); const r=gBuild(G); S=r.S; ui.gUsed=r.used; }catch(e){ S=null; G.warn='This game couldn\u2019t be rebuilt here ('+e.message+').'; } }
   ui.home=false; ui.sheet=null; ui.gate=null; ui.recap=null; ui.overSeen=S&&S.phase==='over'?S.v:null; gSnd.reset();
   if(typeof gOnOpen==='function') gOnOpen();
   if(G.net.internet){ ui.quietUntil=Date.now()+4000; ui.quietCap=Date.now()+6000; NET.connect(G.gid); } else NET.disconnect();
   saveStore(); render();
-  if(G.role!=='local'){
-    const lines=[];
-    if(G.role==='host') lines.push(...gHello(G));
-    else if(!G.started && G.tag && !G.mySeat && !G.gLook) lines.push(gmsgQ(G));
-    const al=gAlertLine(G); if(al) lines.push(al);
-    lines.push(gmsgR(G));
-    gSend(G, lines);
-  }
+  if(G.role!=='local') gSend(G, gOpenLines(G));
   if(G.gLook) gLookLater(G);
+}
+// what a device says when it opens the table (or gets to its new log after a switch)
+function gOpenLines(g){
+  const lines=[];
+  if(g.role==='host') lines.push(...gHello(g));
+  else if(!g.started && g.tag && !g.mySeat && !g.gLook && !g.out && !g.table) lines.push(gmsgQ(g));
+  const al=gAlertLine(g); if(al) lines.push(al);
+  lines.push(gmsgR(g)); return lines;
 }
 // a phone's own move (picks, token choices) for a seat it plays
 function gAct(move, seat){
   if(!G || G.kind!=='g' || !S) return;
-  if(!gMine(seat) || !EG.waiting(S).includes(seat)) return;
-  let code, N; const chk=EG.check(S);
+  if(!gMine(seat) || !EG.waiting(S).includes(seat) || (G.table && !tableMay(move))) return;
+  let code, N; const chk=EG.check(S), hs=EG.stateHash(S), k=ui.gUsed[seat]||0;
   try{ code=EG.encode(S,seat,move); N=EG.apply(S,seat,move); }catch(e){ toastNow('Not allowed', esc(e.message)); return; }
-  (G.moves[seat]=G.moves[seat]||[]).push(code); (G.chk[seat]=G.chk[seat]||[]).push(chk); ui.gUsed[seat]=(ui.gUsed[seat]||0)+1;
-  N.names=Object.assign({},G.names);
+  gCut(G,seat,k); G.hs=G.hs||{};
+  [['moves',code],['chk',chk],['hs',hs]].forEach(([f,x])=>{ (G[f][seat]=G[f][seat]||[])[k]=x; }); ui.gUsed[seat]=k+1;
+  N.names=Object.assign({},G.names); gMade.add(G.gid+seat+k); gTell.add(G.gid+seat+k);
   const before=S; gSetState(N,true);
   if(G.role!=='local'){
-    const mv=[gmsgM(G,seat,G.moves[seat].length-1)];
-    if(G.net.internet) NET.publish(G.gid, mv);
+    const mv=[gmsgM(G,seat,k)]; gLog(G).last=Date.now();
+    if(G.net.internet) NET.publish(G.gid, gmsgBM(G,seat,k));
     // by sound, the last of the people to choose chirps every seat's latest move, so a phone that missed one catches up
     const last=EG.waiting(before).filter(s=>!(G.bots||{})[s]).length===1;
     if(G.net.sound && SND.started) gSnd.say(last?gLatest(G):mv, 'move');
-    gAlert(before,N);
+    gAlert(before,N,seat);
   }
-  if(gGlobalPending()) gSync(false);            // moves from other phones that were waiting on this one
+  if(gGlobalPending()) gSync({});               // moves from other phones that were waiting on this one
 }
 const gGlobalPending = () => gSeatsOf(G).some(s => ((G.moves||{})[s]||[]).length > (ui.gUsed[s]||0));
 // one phone: take back a pick before the round is played out
@@ -3862,44 +4388,40 @@ function gCanChange(seat){
 }
 function gChangePick(seat){
   if(!gCanChange(seat)) return;
-  G.moves[seat].pop(); if(G.chk[seat]) G.chk[seat].length=G.moves[seat].length;
-  const r=gFull(G); ui.gUsed=Object.assign({},r.used); gSetState(r.S,true);
+  gCut(G,seat,G.moves[seat].length-1);
+  const r=gBuild(G); ui.gUsed=r.used; gSetState(r.S,true);
 }
-// apply moves that arrived from other phones, in the scheduler's order (first waiting seat with a move to play)
-function gSync(newMoves){
-  if(!G || G.kind!=='g') return;
-  if(!G.started){ saveStore(); render(); return; }
-  if(!S){ const r=gFull(G); ui.gUsed=Object.assign({},r.used); gSetState(r.S,false); return; }
-  let N=S, changed=false; const used=ui.gUsed;
-  for(let guard=0; guard<2000; guard++){
-    const w=EG.waiting(N); let did=false;
-    for(const s of w){
-      const L=G.moves[s]||[], k=used[s]||0; if(k>=L.length) continue;
-      const want=((G.chk||{})[s]||[])[k];
-      if(want && want!=='0' && want!==EG.check(N)) G.warn=`${esc(G.names[s]||s)}\u2019s move ${k+1} doesn\u2019t match this phone. Tap Resend everything on either phone.`;
-      else if(want && want!=='0' && G.warn && /doesn.t match/.test(G.warn)) G.warn=null;
-      try{ N=EG.apply(N,s,EG.decode(N,s,L[k])); used[s]=k+1; did=changed=true; }
-      catch(e){ L.length=k; if(G.chk[s]) G.chk[s].length=k; G.warn=`A move from ${esc(G.names[s]||s)}\u2019s phone couldn\u2019t be played here. Tap Resend everything on their phone.`; }
-      break;
-    }
-    if(!did) break;
-  }
-  if(newMoves && !quiet()){ try{ if(navigator.userActivation && navigator.userActivation.hasBeenActive && navigator.vibrate) navigator.vibrate(30); }catch(_){} }
-  if(changed){ N.names=Object.assign({},G.names); gSetState(N,false); } else { saveStore(); render(); }
+// Moves arrived from other devices: bring the state on screen up to date. o.rewrite: some were replaced, so from the settled state.
+const gMade=new Set();                         // what was chosen on this device since the page opened: gid+seat+number
+function gSync(o){
+  o=o||{}; if(!G || G.kind!=='g') return;
+  if(!G.started || G.gLook){ saveStore(); render(); return; }
+  const back=!S || o.rewrite, r=back ? gBuild(G) : gPlay(G, S, ui.gUsed); ui.gUsed=r.used;
+  const lost=(o.lost||[]).concat(r.dropped).filter(x=>gMade.delete(G.gid+x));
+  if(o.newMoves && !quiet()){ try{ if(navigator.userActivation && navigator.userActivation.hasBeenActive && navigator.vibrate) navigator.vibrate(30); }catch(_){} }
+  if(back || r.n){ if(r.S===S) r.S=E.clone(S); r.S.names=Object.assign({},G.names); gSetState(r.S, false, back && !!S); } else { saveStore(); render(); }
+  if(lost.length) toastNow('Already chosen', G.table ? `${esc(G.names[lost[0][0]]||'That player')} had just chosen on another device, so that choice counts.` : 'You had just chosen on another device, so that choice counts.');
+}
+// One update of the screen for everything a message brought (a table's whole game can be 150 moves).
+let gDue=null;
+function gSyncSoon(g, res){
+  if(gDue && gDue.g===g){ gDue.rewrite=gDue.rewrite||res.rewrite; gDue.lost.push(...res.lost); return; }
+  const o=gDue={g, newMoves:true, rewrite:res.rewrite, lost:res.lost.slice()};
+  queueMicrotask(()=>{ if(gDue===o) gDue=null; if(g===G) gSync(o); else { summarize(g); LS.set('games',games); } });
 }
 
 // ---------- sending ----------
 function gHello(g, short){            // short (by sound): leave out the empty seats
   if(g.role==='host') return [gmsgL(g)].concat((short?EG.SEATS.filter(s=>(g.roster||{})[s]):EG.SEATS).map(s=>gmsgP(g,s)), g.started?[gmsgG(g)]:[]);
-  if(!g.started) return g.tag && !g.mySeat ? [gmsgQ(g)] : [];
-  return gSeatsOf(g).map(s=>gmsgP(g,s)).concat([gmsgG(g)]);
+  if(!g.started) return g.tag && !g.mySeat && !g.table && !g.gLook ? [gmsgQ(g)] : [];
+  return (g.hostTag?[gmsgL(g)]:[]).concat(gSeatsOf(g).filter(s=>(g.roster||{})[s]).map(s=>gmsgP(g,s)), [gmsgG(g)]);      // (never "empty" for a seat this device just doesn't know)
 }
-function gAllMoves(g, seats, from){ const out=[]; (seats||gSeatsOf(g)).forEach((s,i)=>{ const L=(g.moves||{})[s]||[]; for(let k=(from?from[i]||0:0);k<L.length;k++) out.push(gmsgM(g,s,k)); }); return out; }
+function gAllMoves(g, from){ const out=[]; gSeatsOf(g).forEach(s=>{ const L=(g.moves||{})[s]||[]; for(let k=(from?from[s]||0:0);k<L.length;k++) out.push(...gmsgBM(g,s,k)); }); return out; }
 function gFullSync(g){ g=g||G; const lines=gHello(g).concat(g.started?gAllMoves(g):[]); const al=gAlertLine(g,true); if(al) lines.push(al); return lines; }
 function gSend(g, lines, why){
   lines=(lines||[]).filter(Boolean); if(!lines.length || g.role==='local') return;
   if(g.net.internet) NET.publish(g.gid, lines);
-  const snd=lines.filter(l=>l[0]!=='A');                  // alert addresses only matter on the relay
+  const snd=lines.filter(l=>l[0]!=='A' && l[0]!=='B');    // alert addresses and which state a pick was made on only matter on the relay
   if(g.net.sound && SND.started && g===G && snd.length) gSnd.say(snd, why);
 }
 // every person's latest move (one line a seat): what a phone repeats by sound while the others catch up
@@ -3911,11 +4433,14 @@ function gAlertLine(g, force){
   g.sentA=want; return gmsgA(g,g.mySeat,myAlert());
 }
 function gAlertUrl(seat){ return location.origin+location.pathname+'?'+new URLSearchParams({k:'g',g:G.gid,s:seat}).toString(); }
-// Alerts: the player everyone is waiting for (and everyone at the end), unless they're looking at the game
-function gAlert(before, N){
-  if(!G.net.internet || !G.mySeat) return;
+// Alerts: the player everyone is waiting for (and everyone at the end), unless they're looking at the game. Sent by the
+// device that made the last choice before that: right away when it can see that it was the last one, or else when the log
+// says so (two players who chose at the same moment each still saw the other one thinking).
+const gTell=new Set(), gTold=new Set();
+function gAlert(before, N, by){             // by: the seat that just chose (on the table device, someone else's)
+  if(!G.net.internet || !by) return;
   const ids=G.alertIds||{}, hum=s=>!(G.bots||{})[s], nm2=s=>N.names[s]||s;
-  const push=(s,title,msg)=>{ if(s===G.mySeat || !ids[s] || NET.here(s)) return; ALERT.push(ids[s], title, `${msg} \u00b7 check ${EG.stateHash(N)}`, gAlertUrl(s)); };
+  const push=(s,title,msg)=>{ const k=[G.gid,N.age,N.round,N.phase,N.pending.length,s].join(); if(gTold.has(k)) return; gTold.add(k); if(s===by || !ids[s] || NET.here(s)) return; ALERT.push(ids[s], title, `${msg} \u00b7 check ${EG.stateHash(N)}`, gAlertUrl(s)); };
   if(N.phase==='over' && before.phase!=='over'){
     const w=(N.winner&&N.winner.who)||[], sc=gSeatsOf(G).map(s=>nm2(s)+' '+EG.scoreOf(N,s).total).join(', ');
     gSeatsOf(G).filter(hum).forEach(s=>push(s,'Marvels: the grand table is over',`${w.map(nm2).join(' & ')} won. ${sc}.`));
@@ -3932,7 +4457,7 @@ function gAlert(before, N){
 function gRoute(text, via, time){
   const t=String(text||'').trim(), type=t[0], gid=t.slice(1,6);
   let g=games[gid];
-  if(!(g && g.kind==='g') && !['L','Q','P','G'].includes(type)) return false;
+  if(!(g && g.kind==='g') && !['L','Q','P','G'].includes(type) && !/^M.{5}[A-G]/.test(t)) return false;     // (a duel's moves have a number there)
   const m=gParse(t); if(!m) return true;
   if(ui.quietUntil>Date.now()) ui.quietUntil=Math.min(ui.quietCap||0, Math.max(ui.quietUntil, Date.now()+1500));
   if(via==='sound') gSnd.heard(m);
@@ -3942,7 +4467,8 @@ function gRoute(text, via, time){
       g=games[gid]=gJoinRecord(gid,{internet:false,sound:true}); ui.joining=null; ui.sheet=null; openGame(gid);
       toastNow('Found a table', `${esc(m.name)}\u2019s grand table. Asking for a seat\u2026`); gMsg(g,m,via,time); return true;
     }
-    if(G && G.role!=='local' && !ui.home && G.gid!==gid) toastNow('New table', `${esc(m.name)} opened a new grand table (code <span class="code">${gid}</span>). <button class="pill" data-act="glinv" data-g="${gid}" data-v="${via}">Join it</button>`, true);
+    if(tableFollows(time)) gNetClick('glinv',{g:gid,v:via});
+    else if(G && G.role!=='local' && !ui.home && G.gid!==gid) toastNow('New table', `${esc(m.name)} opened a new grand table (code <span class="code">${gid}</span>). <button class="pill" data-act="glinv" data-g="${gid}" data-v="${via}">${G.table?'Show it here':'Join it'}</button>`, true);
     return true;
   }
   if(g.kind!=='g'){                          // a phone that typed the code of a grand table set it up as a duel guest
@@ -3956,21 +4482,22 @@ function gJoinRecord(gid, net){
   return makeGame({gid, kind:'g', role:'join', started:false, n:null, roster:{}, names:{}, bots:{}, moves:{}, chk:{}, tag:gTag(), me:P.cleanName(myName)||'Guest', mySeat:null, net});
 }
 function gBecome(g){
-  Object.assign(g,{kind:'g', started:false, n:null, roster:{}, names:{}, bots:{}, moves:{}, chk:{}, tag:gTag(), me:P.cleanName(myName)||'Guest', mySeat:null, hostSeat:null, gLook:true});
+  Object.assign(g,{kind:'g', started:false, n:null, roster:{}, names:{}, bots:{}, moves:{}, chk:{}, mySeat:null, hostSeat:null},
+    g.table ? {tag:null, me:null, gLook:false} : {tag:gTag(), me:P.cleanName(myName)||'Guest', gLook:true});     // the table device never has a seat, or asks for one
   delete LOOK[g.gid];
   if(g===G){ S=null; ui.sheet=null; render(); }
 }
 function gMsg(g, m, via, time){
   const cur=g===G, R=g.roster=g.roster||{}; g.names=g.names||{}; g.moves=g.moves||{}; g.chk=g.chk||{};
-  let changed=false, newMoves=false, started=false;
+  let changed=false, newMoves=false, started=false; const base=note.gid===g.gid && note.k===m.k ? note.h : null; if(m.type==='M') note.h=null;
   switch(m.type){
     case 'L':
       if(g.role==='host') break;
       if(g.hostTag!==m.tag || g.hostName!==m.name){ g.hostTag=m.tag; g.hostName=m.name; changed=true; }
       if(g.gLook) gLookLater(g);
-      else if(!g.started && !g.mySeat && (!g.sentQ || Date.now()-g.sentQ>8000)) setTimeout(()=>{ if(!g.mySeat && !g.started && EG.SEATS.some(s=>!(g.roster||{})[s])) gAskSeat(g); },60);
+      else if(!g.started && !g.mySeat && !g.table && !g.out && (!g.sentQ || Date.now()-g.sentQ>8000)) setTimeout(()=>{ if(g===G && !g.mySeat && !g.started && !g.out && EG.SEATS.some(s=>!(g.roster||{})[s])) gAskSeat(g); },60);
       break;
-    case 'Q': if(g.role==='host') gOnQ(g,m,via); return;
+    case 'Q': if(g.role==='host') gOnQ(g,m,via,time); return;
     case 'P': {
       if(g.role==='host') break;
       const old=R[m.seat], nw=m.empty?null:m.bot?{bot:1,n:gBotName(m.seat)}:{t:m.tag,n:m.name};
@@ -3987,8 +4514,12 @@ function gMsg(g, m, via, time){
       break;
     case 'M': {
       if(m.seat && g.n && EG.SEATS.indexOf(m.seat)>=g.n) break;
+      if(via!=='sound'){                          // it has its place in the log: the first that fits counts
+        if(gStale(g,base)) break;
+        const res=gHeard(g,m,base); if(res) gSyncSoon(g,res); return;
+      }
       const L=(g.moves[m.seat]=g.moves[m.seat]||[]), C=(g.chk[m.seat]=g.chk[m.seat]||[]);
-      if(m.k<L.length){ if(L[m.k]!==m.code){ g.warn=`The phones disagree about ${esc(g.names[m.seat]||m.seat)}\u2019s move ${m.k+1}. Tap Resend everything on ${esc(g.names[m.seat]||'their')} phone.`; changed=true; } }
+      if(m.k<L.length){ if(L[m.k]!==m.code && !(g.net.internet && NET.status==='online')){ g.warn=`The phones disagree about ${esc(g.names[m.seat]||m.seat)}\u2019s move ${m.k+1}. Tap Resend everything on ${esc(g.names[m.seat]||'their')} phone.`; changed=true; } }
       else { g.gbuf=g.gbuf||{}; g.gbuf[m.seat+m.k]={code:m.code,chk:m.chk};
         while(g.gbuf[m.seat+L.length]){ const b=g.gbuf[m.seat+L.length]; delete g.gbuf[m.seat+L.length]; L.push(b.code); C.push(b.chk); changed=newMoves=true; } }
       break; }
@@ -3998,13 +4529,24 @@ function gMsg(g, m, via, time){
   if(!changed) return;
   if(!cur){ summarize(g); LS.set('games',games); return; }
   if(g.gLook){ saveStore(); render(); return; }
-  if(started){ openGame(g.gid); toastNow('The table is set', g.mySeat?`You\u2019re playing as ${esc(g.names[g.mySeat])} with ${g.n-1} others.`:'The table started without this phone, so you\u2019re watching.'); return; }
-  if(g.started) gSync(newMoves); else { saveStore(); render(); }
+  if(started){ const had=g.table; openGame(g.gid); toastNow('The table is set', g.mySeat?`You\u2019re playing as ${esc(g.names[g.mySeat])} with ${g.n-1} others.`:had?`${g.n} players. Everyone chooses on their own device.`:'The table started without a seat for this device, so it shows the table.'); return; }
+  if(g.started) gSync({newMoves}); else { saveStore(); render(); }
 }
+// What the message being read says about itself (SYNC keeps its own notes, but not where a game's own rules can see them).
+const note={gid:'', ver:'', k:-1, h:null}, gSeenVer={};
+function gNote(text){
+  const t=String(text||'').trim(); if(t==='='){ note.gid=note.ver=''; note.k=-1; note.h=null; return; }
+  const T=/^T([0-9a-z]{5})[no]([0-9a-z]{6})$/.exec(t); if(T){ note.ver=T[2]; if(!(gSeenVer[T[1]]>T[2])) gSeenVer[T[1]]=T[2]; return; }
+  const B=/^B([0-9a-z]{5})([0-9a-z]{2})([0-9A-Z]{4})$/.exec(t); if(B){ note.gid=B[1]; note.k=parseInt(B[2],36); note.h=B[3]; }
+}
+// SYNC drops messages from before a game's last switch, but lets an older copy of the game through (it never says which
+// version it plays). Those count only from where the log reaches the version this device is on.
+const gStale = (g,base) => !base && !note.ver && SYNC.ver(g)!=='000000' && gSeenVer[g.gid]!==SYNC.ver(g);
 function gSeatMe(g){
-  if(!g.tag) return false;
+  if(!g.tag || g.table || (g.started && g.mySeat)) return false;                 // seats don't change once the table has started
   const R=g.roster||{}, w=EG.SEATS.find(s=>R[s] && !R[s].bot && R[s].t===g.tag && R[s].n===g.me) || null;
-  if(w===g.mySeat || (!w && g.started && g.mySeat)) return false;
+  if(w===g.mySeat) return false;
+  g.out=!!g.mySeat && !w;                                                        // the host took this device's seat away: it doesn't ask again by itself
   const first=!g.mySeat && w; g.mySeat=w;
   if(first && prefs.alerts) setTimeout(()=>{ const al=gAlertLine(g,true); if(al) gSend(g,[al]); },400);
   return true;
@@ -4014,15 +4556,21 @@ function gApplyStart(g, n, mask){
   g.n=n; g.started=true; g.names={}; g.bots={};
   EG.SEATS.slice(0,n).forEach((s,i)=>{ if(mask & (1<<i)){ g.bots[s]=1; g.names[s]=gBotName(s); } else g.names[s]=(R[s]&&!R[s].bot&&R[s].n)||('Player '+(i+1)); });
   if(g.fromLink) return;
-  g.mySeat=null; gSeatMe(g);
+  g.mySeat=null; gSeatMe(g); g.out=false;
+  if(!g.mySeat && !g.gLook) g.table=true;           // no seat: this device shows the table
 }
 function gAskSeat(g){
+  if(g.table) return; g.out=false;
   if(!g.me) g.me=P.cleanName(myName)||'Guest';
   const taken=Object.values(g.roster||{}).filter(r=>!r.bot && r.n===g.me).map(r=>r.t);
   if(!g.mySeat) for(let k=0;k<40 && (!g.tag || taken.includes(g.tag));k++) g.tag=gTag();
   g.sentQ=Date.now(); gSend(g,[gmsgQ(g)],'ask');
 }
-function gOnQ(g, m, via){
+function gOnQ(g, m, via, time){
+  // An old request, read again from the log when this device (re)connects: it was answered then, and may be from someone
+  // the host has removed since. (Whoever still waits asks again, when they hear the host's hello or after a while.)
+  if(via!=='sound' && (quiet() || Date.now()-(ui.onlineAt||0)<2500) && time && Date.now()/1000-time>((g.kicked||{})[m.tag+m.name]?5:60)) return;
+  if(g.kicked) delete g.kicked[m.tag+m.name];
   const R=g.roster;
   let w=EG.SEATS.find(s=>R[s] && !R[s].bot && R[s].t===m.tag && R[s].n===m.name);
   if(!w && !g.started){
@@ -4033,31 +4581,33 @@ function gOnQ(g, m, via){
   if(via!=='sound'){ gSend(g, gHello(g).concat(g.started?gAllMoves(g):[]), 'answer'); return; }
   if(g.net.internet) NET.publish(g.gid, gHello(g).concat(g.started?gAllMoves(g):[]));
   // by sound before the start, just the asker's seat: a short chirp, and the others hear it too
-  if(g.net.sound && SND.started && g===G) gSnd.answer(g, !g.started && w ? [gmsgP(g,w)] : gHello(g,true).concat(g.started?gAllMoves(g).slice(0,36):[]), true);
+  if(g.net.sound && SND.started && g===G) gSnd.answer(g, !g.started && w ? [gmsgP(g,w)] : gHello(g,true).concat(g.started?gAllMoves(g).filter(l=>l[0]==='M').slice(0,36):[]), true);
 }
 // "I have this many moves per seat": send what they lack (the host sends everything, others their own seat's moves)
 function gOnR(g, m, via, time){
   if(via==='internet' && time && Date.now()/1000-time>120) return;
   if(g.role==='local' || g.gLook) return;
-  if(!g.mySeat && g.role!=='host') return;
-  const seats=g.started?gSeatsOf(g):[], lines=[]; let more=false;
-  // Over the internet the host answers for everyone; the others only fill in for their own seat while the host is away.
-  const fill = g.role==='host' || via==='sound' || !NET.here(gHostSeat(g)||'A');
+  if(!g.mySeat && g.role!=='host' && !(g.table && g.started && via!=='sound')) return;
+  const seats=g.started?gSeatsOf(g):[], lines=[], hs=gHostSeat(g)||'A'; let more=false;
+  // Over the internet the host answers for everyone; the others only fill in for their own seat while the host is away
+  // (the table device for every seat).
+  const fill = g.role==='host' || via==='sound' || !(NEAR.has(g.gid) ? NEAR.here(hs) : NET.here(hs));
   // they haven't seen the start (by sound only the host says so: the same long chirp from every phone just fills the air)
   if(!m.c.length && (g.role==='host' || (fill && g.started && via!=='sound'))) lines.push(...gHello(g, via==='sound'));
   seats.forEach((s,i)=>{ const have=((g.moves||{})[s]||[]).length, their=m.c[i]||0;
-    if(their<have && (g.role==='host' || via==='sound' || (fill && s===g.mySeat))) for(let k=their;k<have && k<their+8;k++) lines.push(gmsgM(g,s,k));
+    if(their<have && (g.role==='host' || via==='sound' || (fill && (g.table || s===g.mySeat)))) for(let k=their;k<have && (via!=='sound' || k<their+8);k++) lines.push(...(via==='sound'?[gmsgM(g,s,k)]:gmsgBM(g,s,k)));
     if(m.c.length && their>have && their<35) more=true; });
-  if(lines.length>36) lines.length=36;               // by sound a big catch-up goes in parts: the asker asks again
+  if(via==='sound' && lines.length>36) lines.length=36;      // by sound a big catch-up goes in parts: the asker asks again
   if(lines.length && via==='sound') gSnd.answer(g, lines, g.role==='host');
   else if(lines.length){ const al=gAlertLine(g,true); if(al) lines.push(al); gSend(g, lines, 'answer'); }
   if(more && Date.now()-(g.lastR||0)>30000){ g.lastR=Date.now(); gSend(g,[gmsgR(g)],'ask'); }
 }
 
 // ---------- joining by code / alert link: read the table first ----------
-function gLookLater(g){ clearTimeout(g._lt); g._lt=setTimeout(()=>gDecide(g),450); }
+let gLookT=0;                                   // (not kept in the saved game: after a reload its number could be another timer's)
+function gLookLater(g){ clearTimeout(gLookT); gLookT=setTimeout(()=>gDecide(g),450); }
 function gDecide(g){
-  if(!g.gLook) return;
+  if(!g.gLook || g!==G) return;                 // (left since: opening it again picks this up)
   if(!g.started){
     if(!g.hostTag) return;                      // nothing from the host yet
     g.gLook=false; if(!g.mySeat) gAskSeat(g); summarize(g); LS.set('games',games); if(g===G){ saveStore(); render(); } return;
@@ -4074,13 +4624,13 @@ function gFromLink(gid, s){
 function gPickSeat(s){
   const g=G; if(!g || g.kind!=='g' || !g.started) return;
   if(s){ const r=(g.roster||{})[s]; if(!r || r.bot) return; g.mySeat=s; g.tag=r.t; g.me=r.n; g.role=(r.t===g.hostTag && r.n===g.hostName)?'host':'join'; }
-  else g.mySeat=null;
+  else { g.mySeat=null; g.tag=null; g.table=true; }
   g.gLook=false; ui.sheet=null; summarize(g); LS.set('games',games); openGame(g.gid);
-  if(s) toastNow(`You\u2019re ${esc(g.names[s])}`, `This phone plays ${esc(g.names[s])}\u2019s seat now. If another device is still open as ${esc(g.names[s])}, play on just one of them.`);
-  else toastNow('Watching', 'You\u2019ll see every move as it happens.');
+  if(s) toastNow(`You\u2019re ${esc(g.names[s])}`, `This device plays ${esc(g.names[s])}\u2019s seat now. If another one is still open as ${esc(g.names[s])}, both can play: the first choice counts.`);
+  else toastNow('This device is the table', 'It shows every city. Everyone chooses on their own device.');
 }
 
-// ---------- hosting, lobby, start, rematch ----------
+// ---------- hosting, lobby, start, rematch (see also oneRematch) ----------
 function gHost(via){
   saveName();
   const tag=gTag(), me=P.cleanName(myName)||'Host';
@@ -4099,7 +4649,7 @@ function gStartTable(){
   openGame(g.gid);
 }
 function gRematch(){
-  const old=G; if(!old || old.kind!=='g') return;
+  const old=G; if(!old || old.kind!=='g' || old.table) return;
   if(old.role==='local'){ gCreateLocal({n:old.n, names:old.names, bots:old.bots}); return; }
   const tag=gTag(), me=P.cleanName(old.names[old.mySeat]||myName)||'Host';
   const roster={A:{t:tag,n:me}}; let i=1;
@@ -4109,7 +4659,7 @@ function gRematch(){
   if(NEAR.has(old.gid)) NEAR.mark(g.gid, true);
   if(old.net.internet) NET.publish(old.gid,[gmsgL(g)]);           // the others are still listening on the old table
   if(old.net.sound && SND.started) gSnd.say([gmsgL(g)],'start');
-  openGame(g.gid);
+  openGame(g.gid); oneRematch(old,g);
 }
 function gLobbyHTML(){
   const g=G, host=g.role==='host', R=g.roster||{}, seated=EG.SEATS.filter(s=>R[s]), humans=seated.filter(s=>!R[s].bot);
@@ -4119,14 +4669,15 @@ function gLobbyHTML(){
       ${host && r && s!==g.mySeat?`<button class="pill ghost" data-act="glkick" data-s="${s}" aria-label="Remove ${esc(r.n)}">Remove</button>`:''}</div>`; }).join('');
   const via=NEAR.has(g.gid)?'Other devices open Marvels, tap <b>Join nearby</b> and pick this table.':g.net.internet&&g.net.sound?'Other phones tap <b>Join online</b> and type this code, or <b>Join by sound</b> nearby.':g.net.sound?'Other phones tap <b>Join by sound</b> and hold close to this one.':'Other phones tap <b>Join online</b> on the home screen and type this code.';
   const full=seated.length>=7;
-  const status=host?`${via} Add computer players for any empty seats. 3 to 7 players.`:g.mySeat?'You have a seat. Waiting for the host to start.':full?'This table is full. Ask the host to remove someone.':'Asking the host for a seat\u2026';
+  const status=host?`${via} Add computer players for any empty seats. 3 to 7 players.`:g.table?`This device will show the table once the host starts it. To play, ${NEAR.has(g.gid)?'tap <b>Join nearby</b>':'tap <b>Join online</b> and type this code'} on another device.`:g.mySeat?'You have a seat. Waiting for the host to start.':g.out?'The host closed the table or removed this device.':full?'This table is full. Ask the host to remove someone.':'Asking the host for a seat\u2026';
   return `<div class="home"><div class="meander"></div><h1 class="cin">Grand table</h1><p class="tag2">Three to seven civilizations, one shared age of marvels.</p>
-   <div class="panel"><p style="margin-top:0;text-align:center">Table code<br><span class="code" style="font-size:30px;letter-spacing:.12em">${g.gid}</span></p><p class="sub" style="text-align:center">${status}</p>
+   ${SYNC.banner(gBanner)}<div class="panel"><p style="margin-top:0;text-align:center">Table code<br><span class="code" style="font-size:30px;letter-spacing:.12em">${g.gid}</span></p><p class="sub" style="text-align:center">${status}</p>
     ${g.warn?`<p class="sub" style="color:#a33">${esc(g.warn)}</p>`:''}
     ${rows}
     ${host?`<div class="actions" style="grid-template-columns:1fr 1fr"><button class="btn alt" data-act="glbot" ${full?'disabled':''}>+ Computer player</button><button class="btn main" data-act="glstart" ${seated.length>=3?'':'disabled'}>${seated.length>=3?`Start with ${seated.length}`:'Need 3 players'}</button></div>`:''}
+    ${!host && g.out && !g.mySeat && !full?'<div class="actions"><button class="btn main" data-act="glseat">Ask for a seat again</button></div>':''}
     ${g.net.sound?`<div class="actions"><button class="btn alt" data-act="glchirp">${host?'Chirp the invite again':'Ask again by sound'}</button></div>`:''}
-    <div class="actions" style="grid-template-columns:1fr 1fr"><button class="btn alt" data-act="link">Connection</button><button class="btn alt" data-act="glleave">${host?'Cancel table':'Leave'}</button></div></div>
+    <div class="actions" style="grid-template-columns:1fr 1fr"><button class="btn alt" data-act="link">Connection</button><button class="btn alt" data-act="glleave">${host?'Cancel table':'Leave'}</button></div>${host||g.mySeat||!g.table?'':'<p class="sub" style="text-align:center;margin-bottom:0">This device is the table: it takes no seat.</p>'}</div>
     <p class="sub" style="text-align:center">${humans.length} ${humans.length===1?'person':'people'} \u00b7 ${seated.length-humans.length} computer${seated.length-humans.length===1?'':'s'}</p></div>`;
 }
 
@@ -4136,15 +4687,16 @@ function gNetSheet(s){
     const g=G, R=g.roster||{}, hs=gSeatsOf(g).filter(x=>!g.bots[x]);
     return `<h2 class="cin">Found table ${g.gid}</h2><p>${g.n} players \u00b7 ${hs.length} people and ${g.n-hs.length} computer${g.n-hs.length===1?'':'s'} \u00b7 ${gCount(g)} moves so far.</p><h3 class="cin">Which player are you?</h3>
      <div class="actions" style="grid-template-columns:1fr 1fr">${hs.map(x=>`<button class="btn ${x===gHostSeat(g)?'main':'won'}" data-act="glpick" data-s="${x}">${esc(g.names[x]||(R[x]&&R[x].n)||x)}</button>`).join('')}</div>
-     <p class="sub">This phone takes over that player\u2019s seat and catches up on every move. If another device is still open as the same player, play on just one of them.</p>
-     <div class="actions" style="grid-template-columns:1fr 1fr"><button class="btn alt" data-act="glpick" data-s="">Just watch</button><button class="btn alt" data-act="joincancel">Cancel</button></div>`;
+     <p class="sub">This device plays that player\u2019s seat and catches up on every move. Another one may stay open as the same player: the first choice counts.</p>
+     <div class="actions"><button class="btn alt tablebtn" data-act="glpick" data-s="">Nobody: use it as the table<small>shows every city for everyone</small></button><button class="btn alt" data-act="joincancel">Cancel</button></div>`;
   }
   // Connection
   const g=G;
   if(g.role==='local') return `<h2 class="cin">One phone</h2><p>Everyone at this table plays on this phone, passing it around. Computer players choose on their own.</p><p class="sub">${NEAR.on?'To play on several devices, host a table nearby or online from the home screen.':'To play on several phones, host a table online from the home screen.'}</p>`;
-  const snd=SND.available(), you=g.mySeat?esc(g.names[g.mySeat]||g.me||''):g.role==='host'?esc(g.me):'watching';
-  return `<h2 class="cin">Connection</h2><p class="sub">Table code <span class="code" style="font-size:20px">${g.gid}</span> \u00b7 you are <b>${you}</b></p>
-   ${S?`<div class="shash"><span><b style="font:inherit;color:inherit;letter-spacing:0">Game check</b><br><small class="sub">${gCount(g)} moves. Every phone should show the same code once a round is played out.</small></span><b id="gshash">${EG.stateHash(S)}</b></div>`:''}
+  const snd=SND.available() && (!g.table || g.net.sound), you=g.mySeat?`you are <b>${esc(g.names[g.mySeat]||g.me||'')}</b>`:g.table?'this device is the <b>table</b>':`you are <b>${esc(g.me||'')}</b>`;
+  return `<h2 class="cin">Connection</h2><p class="sub">Table code <span class="code" style="font-size:20px">${g.gid}</span> \u00b7 ${you}</p>
+   ${SYNC.modeRow()}
+   ${S?`<div class="shash"><span><b style="font:inherit;color:inherit;letter-spacing:0">Game check</b><br><small class="sub">${gCount(g)} moves. Every device should show the same code once a round is played out.</small></span><b id="gshash">${EG.stateHash(S)}</b></div>`:''}
    <div class="row"><span><b>${NEAR.has(g.gid)?'Nearby':'Internet'}</b><br><small class="sub" id="netst">${netLine()}</small></span>${NEAR.has(g.gid)?'':`<button class="switch ${g.net.internet?'on':''}" data-act="glnet" aria-label="Internet"></button>`}</div>
    ${g.mySeat?alertsHTML(true):''}
    ${snd?`<div class="row"><span><b>Sound</b><br><small class="sub">Chirps from speaker to microphone. Keep the phones within a metre or so; with several phones, each one waits for quiet and repeats itself until the others have heard it.</small></span><button class="switch ${g.net.sound?'on':''}" data-act="glsnd" aria-label="Sound"></button></div>
@@ -4172,13 +4724,16 @@ function gNetClick(a, d, t, ev){
     case 'glhostsnd': soundStartOrWarn().then(ok=>{ if(ok) gHost('sound'); }); return true;
     case 'glbot': { if(G.role!=='host'||G.started) return true; const w=EG.SEATS.find(s=>!G.roster[s]); if(!w) return true;
       G.roster[w]={bot:1,n:gBotName(w)}; G.names[w]=gBotName(w); gSend(G,[gmsgP(G,w)],'lobby'); saveStore(); render(); return true; }
-    case 'glkick': { const w=d.s; if(G.role!=='host'||G.started||w===G.mySeat) return true; delete G.roster[w]; delete G.names[w]; gSend(G,[gmsgP(G,w)],'lobby'); saveStore(); render(); return true; }
+    case 'glkick': { const w=d.s, r=G.roster[w]; if(G.role!=='host'||G.started||w===G.mySeat||!r) return true; if(!r.bot) (G.kicked=G.kicked||{})[r.t+r.n]=1; delete G.roster[w]; delete G.names[w]; gSend(G,[gmsgP(G,w)],'lobby'); saveStore(); render(); return true; }
     case 'glstart': gStartTable(); return true;
-    case 'glleave': { const g=G; ui.pending=null; if(g){ delete games[g.gid]; } goHome(); return true; }
+    case 'glleave': { const g=G; ui.pending=null; if(g){ delete games[g.gid];
+        if(g.role==='host' && !g.started){ const R=g.roster||{}, out=EG.SEATS.filter(s=>R[s] && !R[s].bot && s!==g.mySeat); out.forEach(s=>{ delete R[s]; }); gSend(g,out.map(s=>gmsgP(g,s)),'lobby'); } }      // whoever waits sees that they're out
+      goHome(); return true; }
     case 'glchirp': gSend(G, G.role==='host'?gHello(G,true):G.mySeat?[gmsgR(G)]:[gmsgQ(G)], 'lobby'); toastNow('Sent by sound','Hold the phones close.'); return true;
     case 'glpick': gPickSeat(d.s||null); return true;
-    case 'glinv': { const gid=d.g, via=d.v; ui.toastQ=[]; if(G && NEAR.has(G.gid)) NEAR.mark(gid); const net={internet:via!=='sound'||(G&&G.net.internet), sound:via==='sound'||(G&&G.net.sound)};
-      if(!games[gid]){ const g=games[gid]=gJoinRecord(gid,net); g.gLook=true; } openGame(gid); return true; }
+    case 'glseat': if(G && !G.started && !G.mySeat && !G.table){ gAskSeat(G); saveStore(); render(); } return true;
+    case 'glinv': { const gid=d.g, via=d.v; ui.toastQ=[]; if(G && NEAR.has(G.gid)) NEAR.mark(gid); const net={internet:via!=='sound'||!!(G&&G.net.internet), sound:via==='sound'||!!(G&&G.net.sound)};
+      if(!games[gid]){ const g=games[gid]=gJoinRecord(gid,net); if(G && G.table) Object.assign(g,{table:true,tag:null,me:null}); else g.gLook=true; } openGame(gid); return true; }
     case 'glnet': if(NEAR.has(G.gid)) return true; G.net.internet=!G.net.internet;
       if(G.net.internet){ NET.connect(G.gid); NET.publish(G.gid,gFullSync(G).concat([gmsgR(G)])); } else NET.disconnect();
       saveStore(); render(); return true;
@@ -4190,11 +4745,38 @@ function gNetClick(a, d, t, ev){
       const lines = G.started ? gLatest(G).concat([gmsgR(G)]) : G.role==='host' ? gHello(G,true) : G.mySeat ? [gmsgR(G)] : [gmsgQ(G)];
       gSnd.say(lines,'resend'); toastNow('Chirping', 'Hold the phones close.'); return true; }
     case 'glask': gSnd.say([gmsgR(G)],'ask'); toastNow('Asking','Phones that have newer moves chirp them back.'); return true;
-    case 'glresend': { const lines=gFullSync(G); G.warn=null; if(G.net.internet) NET.publish(G.gid,lines); if(G.net.sound && SND.started) gSnd.say(lines,'resend');
-      saveStore(); render(); toastNow('Resent', `${lines.length} messages${G.net.sound&&SND.started?' (by sound that takes a little while)':''}.`); return true; }
+    case 'glresend': { G.warn=null; const snd=G.net.sound && SND.started; if(G.net.internet) SYNC.force(G);       // everyone takes this device's copy
+      if(snd) gSnd.say(gFullSync(G),'resend');
+      saveStore(); render(); toastNow(G.net.internet||snd?'Resent':'Nothing to resend with', G.net.internet||snd?`Everyone gets this device\u2019s copy of the game${snd?' (by sound that takes a little while)':''}.`:'Turn on Internet or Sound first.'); return true; }
   }
   return false;
 }
+const gBanner = (txt,attr,label) => `<div class="bar2"><div>${txt}</div>${label?`<button class="pill" ${attr}>${label}</button>`:''}</div>`;
+
+// ---------- keeping up with the log ----------
+// SYNC does this for games whose moves are one list; the Grand table's are a list a seat, so its own rule is kept here.
+// Once a second, for the table on screen: choices made here that the log still doesn't have go out again, and when the log
+// has choices that don't join on to ours, ask the others for the whole game.
+setInterval(()=>{
+  const g=ui.home?null:G; if(!g || g.kind!=='g' || g.role==='local' || !g.net.internet || g.moved || g.want || quiet()) return;
+  if(NET.status!=='online' || NET.gid!==g.gid || NET.pending) return;
+  const r=gLog(g), now=Date.now();
+  if(!g.started){                                 // the host didn't hear this device ask for a seat
+    if(!g.gLook && !g.mySeat && !g.table && !g.out && g.role!=='host' && g.hostTag && now-(g.sentQ||0)>12000 && (g.qAsks=(g.qAsks||0)+1)<=10 && EG.SEATS.some(s=>!(g.roster||{})[s])) gAskSeat(g);
+    return;
+  }
+  if(gUnsent(g) && now-r.last>Math.min(60000, 4000*2**r.tries)){ r.last=now; r.tries++; NET.publish(g.gid, gAllMoves(g,r.ok)); }
+  if(r.stuck && now-r.stuck>3000 && now-r.asked>20000 && r.asks<4){ r.asked=now; r.asks++; NET.publish(g.gid,['R'+g.gid+gNonce()]); }
+  if(!r.stuck && g.warn && /doesn.t match/.test(g.warn)){ g.warn=null; saveStore(); render(); }
+  if(r.stuck && r.asks>1 && !g.warn){              // asked, answered, and one still doesn't fit: an older copy of the game may be out of step
+    const s=r.S && EG.waiting(r.S).find(s=>((r.buf[s]||{})[r.ok[s]||0]||[]).some(e=>!e.h));
+    if(s){ g.warn=`${g.names[s]||s}\u2019s last choice doesn\u2019t match this device. Tap Resend everything on either device.`; saveStore(); render(); }
+  }
+},1000);
+// SYNC counts one list of moves; for a Grand table these two answer from gLog instead.
+{ const one={pending:SYNC.pending, settled:SYNC.settled};
+  SYNC.pending = g => g && g.kind==='g' ? (g.started?gUnsent(g):0) : one.pending(g);
+  SYNC.settled = g => g && g.kind==='g' ? Object.values(gLog(g).ok).reduce((a,n)=>a+n,0) : one.settled(g); }
 
 // ---------- sound: several phones in one room ----------
 // Chirps that overlap garble each other, so each chirp waits its turn: SND waits for quiet air and a slot (in play,
@@ -4232,7 +4814,7 @@ const gSnd = (() => {
     return i>=0 ? {polite:true, slot:i, frame:n, still} : {polite:true, gap:SND.GAP+n*SND.SLOT, jitter:n*SND.SLOT, still};
   }
   function pack(lines){ const out=[]; let cur=''; for(const l of lines){ if(cur && cur.length+1+l.length>120){ out.push(cur); cur=''; } cur=cur?cur+'\n'+l:l; } if(cur) out.push(cur); return out; }
-  function say(lines, why, opts){ lines=lines.filter(l=>l[0]!=='A'); if(!lines.length) return; pack(lines).forEach(text=>q.push(Object.assign({text, why}, opts||{}))); pump(); }
+  function say(lines, why, opts){ lines=lines.filter(l=>l[0]!=='A' && l[0]!=='B'); if(!lines.length) return; pack(lines).forEach(text=>q.push(Object.assign({text, why}, opts||{}))); pump(); }
   const heardAt={};                                   // seat+move number -> when another phone chirped that move
   function heard(m){ lastHeard=Date.now(); if(m.type==='M') heardAt[m.seat+gB36(m.k,2)]=Date.now(); }
   // answer a request for missed moves: the host soon, anyone else after a pause, and nobody if another phone already chirped them
@@ -4265,6 +4847,16 @@ const gSnd = (() => {
 })();
 
 NET.onText=onText; SND.onText=onText;
+// SYNC (the shared block above) keeps every device on the same moves; it asks the game for these. The Grand table keeps
+// its own order of picks (gLog in grand.net.js) and uses the rest: switching, versions, banners, the table device.
+const asG=(g,f)=>{ const was=G; G=g; try{ return f(); } finally{ G=was; } };
+SYNC.setup({ games:()=>games, cur:()=>ui.home?null:G, base:g=>g.kind!=='g',
+  start:g=>E.newGame({gid:g.gid,a:g.names.A,b:g.names.B,created:g.created}), step:(s,c)=>E.apply(s,P.decode(s,c)), hash:s=>P.stateHash(s), undo:c=>!!c && c[0]==='u',
+  moves:(g,from)=>{ if(g.kind==='g') return gAllMoves(g,gLog(g).ok); const ch=checksOf(g); return g.moves.slice(from).map((_,k)=>P.msgM(g,from+k,ch[from+k])); },
+  full:g=>g.kind==='g' ? gFullSync(g) : asG(g,()=>fullSync()),
+  ask:g=>g.kind==='g' ? 'R'+g.gid+gNonce() : P.msgR({gid:g.gid,moves:[]}),
+  connect:g=>{ ui.quietUntil=Date.now()+4000; ui.quietCap=Date.now()+6000; NET.connect(g.gid); NET.publish(g.gid, g.kind==='g' ? gOpenLines(g) : [asG(g,()=>alertLine()),P.msgR(g)].filter(Boolean)); },
+  renew:g=>{ g.sentA=null; }, busy:()=>quiet(), save:()=>saveStore(), refresh:()=>{ if(!ui.home && G) render(); }, toast:toastNow });
 // The label other devices see in their Join nearby list. Every device in the game gives the same one.
 function nearDescribe(gid){ const g=games[gid]; if(!g) return '';
   if(g.kind==='g'){ const h=g.role==='host'?g.me:g.hostName; if(!h) return '';
@@ -4275,11 +4867,12 @@ function nearDescribe(gid){ const g=games[gid]; if(!g) return '';
 NEAR.describe = nearDescribe;
 function nearRelabel(){   // tell the app when this game's label changes (someone joins, a seat fills, the table starts)
   if(!G || !NEAR.has(G.gid) || NET.gid!==G.gid) return;
-  const l=G.gid+'|'+nearDescribe(G.gid); if(l!==ui.nearLabel){ ui.nearLabel=l; NEAR.relabel(); }
+  const l=G.gid+'|'+SYNC.ver(G)+'|'+nearDescribe(G.gid); if(l!==ui.nearLabel){ ui.nearLabel=l; NEAR.relabel(); }
 }
 function nearListHTML(){
   const l=NEAR.rooms;
-  if(!l.length) return '<p class="sub" style="margin:4px 0 0">Looking\u2026 On the other device, open Marvels and tap <b>Host nearby</b> (or <b>Host a table nearby</b>), or open the game you\u2019re playing together.</p>';
+  if(!l.length) return ui.asTable?'<p class="sub" style="margin:4px 0 0">Looking\u2026 On a player\u2019s device, open Marvels and tap <b>Host nearby</b> (or <b>Host a table nearby</b>), or open the game you\u2019re playing.</p>'
+    :'<p class="sub" style="margin:4px 0 0">Looking\u2026 On the other device, open Marvels and tap <b>Host nearby</b> (or <b>Host a table nearby</b>), or open the game you\u2019re playing together.</p>';
   return l.map(r=>`<div class="grow"><div class="gi"><b>${esc(r.label||'A game')}</b><span class="sub">code <span class="code">${esc(r.gid)}</span>${games[r.gid]?' \u00b7 on this device too':''}</span></div><button class="pill" data-act="nearjoin" data-g="${esc(r.gid)}">Join</button></div>`).join('');
 }
 function refreshLive(){
@@ -4288,7 +4881,7 @@ function refreshLive(){
   const d=$('#diag'); if(d) d.textContent=SND.diag(G?' \u00b7 move #'+G.moves.length:'');
   const n=$('#netst'); if(n) n.textContent=G&&G.net.internet?(ui.sheet&&ui.sheet.k==='link'||NEAR.has(G.gid)?netLine():'Internet: '+NET.status):(G&&!G.mySeat?'':'Off');
 }
-NET.onStatus=refreshLive; SND.onStatus=refreshLive;
+NET.onStatus=()=>{ const on=NET.status==='online'; if(on && !ui.online) ui.onlineAt=Date.now(); ui.online=on; refreshLive(); }; SND.onStatus=refreshLive;
 SND.onLevel=lv=>{ gSnd.level(lv); const el=$('#lvl'); if(el) el.style.width=Math.min(100,Math.round(lv*500))+'%'; };
 function refreshSync(){ const el=document.querySelector('.syncw'); if(el) el.outerHTML=syncHTML(); const h=$('#shash'); if(h&&S) h.textContent=P.stateHash(S); const m=$('#smove'); if(m&&G) m.textContent=G.moves.length; }
 
@@ -4296,8 +4889,16 @@ function refreshSync(){ const el=document.querySelector('.syncw'); if(el) el.out
 function openSheet(s){ ui.sheet=s; renderLayer(); }
 function closeSheet(){ ui.sheet=null; renderLayer(); }
 function saveName(){ const el=$('#myname'); if(el){ myName=P.cleanName(el.value); LS.set('name',myName); } const e2=$('#name2'); if(e2) LS.set('name2',P.cleanName(e2.value)||'Player 2'); }
+// Join a game by its code: as a player, or as the table (a device with no seat).
+function joinGame(code){
+  const t=!!ui.asTable; ui.asTable=false; ui.joinBox=false; let g=games[code];
+  if(g && g.table && !t){ delete games[code]; delete LOOK[code]; g=null; }       // it was the table here: start again, and ask which player this is
+  if(!g) games[code]=makeGame(Object.assign({gid:code,role:'join',net:{internet:true,sound:false}}, t?{table:true}:{}));
+  else g.net.internet=true;
+  openGame(code); if(t && !G.table) toastNow('Already in this game', 'This device plays in that game, so it can\u2019t be its table too.');
+}
 function hostGame(via){
-  saveName();
+  saveName(); ui.asTable=false;
   const hs=ui.hseat, g=makeGame({role:'host',hostSeat:hs,mySeat:hs,net:{internet:via!=='sound',sound:via!=='internet'&&via!=='nearby'}});
   g.names[hs]=myName||'Host'; g.names[E.opp(hs)]='Guest';
   if(via==='nearby') NEAR.mark(g.gid, true);
@@ -4360,18 +4961,17 @@ document.addEventListener('click', ev=>{
     case 'hseat': ui.hseat=d.s; document.querySelectorAll('[data-act=hseat]').forEach(b=>b.classList.toggle('on',b.dataset.s===d.s)); break;
     case 'hostnet': hostGame('internet'); break;
     case 'hostnear': hostGame('nearby'); break;
-    case 'joinnear': saveName(); ui.joinBox=false; ui.nearBox=true; NEAR.browse(()=>{ const el=$('#nearlist'); if(el) el.innerHTML=nearListHTML(); }); render(); break;
+    case 'astable': saveName(); ui.asTable=true; ui.joinBox=true; if(NEAR.on){ ui.nearBox=true; NEAR.browse(()=>{ const el=$('#nearlist'); if(el) el.innerHTML=nearListHTML(); }); } render(); { const b=$('.joinbox'); if(b) b.scrollIntoView({block:'center'}); } break;
+    case 'joinnear': saveName(); ui.asTable=false; ui.joinBox=false; ui.nearBox=true; NEAR.browse(()=>{ const el=$('#nearlist'); if(el) el.innerHTML=nearListHTML(); }); render(); break;
     case 'nearjoin': { saveName(); const code=d.g; if(!/^[0-9a-z]{5}$/.test(code||'')) break;
       NEAR.mark(code);   // joining: the device that made the game (or table) hosts it; a table turns up as one on the way in
-      if(!games[code]) games[code]=makeGame({gid:code,role:'join',net:{internet:true,sound:false}}); else games[code].net.internet=true;
-      openGame(code); break; }
+      joinGame(code); break; }
     case 'apphome': NEAR.home(); break;
     case 'hostsnd': soundStartOrWarn().then(ok=>{ if(ok) hostGame('sound'); }); break;
-    case 'joinnet': saveName(); if(ui.nearBox){ ui.nearBox=false; NEAR.browse(null); } ui.joinBox=true; render(); setTimeout(()=>{ const c=$('#jcode'); if(c) c.focus(); },60); break;
+    case 'joinnet': saveName(); ui.asTable=false; if(ui.nearBox){ ui.nearBox=false; NEAR.browse(null); } ui.joinBox=true; render(); setTimeout(()=>{ const c=$('#jcode'); if(c) c.focus(); },60); break;
     case 'joingo': { saveName(); const code=($('#jcode').value||'').trim().toLowerCase();
       if(!/^[0-9a-z]{5}$/.test(code)){ toastNow('Check the code','Game codes are 5 letters or numbers.'); break; }
-      if(!games[code]) games[code]=makeGame({gid:code,role:'join',net:{internet:true,sound:false}}); else games[code].net.internet=true;
-      ui.joinBox=false; openGame(code); break; }
+      joinGame(code); break; }
     case 'joincancel': { const g=G; if(g && !g.mySeat){ delete games[g.gid]; delete LOOK[g.gid]; ui.sheet=null; } goHome(); break; }
     case 'seatpick': pickSeat(d.s); break;
     case 'joinsnd': saveName(); soundStartOrWarn().then(ok=>{ if(ok){ ui.joining={any:true}; openSheet({k:'listen'}); } }); break;
@@ -4395,9 +4995,9 @@ document.addEventListener('click', ev=>{
     case 'qresend': { if(G && G.kind==='g'){ gNetClick('glqresend',d,t,ev); break; } const last=sndLastLines(); last.forEach(p=>SND.send(p)); refreshSync(); break; }
     case 'resendsnd': { const last=sndLastLines(); last.forEach(p=>SND.send(p)); toastNow('Resending by sound', last.length+' chirp'+(last.length===1?'':'s')+' queued.'); break; }
     case 'fullsnd': { const lines=fullSync(); chirp(lines); toastNow('Sending the whole game', `${lines.length} messages in a few chirps. Keep the phones close.`); break; }
-    case 'onephone': G.oneSeat=G.mySeat; G.xAt=G.moves.length; G.hadX=true; sendAll([P.msgX(G,G.mySeat)]); decorate(S); saveStore(); ui.sheet=null; render();
+    case 'onephone': if(!G.mySeat) break; G.oneSeat=G.mySeat; G.xAt=G.moves.length; G.hadX=true; sendAll([P.msgX(G,G.mySeat)]); decorate(S); saveStore(); ui.sheet=null; render();
       toastNow('One phone','This phone now plays both sides. The other phone watches live.'); break;
-    case 'takeover': G.oneSeat=G.mySeat; G.xAt=G.moves.length; G.hadX=true; sendAll([P.msgX(G,G.mySeat)]); decorate(S); saveStore(); ui.sheet=null; render(); break;
+    case 'takeover': if(!G.mySeat) break; G.oneSeat=G.mySeat; G.xAt=G.moves.length; G.hadX=true; sendAll([P.msgX(G,G.mySeat)]); decorate(S); saveStore(); ui.sheet=null; render(); break;
     case 'twophones': { const ch=checksOf(G), lines=[P.msgY(G,G.mySeat)]; for(let i=G.xAt||0;i<G.moves.length;i++) lines.push(P.msgM(G,i,ch[i]));
       G.oneSeat=null; sendAll(lines); decorate(S); saveStore(); ui.sheet=null; ui.gate=null; render(); toastNow('Two phones again','The other phone is catching up on the moves made meanwhile.'); break; }
     case 'upgrade': ui.upSeat=ui.upSeat||'A'; openSheet({k:'upgrade'}); break;
@@ -4409,9 +5009,7 @@ document.addEventListener('click', ev=>{
         if(G.net.internet) NET.connect(G.gid); sendAll(fullSync()); decorate(S); saveStore(); ui.sheet=null; render();
         toastNow('Hosting', `Code <span class="code">${G.gid}</span>. ${via==='nearby'?'On the other device, open Marvels and tap <b>Join nearby</b>. It catches up on every move.':`The other phone joins ${via==='sound'?'by sound':'with this code'} and catches up on every move.`}`); };
       if(via==='sound'||via==='both') soundStartOrWarn().then(ok=>{ if(ok) go(); }); else go(); break; }
-    case 'invjoin': { const m=ui.invite; ui.invite=null; if(G && NEAR.has(G.gid)) NEAR.mark(m.gid); const net={internet:m.via==='internet'||(G&&G.net.internet),sound:m.via==='sound'||(G&&G.net.sound)};
-      if(!games[m.gid]){ const g=games[m.gid]=makeGame({gid:m.gid,role:'join',net}); applyN(g,m); }
-      openGame(m.gid); break; }
+    case 'invjoin': joinInvite(); break;
     case 'invno': ui.invite=null; renderLayer(); break;
     case 'confirmok': { const f=ui.pending; ui.pending=null; closeSheet(); if(f) f(); break; }
     case 'askrematch': ui.pending=()=>rematch(); openSheet({k:'confirm',title:'New game?',text:isNet()?'Starts a fresh game with the same players. The other phone gets an invite to join it.':'Starts a fresh game with the same players. This game stays in your list.',ok:'New game'}); break;
@@ -4424,23 +5022,44 @@ document.addEventListener('change', ev=>{
   if(ev.target.id==='sproto') SND.setOpt('proto', ev.target.value);
   if(ev.target.id==='svol') SND.setOpt('vol', +ev.target.value);
 });
+// Two players can tap Rematch at the same moment, and each open a new game: the first invite in the old game's log counts
+// (SYNC.rematch), and whoever wrote the later one, and is still alone in it, goes there.
+const aloneIn = g => g.kind==='g' ? !g.started && Object.values(g.roster||{}).filter(r=>!r.bot).length<2 : !g.joined && !g.moves.length;
+function oneRematch(old, g){
+  if(!g.net.internet) return;
+  SYNC.rematch(old.gid, g.gid, line=>{
+    const m=g.kind==='g'?gParse(line):P.parse(line); if(!m || games[m.gid] || !aloneIn(g)) return;
+    delete games[g.gid];
+    if(g.kind==='g') gNetClick('glinv',{g:m.gid,v:'internet'}); else { ui.invite=Object.assign(m,{via:'internet'}); joinInvite(); }
+    toastNow('Same new game', 'Another player had just started one too, so you\u2019re in that one.');
+  });
+}
+// The table goes with the players into their next game. (Not for an old invite, read again when a finished game is opened.)
+const tableFollows = time => !!(G && G.table && !ui.home && S && S.phase==='over' && (!quiet() || (time && Date.now()/1000-time<30)));
+function joinInvite(){
+  const m=ui.invite; ui.invite=null; if(!m) return; if(G && NEAR.has(G.gid)) NEAR.mark(m.gid);
+  const net={internet:m.via==='internet'||!!(G&&G.net.internet),sound:m.via==='sound'||!!(G&&G.net.sound)};
+  if(!games[m.gid]){ const t=!!(G&&G.table), g=games[m.gid]=makeGame({gid:m.gid,role:'join',net,table:t}); if(!t) applyN(g,m); }
+  openGame(m.gid);
+}
 function rematch(){
-  const old=G, net=isNet();
+  const old=G, net=isNet(); if(!old || old.table) return;
+  if(net && ui.invite){ joinInvite(); return; }        // the other player has just started it
   const g=makeGame({role:net?'host':'local',hostSeat:net?old.mySeat:null,mySeat:net?old.mySeat:null,names:Object.assign({},old.names),net:Object.assign({},old.net)});
   games[g.gid]=g;
   if(NEAR.has(old.gid)) NEAR.mark(g.gid, true);
   const n=net?P.msgN(g):null;
   if(net && old.net.internet) NET.publish(old.gid,[n]);       // the other phone is still listening on the old game
   ui.overSeen=null; openGame(g.gid);
-  if(net){ if(g.net.internet) NET.publish(g.gid,[n]); if(g.net.sound && SND.started) chirp([n]); }
+  if(net){ if(g.net.internet) NET.publish(g.gid,[n]); if(g.net.sound && SND.started) chirp([n]); oneRematch(old,g); }
 }
-document.addEventListener('keydown', ev=>{ if(ev.key==='Escape' && ui.sheet && ui.sheet.k!=='seat') closeSheet();
+document.addEventListener('keydown', ev=>{ if(ev.key==='Escape' && ui.sheet && ui.sheet.k!=='seat' && !ui.sheet.lock) closeSheet();
   if((ev.key==='Enter'||ev.key===' ') && ev.target.matches('.citem[data-act]')){ ev.preventDefault(); ev.target.click(); }
   if((ev.key==='Enter'||ev.key===' ') && ev.target.matches('.card[data-i]')){ ev.preventDefault(); openSheet({k:'card',i:+ev.target.dataset.i}); }
   if(ev.key==='Enter' && ev.target.id==='jcode'){ ev.preventDefault(); const b=document.querySelector('[data-act=joingo]'); if(b) b.click(); } });
 if('serviceWorker' in navigator && /^https?:/.test(location.protocol)) navigator.serviceWorker.register('sw.js').catch(()=>{});
 NET.me = () => (G && G.gid === NET.gid && G.net && G.net.internet && !G.oneSeat && G.mySeat) || '';
-window.__MD = { get G(){ return G; }, get S(){ return S; }, get games(){ return games; }, onText, NET, SND, P, E, act, canAct, prefs, ui, render, get EG(){ return typeof EG!=='undefined'?EG:null; }, gAct:(m,w)=>gAct(m,w), openGame, get gSnd(){ return gSnd; } };
+window.__MD = { get G(){ return G; }, get S(){ return S; }, get games(){ return games; }, onText, NET, SND, P, E, act, canAct, tableMay, prefs, ui, render, get EG(){ return typeof EG!=='undefined'?EG:null; }, gAct:(m,w)=>gAct(m,w), openGame, get gSnd(){ return gSnd; } };
 // ---------- start: alert links (?g=…&s=…&h=…&a=…&b=…) and the older ?open= ----------
 { const q=new URLSearchParams(location.search);
   const g=q.get('g'), s=q.get('s'), h=q.get('h');

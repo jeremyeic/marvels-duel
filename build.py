@@ -103,6 +103,12 @@ conquest, by science, or on points) and the **Grand table** for 3 to 7 players, 
 - **Turn alerts:** turn on in Connection (or Options on the home screen), subscribe to the shown topic in the free
   [ntfy app](https://ntfy.sh), and the other phone pushes a notification when it passes the turn to you (not when you
   already have the game open in front of you). Tapping it reopens that game in the browser and catches up on every move.
+- **A table device:** *Use this device as the table* on the home screen, then the game's code. A tablet or computer in the
+  middle shows both cities, the pyramid, the conflict track, tokens and wonders (at the Grand table, every city, and who is
+  still choosing) from nobody's side. It takes no seat and can join before or during the game. In the duel the player to
+  move can play on it; at the Grand table only choices made in the open (a progress token, a card from the discard pile).
+  Hands, picks and the Great Library's tokens stay on the players' own devices.
+- In the Pocket Table app a game can move between online and nearby at any time (Connection), and every device follows.
 - Switch modes anytime from the menu: turn internet or sound on/off, switch to one phone (the other phone watches
   live), switch back, or upgrade a pass-and-play game to two phones.
 
@@ -114,7 +120,7 @@ tokens score too. The rules are in the game (Menu, Rules); the full design is in
 - **One phone:** set up the table on the home screen and pass the phone around. Computer players choose on their own.
 - **Online:** *Host a table*, share the code, and the others join with it (the same *Join online* box as the duel).
   The host adds computer players and starts when everyone is in. A phone that joins a table already under way asks
-  which player it is (or just watches) and catches up on every move.
+  which player it is (or becomes the table device) and catches up on every move.
 - **By sound:** host the table by sound. With several phones in one room they take turns: each waits for quiet,
   then for its slot (each seat has its own during play), repeats its choice when the room
   goes quiet before the round is played out, and asks for anything it missed, so the phones keep in step even when
@@ -129,14 +135,20 @@ Each move message (at most 16 characters) carries the game code, the move number
 resulting state, so a phone that falls out of step shows a warning and can ask for a resend. A phone that opens
 an online game asks the other for any moves it missed.
 
-At the Grand table each seat has its own list of moves, so picks made at the same time never clash. Every phone
-applies them in the same fixed order (the first seat, in seat order, that is due to choose and has a move waiting),
-which gives the same game whatever order the messages arrived in. Computer players are worked out on every phone
-from the same state, so they never send anything.
+Online and nearby, all messages of a game go through one log that every device reads in the same order, its own messages
+included. **The first move in the log that fits counts**, and each move says which state it was made on. So several devices
+may play for the same player: a device plays its own move at once and takes it back if another one got into the log first,
+and moves made without a connection are sent again until they're there. The shared SYNC block (games-ios/nearby/sync.js)
+does this for the duel.
+
+At the Grand table each seat has its own list of moves, so picks made at the same time never clash, and the same rule holds
+for each place in each seat's list (`gLog` in `src/grand.net.js`). Every device applies the picks in the same fixed order
+(the first seat, in seat order, that is due to choose and has a move waiting), which gives the same game whatever order
+the messages arrived in. Computer players are worked out on every device from the same state, so they never send anything.
 
 The relay (https://game-relay.jeremyeichhorn.workers.dev) keeps a game's moves for 30 days after its last one, with no
 daily limit. Turn alerts still go through ntfy.sh, which allows about 250 a day per network. If the phones ever
-disagree, tap *Resend everything* in the Connection menu.
+disagree, tap *Resend everything* in the Connection menu: everyone takes that device's copy.
 
 ## Development
 The game is `src/marvels.src.html`, split into marked sections (`/*@@ENGINE-BEGIN@@*/` ... `/*@@UI-END@@*/`), plus
@@ -148,6 +160,9 @@ manifest, icons, README) next to it.
 Tests (macOS: `jsc` is built in; the end-to-end tests need Python Playwright and Google Chrome):
 - `python3 tests/run_engine.py [games]`: the duel engine, 600 random games plus hand-built rule checks.
 - `python3 tests/run_grand.py [quick]`: the Grand table engine, random tables of every size and a balance report.
+- `python3 tests/run_grand_sync.py [tables] [first seed]`: the Grand table's sync on simulated devices: second devices for a
+  seat, the table device, lost connections, reopened apps, switches (needs `../games-ios` and `../relay`).
+  `python3 tests/run_grand_sync.py air [tables]`: the same table by sound, in a simulated room.
 - `python tests/e2e.py [--only name,...]`: phones in Chrome on a local copy of the relay (`tests/mock_relay.py`):
   the duel online, a game saved by the live build, the Grand table online, alerts, and sound (a simulated room, and
   real chirps into a fake microphone). `LIVE=https://jeremyeic.github.io/marvels-duel/` plays the published site
