@@ -6,7 +6,7 @@ Two pieces of work, one set of ground rules.
    guilds and a wider set of cards. The first rules (`docs/GRAND.md`, `rules: 1`) stay in the game as the **short rules**.
 2. **Add-ons**, each switched on or off when a game is set up:
    - Grand table (full rules only): **Notables**, **Back Alleys**, **Great Works**.
-   - Duel: **Oracle**, **Council**.
+   - Duel: **Oracle**, **Council**, **Notables** (the duel's own version).
 
 ## Ground rules
 - **Never name or describe any published game or its expansions** in the UI, README, docs, code, tests or commits.
@@ -139,7 +139,7 @@ Notables, answer debts and decide on joining the Work.
 ---
 
 # Duel add-ons
-`E.newGame({…, x})`: bits 1 Oracle, 2 Council; no `x` or 0 = the first game exactly. New cards, wonders and tokens are in `EX`,
+`E.newGame({…, x})`: bits 1 Oracle, 2 Council, 4 Notables (x = 1 to 7, any mix); no `x` or 0 = the first game exactly. New cards, wonders and tokens are in `EX`,
 never in `E`. Every hook in the engine is guarded by `S.x`.
 
 ## Oracle (bit 1)
@@ -161,6 +161,28 @@ Our own design. Six chambers in a row, in three pairs (city, trade, war), and in
 - Most markers in a chamber = you hold it and its **law** (six of ten laws are dealt each game, two face down until first held).
 - Holding **all six** chambers wins at once: a victory by council.
 - War markers that would loot coins instead remove a rival marker.
+
+## Notables in the duel (bit 4)
+The people of the Grand table's add-on, with a list and numbers of their own for two. A plan made before the first card.
+Everything is face up: nothing to hide on the table device or when passing the phone.
+- **List**: about 24 people in `EX.PEOPLE` (never in `EX.CARDS`: they don't lie in the pyramid). Same ids and names as in
+  `EG2` where the idea is the same (`n_mason`, `n_bank`…), so the portraits fit (`ART.bust(id)`); effects and costs are the duel's.
+- **Coins**: everyone starts with more than 7 (start with 9; settle it by the balance run).
+- **Draft**, right after the wonders: 8 people are dealt, face up, in two rows of four; each row is picked 1-2-1 like the wonders,
+  but **player 2 picks first** in the first row and player 1 in the second. 4 each.
+- **Hiring**, before each age's cards are laid out and once it is known who starts: the player who starts the age decides first, then the
+  other. Hire **one** (pay its cost, 0 to 4 coins, no resources; it works at once and stays), or send one away for 3 coins. Never both,
+  never more than one; the fourth person is never used. Someone who can't pay for anyone can always send one away.
+- **Kinds** (own numbers): blue, green, red, or wonders need 1 fewer resource; 1 or 2 shields now; coins now; no losses to looting; coins each
+  time you build a yellow card, a wonder, or through a chain, sell a card, or take a progress token; missing brown goods, or missing grey goods, cost
+  1 coin each; a maker of any one brown, or any one grey, good; points at the end per blue, green, red, yellow, brown, grey card,
+  per wonder, per colour in the city, per guild.
+- **No science symbol** from a person: with Law and the Law of Letters around, a third free symbol would make six symbols too easy.
+- Discounts and prices of the add-ons may meet (Builders' Law, Njord, Law of Weights): they add up, but nothing costs less than nothing, and a
+  missing resource never less than 1 coin.
+- Aim: hiring all three is usually right but not always; nobody is taken first in more than about a third of the drafts by the greedy player or wins
+  more than about 60% of games for whoever hires them; how games end stays close to the same game without Notables.
+- Score line `ntb`. Move codes from letters not in use, at most 3 characters.
 
 ## Wire (lead + duel)
 - `G.x` in the record. The host's invite `N` + gid + opts + seat + name: opts is one base-36 character. Plain game: `1` and seat
