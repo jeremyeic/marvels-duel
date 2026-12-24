@@ -362,6 +362,9 @@ function gNote(text){
 const gStale = (g,base) => !base && !note.ver && SYNC.ver(g)!=='000000' && gSeenVer[g.gid]!==SYNC.ver(g);
 function gSeatMe(g){
   if(!g.tag || g.table || (g.started && g.mySeat)) return false;                 // seats don't change once the table has started
+  // A tag is one random character: someone of the same name can have the same one. So a device that hasn't asked for a seat yet
+  // (asking picks a tag that is free) has none, and one that typed the code mid-game is asked who it is.
+  if(!g.mySeat && g.role!=='host' && (g.gLook || !g.sentQ)) return false;
   const R=g.roster||{}, w=EG.SEATS.find(s=>R[s] && !R[s].bot && R[s].t===g.tag && R[s].n===g.me) || null;
   if(w===g.mySeat) return false;
   g.out=!!g.mySeat && !w;                                                        // the host took this device's seat away: it doesn't ask again by itself

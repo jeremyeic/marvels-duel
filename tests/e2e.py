@@ -386,6 +386,17 @@ def t_grand_lobby(browser):
     H.act('glleave'); check('lobby: when the host closes the table, the others see it', wait(B, '!__MD.G.mySeat && __MD.G.out', 8) and wait(C, '!__MD.G.mySeat && __MD.G.out', 8))
     no_errors('grand lobby', H, B, C, D); [p.close() for p in (H, B, C, D)]
 
+def t_grand_same_name(browser):
+    """A phone whose random tag and name happen to be a seated player's is still asked who it is, and gets a seat of its own in a lobby."""
+    phones, gid = grand_table(browser, bots=1); A, B, C = phones; tag = C.ev('__MD.G.tag'); n = '0123456789abcdefghijklmnopqrstuvwxyz'.index(tag)
+    same_tag = "n=>{ let first=true; const o=crypto.getRandomValues.bind(crypto); crypto.getRandomValues=a=>{ o(a); if(a.length===1 && first){ first=false; a[0]=n; } return a; }; }"
+    D = new_phone(browser, 'Cy'); D.ev(same_tag, n); join_code(D, gid)
+    check('same name and tag: a phone that types the code mid-game is asked which player it is', wait(D, '__MD.ui.sheet && __MD.ui.sheet.k==="glseat"', 10) and D.ev('__MD.G.tag') == tag and not D.ev('__MD.G.mySeat'), D.ev('[__MD.G.tag,__MD.G.mySeat]'))
+    H = new_phone(browser, 'Ann'); H.click('[data-act=glhost]'); g2 = H.ev('__MD.G.gid'); E1 = new_phone(browser, 'Cy'); join_code(E1, g2); wait(E1, '!!__MD.G.mySeat')
+    E2 = new_phone(browser, 'Cy'); E2.ev(same_tag, '0123456789abcdefghijklmnopqrstuvwxyz'.index(E1.ev('__MD.G.tag'))); join_code(E2, g2)
+    check('same name and tag: in the lobby each gets a seat of their own', wait(E2, '!!__MD.G.mySeat', 10) and E1.ev('__MD.G.mySeat') != E2.ev('__MD.G.mySeat') and H.ev('Object.keys(__MD.G.roster).length') == 3, H.ev('JSON.stringify(__MD.G.roster)'))
+    no_errors('same name', *phones, D, H, E1, E2); [p.close() for p in phones + [D, H, E1, E2]]
+
 def t_grand_rematch_twice(browser):
     """Two players tap Rematch at the same moment: everyone ends up at one new table."""
     phones, gid = grand_table(browser, bots=0); A, B, C = phones
@@ -702,7 +713,7 @@ def t_duel_sound_real(pw, proto='GGWAVE_PROTOCOL_ULTRASOUND_FAST'):
 TESTS = [('duel_online', lambda pw, b: t_duel_online(b)), ('old_save', lambda pw, b: None if LIVE else t_old_save(b)),
          ('grand_onephone', lambda pw, b: t_grand_onephone(b)), ('grand_online', lambda pw, b: t_grand_online(b)), ('grand_alerts', lambda pw, b: t_grand_alerts(b)),
          ('full_online', lambda pw, b: t_full_online(b)), ('full_old_copy', lambda pw, b: None if LIVE else t_full_old_copy(b)),
-         ('grand_lobby', lambda pw, b: None if LIVE else t_grand_lobby(b)), ('grand_rematch_twice', lambda pw, b: None if LIVE else t_grand_rematch_twice(b)), ('duel_table', lambda pw, b: None if LIVE else t_duel_table(b)), ('duel_races', lambda pw, b: None if LIVE else t_duel_races(b)),
+         ('grand_lobby', lambda pw, b: None if LIVE else t_grand_lobby(b)), ('grand_same_name', lambda pw, b: None if LIVE else t_grand_same_name(b)), ('grand_rematch_twice', lambda pw, b: None if LIVE else t_grand_rematch_twice(b)), ('duel_table', lambda pw, b: None if LIVE else t_duel_table(b)), ('duel_races', lambda pw, b: None if LIVE else t_duel_races(b)),
          ('grand_sound_sim', lambda pw, b: None if LIVE else t_grand_sound_sim(b)),
          ('grand_sound_air', lambda pw, b: None if LIVE else t_grand_sound_air(b)),
          ('grand_sound_air2', lambda pw, b: None if LIVE else t_grand_sound_air(b, names=('Bo',), bots=2)),
