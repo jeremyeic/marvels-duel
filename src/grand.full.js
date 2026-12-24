@@ -142,27 +142,27 @@ Y('y_rats',   'Rat Runners',        3, '1IC', {vp:2, ep:{k:'aly', n:1, who:'nb'}
 
 // ================= Notables: people you hire (coins only) =================
 const N = (id, n, cc, o) => C(id, n, 0, 'ntb', '' + (cc || ''), o);
-N('n_mason',  'Merit the Mason',          1, {less:{stage:2}});
-N('n_build',  'Hesper the Builder',       2, {less:{civ:2}});
-N('n_smith',  'Dromo the Armorer',        0, {less:{mil:2}});
+N('n_mason',  'Merit the Mason',          0, {less:{stage:2}});
+N('n_build',  'Hesper the Builder',       0, {less:{civ:2}});
+N('n_smith',  'Dromo the Armorer',        0, {coins:2, less:{mil:2}});
 N('n_tutor',  'Ione the Tutor',           2, {less:{sci:1}});
 N('n_clerk',  'Varro the Guild Clerk',    1, {less:{gld:2}, ep:{k:'gld', n:1}});
 N('n_capt',   'Tarik the Captain',        1, {sh:1});
-N('n_gen',    'Korinna the General',      4, {sh:2});
-N('n_vet',    'Bato the Veteran',         1, {shrug:1, coins:2});
+N('n_gen',    'Korinna the General',      6, {sh:2});
+N('n_vet',    'Bato the Veteran',         1, {shrug:1});
 N('n_scribe', 'Nesi the Scribe',          4, {sci:'quill'});
 N('n_survey', 'Philo the Surveyor',       4, {sci:'compass'});
 N('n_wright', 'Daxos the Wheelwright',    4, {sci:'wheel'});
 N('n_sage',   'Thea the Sage',            1, {ep:{k:'set', n:6}});
-N('n_bank',   'Crito the Banker',         0, {coins:6});
+N('n_bank',   'Crito the Banker',         0, {coins:5});
 N('n_tax',    'Sabu the Tax Collector',   1, {on:{com:3}});
 N('n_fore',   'Rekhmi the Foreman',       1, {on:{stage:3}});
 N('n_quart',  'Lysa the Quartermaster',   1, {on:{win:3}});
 N('n_auct',   'Gorgo the Auctioneer',     0, {sell:2, coins:3});
 N('n_carav',  'Yarhib the Caravan Master',1, {fix:{L:RAW, R:RAW}});
 N('n_cloth',  'Tabit the Cloth Merchant', 0, {coins:2, fix:{L:GOODS, R:GOODS}});
-N('n_cart',   'Obed the Carter',          4, {flex:RAW});
-N('n_artis',  'Mahala the Artisan',       4, {flex:GOODS});
+N('n_cart',   'Obed the Carter',          5, {flex:RAW});
+N('n_artis',  'Mahala the Artisan',       5, {flex:GOODS});
 N('n_orator', 'Damaris the Orator',       1, {ep:{k:'civ', n:1}});
 N('n_libr',   'Selka the Librarian',      0, {ep:{k:'sci', n:1}});
 N('n_harbor', 'Naukos the Harbor Master', 1, {ep:{k:'com', n:1}});
@@ -1005,22 +1005,31 @@ const stateHash = S => b36(fnv(canon(S)) % 1679616, 4).toUpperCase();
 // first option. The same function gives a person their hint ('coach' weights). It never looks at S.picks, other hands or other holds.
 const BASE_W = {stage:1.05, civ:1.03, sci:0.82, mil:1.3, com:1.3, prod:1.05, gld:1.03};
 const LEAN = {builder:{stage:1.15, civ:1.12, gld:1.05}, science:{sci:1.22}, military:{mil:1.3}, trader:{com:1.25, prod:1.05, gld:1.05}, coach:{}};
-const STYLE_W = {}; for (const k in LEAN){ STYLE_W[k] = {}; for (const w in BASE_W) STYLE_W[k][w] = BASE_W[w] * (LEAN[k][w] || 1); }
+// With Notables or Back Alleys there are more ways to score, and a leaning that ignores them loses to everybody who takes what comes. There the
+// leanings are followed only in part (MILD).
+const MILD = {builder:0.5, science:0.75, military:0.35, trader:0.5, coach:1}, STYLE_W = {}, MILD_W = {};
+for (const k in LEAN){ STYLE_W[k] = {}; MILD_W[k] = {}; for (const w in BASE_W){ const l = LEAN[k][w] || 1; STYLE_W[k][w] = BASE_W[w] * l; MILD_W[k][w] = BASE_W[w] * (1 + (l - 1) * MILD[k]); } }
 const T = { // values in points; index = age
   coin:[0.5, 0.6, 0.48, 0.34], prod:[0, 3.1, 1.75, 0.15],
   raw:[1.5, 0.95, 0.5, 0.2], man:[1.25, 0.4, 0.1, 0.05], need:0.3,
-  sciNext:[0, 3.2, 2.6, 0.3], sciGrow:0.6, milCarry:0.8, milLate:0.75, chain:1.0, less:0.95, wait:0.93, far:0.7, deny:0.12, sciX:1.25,
+  sciNext:[0, 3.2, 2.6, 0.3], sciGrow:0.6, milCarry:0.8, milLate:0.75, chain:1.0, less:0.95, wait:0.93, far:0.7, deny:0.12, sciX:1.25, 
+  save:{civ:1, mil:0.5, sci:1.65, com:0.4, gld:1.7, stage:0.5}, noRaw:6, noGood:6.5, warSd:2.8, odd:[0, 0.8, 1, 1.1], warRec:[0, 1.25, 0.7, 0.6], lone:0.85, onx:1.12, onWin:0.85, signs:[0, 0.7, -0.2, 0.8], shrug:1.3, broke:[0, 1.45, 0.6, 0.2], tuck:-1.3, sale3:0.5, open:{sci:2.3, set:3, ep:1.2, other:0.8}, // the last line is for notables only
 };
 // what a city has at the end of a game on average, to look ahead
 const USUAL = {raw:2.9, man:1.7, civ:4.2, com:2.6, mil:3.2, sci:3.6, gld:1, aly:2.6, stage:2.7, win:2.6, loss:2.4, coin:9, hue:6, set:0.8, rmg:5.4};
 const LESS_W = {stage:0.9, civ:0.5, mil:0.65, sci:1.4, gld:1}; // from playing the same games with and without each discount: green cards cost what is hardest to get
 const FADES = {raw:1, man:1, rmg:1}; // nearly all of these come in the first two ages
+// What a player adds in Ages I, II and III on average, counted in games of computer players
+const ADDS = {raw:[1.95, 0.6, 0], man:[0.9, 0.3, 0], civ:[0.5, 0.8, 1.4], com:[0.6, 1.1, 1], mil:[0.85, 1.1, 1.05], sci:[0.7, 0.9, 0.8], gld:[0, 0, 1.05], aly:[0.55, 0.6, 0.75],
+  stage:[0.6, 1.55, 0.5], win:[0.7, 0.8, 0.9], loss:[0.7, 0.8, 0.9], chain:[0, 1.3, 1.35], rmg:[2.85, 0.9, 1.05], hue:[3.5, 1.5, 1], set:[0.3, 0.25, 0.2]};
+// How many cards of a kind that player still pays for with resources (not through a chain), and how many makers of each resource are still to come
+const PAID = {civ:[0.4, 0.55, 1.15], mil:[0.8, 0.65, 0.7], sci:[0.7, 0.5, 0.5], com:[0.1, 0.8, 0.7], gld:[0, 0, 1.1], stage:[0.6, 1.55, 0.5]}, GROW_RAW = [0.5, 0.25, 0], GROW_MAN = [0.3, 0.15, 0];
 
 function ctxOf(S, s){
   const x = tradeCtx(S, s), p = x.p, age = Math.max(1, S.age), rounds = S.rounds || (S.x & ALLEYS_ON ? 7 : 6), rd = S.phase === 'pick' || S.phase === 'pending' ? S.round : 0;
   x.age = age; x.rounds = rounds; x.togo = Math.max(0, rounds - rd); // rounds of this age still to come after this one
   x.rest = Math.min(1, (3 - age + x.togo / rounds) / 3);            // share of the game still to come
-  x.Wt = STYLE_W[S.bots[s] ? S.style[s] || 'builder' : 'coach']; x.sciW = x.Wt.sci * (S.x & (NOTABLES_ON | ALLEYS_ON) ? T.sciX : 1); // more signs about with add-ons
+  x.Wt = (S.x & (NOTABLES_ON | ALLEYS_ON) ? MILD_W : STYLE_W)[S.bots[s] ? S.style[s] || 'builder' : 'coach']; x.sciW = x.Wt.sci * (S.x & (NOTABLES_ON | ALLEYS_ON) ? T.sciX : 1); // more signs about with add-ons
   let cv = T.coin[age];
   if (p.coins < 4 && age < 3) cv += 0.12;
   if (p.coins > 13 && age < 3) cv -= 0.12;
@@ -1035,7 +1044,7 @@ function ctxOf(S, s){
   x.near = signsNextDoor(S, s);
   x.sci0 = placeSigns(x.f.sig, x.f.wild, x.f.mask, x.near, setBonus(p));
   x.signs = x.f.sig.quill + x.f.sig.compass + x.f.sig.wheel + x.f.wild + x.f.mask;
-  x.ahead = {};
+  x.ahead = {}; x.now = age; x.part = S.phase === 'pick' || S.phase === 'pending' ? x.togo / rounds : 1; x.hire = {}; x.at = {}; x.rec = S.phase === 'draft' || S.phase === 'recruit';
   return x;
 }
 function unitVal(x, r, extra){
@@ -1078,11 +1087,30 @@ function signVal(x, sig, wild, mask){
   const g = Object.assign({}, x.f.sig); if (sig) g[sig]++;
   const av = mask && x.age < 3 ? {quill:x.near.quill + 1, compass:x.near.compass + 1, wheel:x.near.wheel + 1} : x.near;
   const r = placeSigns(g, x.f.wild + (wild || 0), x.f.mask + (mask || 0), av, setBonus(x.p));
-  return r.val - x.sci0.val + T.sciNext[x.age] * (0.55 + 0.45 * x.togo / x.rounds) + T.sciGrow * (x.age < 3 ? 1 : 0.15) * Math.min(5, x.signs) * x.rest * 1.5;
+  return r.val - x.sci0.val + T.sciNext[x.age] * (0.55 + 0.45 * x.togo / x.rounds) + T.sciGrow * (x.age < 3 ? 1 : 0.15) * Math.min(5, x.signs) * x.rest * 1.5 + (x.rec ? T.signs[x.age] : 0);
+}
+function still(x, k, s, late){ // how many of k a player will probably add from now on (`late`: only from the start of age x.age on). Who has many already goes on collecting
+  const u = ADDS[k], now = x.now; let n = 0, had = 0;
+  for (let a = 1; a <= 3; a++) if (a < now) had += u[a - 1]; else if (a === now){ n += late && x.age > now ? 0 : u[a - 1] * x.part; had += u[a - 1] * (1 - x.part); } else if (!late || a >= x.age) n += u[a - 1];
+  if (k === 'stage' || k === 'chain') return n;
+  const have = k === 'set' ? 0 : count1(x.S, s, k); return n * Math.max(0.6, Math.min(1.6, (have + 1.5) / (had + 1.5)));
+}
+function aheadLong(x, k, seats){ // the same for the choice of notables, from what players add age by age
+  let n = 0;
+  for (const s of seats){
+    if (k === 'coin'){ const have = x.S.P[s].coins, end = x.S.x & ALLEYS_ON ? 10 : x.S.x & NOTABLES_ON ? 14 : 11; n += have + (end - have) * x.rest; }
+    else if (k === 'set') n += (s === x.s ? x.sci0.sets : 0) + still(x, k, s) * (s === x.s ? Math.min(3, 0.5 + x.signs / 2) : 1);
+    else if (k === 'hue') n += Math.min(6 + (x.S.x & ALLEYS_ON ? 1 : 0), count1(x.S, s, k) + still(x, k, s));
+    else if (k === 'stage') n += Math.min(stagesOf(x.S.P[s]).length, count1(x.S, s, k) + still(x, k, s));
+    else if (k === 'win' && s === x.s){ n += count1(x.S, s, k); for (let a = x.now; a <= 3; a++) n += odds(x, a, 0)[0]; }
+    else n += count1(x.S, s, k) + still(x, k, s);
+  }
+  return n;
 }
 function ahead(x, k, who){ // how many of k there will probably be at the end
   const key = k + (who || 'me'); if (x.ahead[key] !== undefined) return x.ahead[key];
   const seats = who === 'nb' ? [x.L, x.R] : who === 'all' ? [x.s, x.L, x.R] : [x.s];
+  if (x.rec) return x.ahead[key] = aheadLong(x, k, seats);
   let n = 0;
   for (const s of seats){
     const have = k === 'set' ? (s === x.s ? x.sci0.sets : 0) : count1(x.S, s, k), rest = FADES[k] ? Math.max(0, x.rest - 1 / 3) * 1.5 : k === 'gld' ? Math.min(1, x.rest * 3) : x.rest;
@@ -1092,6 +1120,64 @@ function ahead(x, k, who){ // how many of k there will probably be at the end
     else n += have + USUAL[k] * rest;
   }
   return x.ahead[key] = n;
+}
+// What an easier way to pay saves over the cards and stages still to come, in points: every card of the ages ahead is priced twice, with
+// the makers this city has (and will probably add), once without and once with the help. Used for notables, which work for the rest of the game.
+const MEAN = {}; // cards a table can still see, by age and kind
+function deckOf(n, a, k){ const key = n + '/' + a + k; if (!MEAN[key]){ MEAN[key] = []; for (const id of CK){ const c = CARDS[id]; if (c.t !== k || !c.cr || !c.cr.length || c.a !== (k === 'gld' ? 4 : a)) continue; const m = k === 'gld' ? 1 : COPIES[id].filter(t => t <= n).length; if (m) MEAN[key].push([c.cr, m]); } } return MEAN[key]; }
+function roughCost(x, a, cr, h){ // coins (more for a unit nobody sells) to pay `cr` in age a. h = {flex:[...], less, fixL, fixR}
+  const miss = [], need = {}; for (const r of cr) need[r] = (need[r] || 0) + 1;
+  for (const r in need){
+    const good = r === 'G' || r === 'P' || r === 'L', G = good ? GROW_MAN : GROW_RAW; let g = 0; for (let b = x.now; b <= a; b++) g += G[b - 1] * (b === x.now ? x.part : 1) * (b === a ? 0.5 : 1);
+    let m = need[r] - x.f.own[r] - g; if (m <= 0) continue;
+    const l = x.l.own[r] + x.l.both[r] + g, w = x.r.own[r] + x.r.both[r] + g, av = Math.min(1, (l + w) / m), pl = h.fixL.indexOf(r) >= 0 ? 1 : 2, pr = h.fixR.indexOf(r) >= 0 ? 1 : 2;
+    const cheap = Math.min(pl, pr), dear = Math.max(pl, pr), first = Math.min(1, (pl <= pr ? l : w) / m), p = av * (first * cheap + (1 - first) * dear) + (1 - av) * (good ? T.noGood : T.noRaw);
+    miss.push([p, m, r]);
+  }
+  miss.sort((q, w) => w[0] - q[0]);
+  for (const f of h.flex){ let left = 1; for (const q of miss) if (left > 0 && f.indexOf(q[2]) >= 0){ const t = Math.min(left, q[1]); q[1] -= t; left -= t; } }
+  let d = h.less, c = 0; for (const q of miss){ const t = Math.min(d, q[1]); d -= t; c += (q[1] - t) * q[0]; }
+  return c;
+}
+function savings(x, o){
+  if (!x.l.both) for (const q of [x.l, x.r]){ q.both = {W:0, C:0, S:0, I:0, G:0, P:0, L:0}; for (const m of q.either) for (const r of m) q.both[r] += 0.5; }
+  const f = x.f, wild = f.either.concat(f.flex), fx = o.fix || {}; let v = 0;
+  const h0 = k => ({flex:wild, less:f.less[k] || 0, fixL:f.fix.L, fixR:f.fix.R}), h1 = k => ({flex:o.flex ? wild.concat(o.flex) : wild, less:(f.less[k] || 0) + (o.less && o.less[k] || 0), fixL:f.fix.L + (fx.L || ''), fixR:f.fix.R + (fx.R || '')});
+  for (const k in PAID){
+    if (o.less && !o.flex && !o.fix && !o.less[k]) continue;
+    const a0 = h0(k), a1 = h1(k); let left = k === 'stage' ? stagesOf(x.p).length - x.p.stages : 9;
+    for (let a = x.age; a <= 3; a++){
+      let n = PAID[k][a - 1] * (a === x.now ? x.part : 1); n = Math.min(n, left); left -= n; if (n <= 0) continue;
+      const L = k === 'stage' ? stagesOf(x.p).slice(x.p.stages).map(q => [q.cr, 1]) : deckOf(x.S.n, a, k); let d = 0, m = 0;
+      for (const [cr, c] of L){ m += c; d += c * (roughCost(x, a, cr, a0) - roughCost(x, a, cr, a1)); }
+      if (m) v += n * d / m * T.coin[a] * T.save[k];
+    }
+  }
+  return v;
+}
+// The wars still to come. How far ahead or behind each neighbour one will be then is uncertain, more so in later wars. Everybody sees the
+// boards, so shields on stages a city will probably have built by then count as well.
+function stageSh(x, s, a){ let n = 0, v = 0; for (let b = x.now; b <= a; b++) n += ADDS.stage[b - 1] * (b === x.now ? x.part : 1); const p = x.S.P[s]; for (const st of stagesOf(p).slice(p.stages)){ v += (st.sh || 0) * Math.max(0, Math.min(1, n)); n--; } return v; }
+function odds(x, a, add){ // [expected wins, expected losses] in the war of age a with `add` more shields
+  const cdf = z => 1 / (1 + Math.exp(-1.7 * z)), sg = T.warSd * Math.sqrt(a - x.now + 1); let w = 0, l = 0;
+  if (a === x.now && x.p.truce) return [0, 0];
+  for (const [f, s] of [[x.l, x.L], [x.r, x.R]]){ const d = x.f.sh + stageSh(x, x.s, a) + add - f.sh - stageSh(x, s, a); w += 1 - cdf((0.5 - d) / sg); l += cdf((-0.5 - d) / sg); }
+  return [w * T.odd[a], l * T.odd[a]];
+}
+function warsAhead(x, add){
+  let v = 0;
+  for (let a = x.age; a <= 3; a++){ const p = odds(x, a, add), q = odds(x, a, 0); v += (p[0] - q[0]) * (WAR_PTS[a] + (x.f.on.win || 0) * T.coin[a]) + (x.f.shrug ? 0 : q[1] - p[1]); }
+  return v * T.warRec[x.age] * (add > 1 ? 1 : T.lone);
+}
+function lasting(x, o){ // effects of a notable that go on until the end of the game
+  let v = o.flex || o.fix || o.less ? savings(x, o) : 0;
+  if (o.on) for (const k in o.on){
+    let n = 0; if (k === 'win') for (let a = x.age; a <= 3; a++) n += odds(x, a, 0)[0] * T.onWin; else n = still(x, k, x.s, 1); if (k === 'stage') n = Math.min(n, stagesOf(x.p).length - x.p.stages);
+    v += n * o.on[k] * (x.age < 3 ? (T.coin[2] + T.coin[3]) / 2 : T.coin[3]) * T.onx;
+  }
+  if (o.sell) v += 0.9 * x.rest * o.sell * x.cv;
+  if (o.shrug){ v += count1(x.S, x.s, 'loss'); for (let a = x.now; a <= 3; a++) v += odds(x, a, 0)[1] * T.shrug; }
+  return v;
 }
 function guildVal(x, o){ return o.wild ? signVal(x, null, 1, 0) : o.ep ? ahead(x, o.ep.k, o.ep.who) * o.ep.n : 0; }
 const LATER = {}; // for each chain sign, the later cards it opens
@@ -1106,24 +1192,28 @@ function effVal(x, o){
   if (o.coins) v += o.coins * x.cv;
   if (o.per) v += o.per.n * (countOf(S, x.s, o.per) + (o.t && (!o.per.who || o.per.who !== 'nb') && o.per.k === o.t ? 1 : 0)) * x.cv;
   if (o.ep) v += o.ep.k === 'coin' ? ahead(x, 'coin') * o.ep.n / o.ep.div : o.ep.n * (ahead(x, o.ep.k, o.ep.who) + (o.t && o.ep.k === o.t && o.ep.who !== 'nb' && x.age === 3 ? 1 : 0));
-  if (o.sh) v += milVal(x, o.sh) * W.mil;
+  if (o.sh) v += (x.rec ? warsAhead(x, o.sh) : milVal(x, o.sh)) * W.mil;
   if (o.sci) v += signVal(x, o.sci, 0, 0) * x.sciW;
   if (o.wild) v += signVal(x, null, o.wild, 0) * x.sciW;
   if (o.mask) v += signVal(x, null, 0, o.mask) * x.sciW;
   if (o.prod) v += prodVal(x, o.prod) * W.prod;
   if (o.either) v += chooseVal(x, o.either, false) * W.prod;
-  if (o.flex) v += chooseVal(x, o.flex, true) * W.prod;
-  if (o.fix) v += fixVal(x, o.fix);
-  if (o.less) for (const k in o.less){
-    const n = k === 'stage' ? Math.min(stagesOf(x.p).length - x.p.stages, 2.2) * Math.min(1, x.rest * 2) : k === 'gld' ? 1.2 * Math.min(1, x.rest * 3) : USUAL[k] * x.rest;
-    v += n * (o.less[k] === 1 ? 1 : 1.7) * T.less * LESS_W[k];
-  }
-  if (o.on) for (const k in o.on){
-    const n = k === 'win' ? 2.6 * x.rest * 1.1 : k === 'chain' ? 2.4 * x.rest : k === 'stage' ? Math.min(stagesOf(x.p).length - x.p.stages, 3 * x.rest + 0.4) : USUAL[k] * x.rest;
-    v += n * o.on[k] * x.cv;
+  if (x.rec) v += lasting(x, o);
+  else {
+    if (o.flex) v += chooseVal(x, o.flex, true) * W.prod;
+    if (o.fix) v += fixVal(x, o.fix);
+    if (o.less) for (const k in o.less){
+      const n = k === 'stage' ? Math.min(stagesOf(x.p).length - x.p.stages, 2.2) * Math.min(1, x.rest * 2) : k === 'gld' ? 1.2 * Math.min(1, x.rest * 3) : USUAL[k] * x.rest;
+      v += n * (o.less[k] === 1 ? 1 : 1.7) * T.less * LESS_W[k];
+    }
+    if (o.on) for (const k in o.on){
+      const n = k === 'win' ? 2.6 * x.rest * 1.1 : k === 'chain' ? 2.4 * x.rest : k === 'stage' ? Math.min(stagesOf(x.p).length - x.p.stages, 3 * x.rest + 0.4) : USUAL[k] * x.rest;
+      v += n * o.on[k] * x.cv;
+    }
+    if (o.sell) v += 1.3 * x.rest * o.sell * x.cv;
+    if (o.shrug) v += count1(S, x.s, 'loss') + 2 * x.rest;
   }
   if (o.toll) v += 3.2 * x.rest * o.toll * x.cv;
-  if (o.sell) v += 1.3 * x.rest * o.sell * x.cv;
   if (o.levy){ const n = o.levy.who === 'nb' ? 2 : S.n - 1; v += o.levy.n * (o.levy.per ? (count1(S, x.L, o.levy.per) + count1(S, x.R, o.levy.per)) / 2 : 1) * 0.42 * (n > 2 ? 2 + (n - 2) * 0.4 : 2) * 0.5; }
   if (o.owe) v -= o.owe;
   if (o.envoy) v += x.p.truce ? 0 : Math.max(-2.5, -warNow(x) * (0.5 + 0.5 * (1 - x.togo / x.rounds)) - 0.2) ;
@@ -1131,7 +1221,6 @@ function effVal(x, o){
   if (o.swap) v += 0.8;
   if (o.last) v += 2.0 * (3 - x.age + 1);
   if (o.free1) v += 2.3 * (3 - x.age + Math.min(1, x.togo / 2));
-  if (o.shrug) v += count1(S, x.s, 'loss') + 2 * x.rest;
   if (o.hoard) v += ahead(x, 'coin') / 6 + 1.2;
   if (o.copyg){ let b = x.age < 3 ? 4.5 : 1.5; for (const q of [x.L, x.R]) for (const id of S.P[q].cards) if (CARDS[id].t === 'gld') b = Math.max(b, guildVal(x, CARDS[id])); v += b; }
   return v;
@@ -1159,6 +1248,23 @@ function joinVal(x){ // joining the Work of this age: its reward if enough peopl
 }
 function denyVal(id){ const c = CARDS[id]; return T.deny * ((c.vp || 0) + (c.sh || 0) * 1.5 + (c.prod ? c.prod.length * 1.2 : 0) + (c.either ? 1.5 : 0) + (c.sci ? 2.5 : 0) + (c.t === 'gld' ? 4 : 0) + (c.ep ? 2 : 0)); }
 
+// A notable hired at the start of age a (this one or a later one), its price included
+function hireVal(x, id, a){
+  const key = id + a; if (x.hire[key] !== undefined) return x.hire[key];
+  const c = CARDS[id]; let y = x;
+  if (a > x.now) y = x.at[a] || (x.at[a] = Object.assign({}, x, {age:a, rest:(4 - a) / 3, togo:x.rounds, cv:T.coin[a], ahead:x.ahead}));
+  const broke = a === x.now && x.p.coins + (c.coins || 0) - c.cc < 1 ? T.broke[a] : 0; // nothing left to buy resources with
+  return x.hire[key] = effVal(c.sci || c.wild || c.mask ? x : y, c) - c.cc * y.cv - broke;
+}
+function hirePlan(x, hold, a){ // the best the people in `hold` can still bring from age a on: one hired or sold in each age
+  if (a > 3 || !hold.length) return 0;
+  let b = -1e9; const sale = (3 + x.f.sell) * T.coin[a] + (a === 3 ? T.sale3 : 0);
+  hold.forEach((id, i) => {
+    const r = hirePlan(x, hold.filter((_, k) => k !== i), a + 1), c = CARDS[id], v = hireVal(x, id, a), sd = a > x.now ? (c.sci ? T.open.sci : c.ep && c.ep.k === 'set' ? T.open.set : c.ep ? T.open.ep : T.open.other) * (a - x.now > 1 ? 1 : 0.7) : 0;
+    b = Math.max(b, (sd ? sale + sd * 0.55 * Math.log(1 + Math.exp((v - sale) / sd / 0.55)) : Math.max(v, sale)) + r); // by then it is known whether hiring pays
+  });
+  return b;
+}
 function botMove(S, s){
   if (waiting(S).indexOf(s) < 0) return null;
   const x = ctxOf(S, s);
@@ -1179,19 +1285,17 @@ function botMove(S, s){
     return best;
   }
   if (S.phase === 'draft'){
-    S.hands[s].forEach((id, i) => consider({type:'pick', i, act:'c'}, effVal(x, CARDS[id]) - CARDS[id].cc * x.cv));
+    const hold = x.p.hold; S.hands[s].forEach((id, i) => consider({type:'pick', i, act:'c'}, hirePlan(x, hold.concat(id), 1) + 0.02 * hireVal(x, id, 1)));
     return best;
   }
   const rec = S.phase === 'recruit', zone = rec ? x.p.hold : S.hands[s], sq = nextStageQuote(x), sg = stagesOf(x.p)[x.p.stages];
   const cost = q => q.total * x.cv + q.trade * 0.04, sv = sq.ok ? stageVal(x, sq) : 0, sale = (3 + x.f.sell) * x.cv - 0.4;
-  if (rec){
-    const vals = zone.map(id => effVal(x, CARDS[id])), low = Math.min(...vals.map((v, i) => v - CARDS[zone[i]].cc * x.cv));
+  if (rec){ // now or later: each choice is worth what it brings plus the best plan for the people who are left
     zone.forEach((id, i) => {
-      const c = CARDS[id], net = vals[i] - c.cc * x.cv, wait = x.age < 3 && c.ep && !c.less ? 0.35 : 0; // points at the end can wait an age
-      if (cardQuote(x, id).ok) consider({type:'pick', i, act:'h'}, net - wait);
-      const lose = 0.5 * Math.max(0, net - low);
-      if (sq.ok) consider({type:'pick', i, act:'u'}, sv + (sg.both ? net + c.cc * x.cv : 0) - lose - (S.x & WORKS_ON && x.p.stages + 1 >= stagesOf(x.p).length - (3 - x.age) ? 1 : 0));
-      consider({type:'pick', i, act:'v'}, sale - lose);
+      const rest = zone.filter((_, k) => k !== i), then = hirePlan(x, rest, x.age + 1), v = hireVal(x, id, x.age);
+      if (cardQuote(x, id).ok) consider({type:'pick', i, act:'h'}, v + then);
+      if (sq.ok) consider({type:'pick', i, act:'u'}, sv + T.tuck + (sg.both ? v + CARDS[id].cc * x.cv : 0) + then - (S.x & WORKS_ON && x.p.stages + 1 >= stagesOf(x.p).length - (3 - x.age) ? 1 : 0));
+      consider({type:'pick', i, act:'v'}, (3 + x.f.sell) * x.cv + (x.age === 3 ? T.sale3 : 0) + then);
     });
     return best;
   }
@@ -1211,7 +1315,7 @@ function botMove(S, s){
 return { RES, RN, SIGNS, SIGN_NAME, TYPES, COLOR, SIDE_NAME, SEATS, BOARDS, CARDS, COPIES, GUILDS, NTB, ALLEY, WORKS, BOT_NAMES, STYLES, WAR_PTS,
   NOTABLES_ON, ALLEYS_ON, WORKS_ON, describe, opens, openedBy, seatsOf, left, right, styleOf, fnv,
   newGame, waiting, open, legal, quote, stageQuote, quoteFor, priceOf, apply, encode, decode, replay, canon, check, stateHash, pendingOpts,
-  scoreOf, scoreKeys, sciScore, symbols, wilds, copyOf, countOf, shields, prodOf, eitherOf, flexOf, fixOf, lessOf, hasPow, botMove, _tune:{T, USUAL, STYLE_W, step} };
+  scoreOf, scoreKeys, sciScore, symbols, wilds, copyOf, countOf, shields, prodOf, eitherOf, flexOf, fixOf, lessOf, hasPow, botMove, _tune:{T, USUAL, STYLE_W, step, ctxOf, effVal, stageVal} };
 })();
 
 // ================= Switchboard: EG answers for both rule sets, the frozen first engine stays as it is =================

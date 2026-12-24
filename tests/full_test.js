@@ -286,7 +286,7 @@ section('every card once');
   });
   console.log('  ' + m + ' stages');
   // notables, hired in the same position: [coins, points without coins, shields]
-  const NW = {n_mason:[-1], n_build:[-2], n_smith:[0], n_tutor:[-2], n_clerk:[-1, 0], n_capt:[-1, 0, 1], n_gen:[-4, 0, 2], n_vet:[1, 1], n_scribe:[-4, 3], n_survey:[-4, 1], n_wright:[-4, 1], n_sage:[-1, 0], n_bank:[6], n_tax:[-1], n_fore:[-1], n_quart:[-1], n_auct:[3], n_carav:[-1], n_cloth:[2], n_cart:[-4], n_artis:[-4],
+  const NW = {n_mason:[0], n_build:[0], n_smith:[2], n_tutor:[-2], n_clerk:[-1, 0], n_capt:[-1, 0, 1], n_gen:[-6, 0, 2], n_vet:[-1, 1], n_scribe:[-4, 3], n_survey:[-4, 1], n_wright:[-4, 1], n_sage:[-1, 0], n_bank:[5], n_tax:[-1], n_fore:[-1], n_quart:[-1], n_auct:[3], n_carav:[-1], n_cloth:[2], n_cart:[-5], n_artis:[-5],
     n_orator:[-1, 1], n_libr:[0, 1], n_harbor:[-1, 1], n_drum:[-1, 1], n_over:[-1, 1], n_potter:[-1, 1 + 2], n_priest:[-3, 2], n_poet:[-1, 1 + 1], n_treas:[-1, 7], n_paint:[-3, 7], n_heir:[-1]};
   for (const id of EG2.NTB){ const S = base(); S.phase = 'recruit'; S.round = 0; for (const s of S.seats){ S.hands[s] = []; S.P[s].hold = [s === 'A' ? id : 'n_auct']; } const f0 = flat(S, 'A'), sh = EG.shields(S, 'A'), N = act(act(act(S, 'A', 'h0'), 'B', 'v0'), 'C', 'v0'), w = NW[id];
     same([N.P.A.coins - 30, flat(N, 'A') - f0, EG.shields(N, 'A') - sh], [w[0], w[1] || 0, w[2] || 0], 'notable ' + id); }
@@ -484,8 +484,17 @@ section('balance');
   if (!QUICK){
     for (const x of [1, 2, 4]) report(x, 60);
     for (const k in EG2.BOARDS){ const v = share(a.M.board[k]); ok(v > 0.5 && v < 1.6, 'win share of ' + k + ': ' + v.toFixed(2)); }
-    for (const k in b.M.lean) ok(share(a.M.lean[k]) > 0.7 && share(a.M.lean[k]) < 1.35, 'win share of the ' + k + ' leaning');
+    for (const k in b.M.lean) for (const r of [a, b]) ok(share(r.M.lean[k]) > 0.7 && share(r.M.lean[k]) < 1.35, 'win share of the ' + k + ' leaning');
   }
+  // Everybody plays the hints: how many of the notables a player keeps are hired sooner or later (one of the four is never used)
+  const H = {}; for (let g = 0; g < (QUICK ? 10 : 200); g++){
+    let S = EG.newGame({gid:'hire' + g, n:3 + g % 5, rules:2, x:1}); while (S.phase === 'draft'){ const s = EG.waiting(S)[0]; S = EG.apply(S, s, EG.botMove(S, s)); }
+    for (const s of S.seats) for (const c of S.P[s].hold) (H[c] = H[c] || [0, 0])[1]++;
+    while (S.phase !== 'over'){ const s = EG.waiting(S)[0]; S = EG.apply(S, s, EG.botMove(S, s)); }
+    for (const s of S.seats) for (const c of S.P[s].ntb) H[c][0]++;
+  }
+  const rate = k => H[k] ? H[k][0] / H[k][1] : 0; console.log('  hired of kept, following the hints: ' + EG2.NTB.slice().sort((p, q) => rate(q) - rate(p)).map(k => k.slice(2) + ' ' + Math.round(100 * rate(k)) + '%').join('  '));
+  if (!QUICK) for (const k of EG2.NTB) ok(rate(k) > 0.05 && rate(k) < 0.98, 'the hints neither always nor never hire ' + k + ': ' + rate(k).toFixed(2));
 }
 section('done');
 console.log(checks + ' checks, ' + fails + ' failures');

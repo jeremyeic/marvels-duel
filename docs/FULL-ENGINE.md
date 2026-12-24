@@ -213,9 +213,27 @@ Where `docs/FULL.md` left something open or it played badly.
 ## Computer players
 They look one move ahead and value every option in points (points, coins, shields, signs, makers, what it opens). They read only what is on
 the table and their own hand and notables; the tests change everything hidden and check that the choice stays the same. A person's hint is the same
-function without a leaning. Known weak spots: with notables they rank by an
-average worth, so they (and the hints) hire Obed the Carter every time they hold him, Hesper the Builder never, and Merit the Mason and Yarhib the
-Caravan Master rarely, though those three are worth hiring too (see "What a notable is worth" below).
+function without a leaning.
+
+**Drafting and hiring** look over the whole rest of the game instead:
+- Cheaper cards, cheaper trade and private makers are worth what they are expected to save: every card and stage of the ages still to come is
+  priced twice, with and without the notable, from the makers this city and its neighbours have now and usually add later.
+- Coins each time and points at the end count what a player usually still adds in each age, more for somebody who has many already. Shields,
+  victories and defeats go by the shields on the table, the stages everybody still has to build, and how uncertain later wars are.
+- Before Age I the last coin counts for more than the others, because a city without coins can buy no resources.
+- Each choice (hire, tuck, sell) is worth what it brings now plus the best plan for the people who are left, so somebody who pays at the end of the
+  game is kept for Age III and a lasting effect is hired early. In the draft, notables whose worth depends on how the game goes count a little more.
+
+**Leanings** (builder, science, military, trader) change the weights a little. With Notables or Back Alleys they are followed only in part, since a
+city that ignores the many other ways to score loses to everybody who takes what comes.
+
+Known weak spots:
+- Obed the Carter is hired about nine times in ten when he was kept. He is worth it at 5 coins and no longer worth it at 6, so the price cannot settle it.
+- Korinna the General is the same case the other way: at 5 coins she was worth about 2 points before Age I and was hired whenever she was held, at 6 she is
+  worth about as much as selling her. 6 coins and 1 point was tried too: hired 99% of the time she was kept. So 6 it is.
+- Ione the Tutor and Mahala the Artisan are worth 1 to 1.5 points more before Age I than the computer players think, so Ione is hired too rarely. A finer
+  estimate that got both right was tried and played worse (0.6 points a game with Notables only), so it was dropped.
+- Most other estimates are right to about one point before Age I and half a point later; see the table of notables under Balance.
 
 ## Balance
 
@@ -227,85 +245,120 @@ in the first column and ±0.10 to ±0.12 in the others. `tests/run_full.py` (wit
 
 | Players | None | Notables | Back Alleys | Great Works | All three |
 | --- | --- | --- | --- | --- | --- |
-| 3 | 56.3 (40 to 80), table 49.8 | 71.5 (52 to 100), table 63.6 | 70.2 (53 to 97), table 62.5 | 56.6 (38 to 75), table 49.5, Works finished 51% | 81.3 (57 to 116), table 72.8, Works finished 67% |
-| 4 | 56.6 (43 to 74), table 48.9 | 70.0 (57 to 94), table 61.2 | 69.8 (54 to 94), table 60.6 | 59.3 (44 to 81), table 51.0, Works finished 78% | 82.9 (61 to 123), table 72.2, Works finished 81% |
-| 5 | 56.0 (43 to 78), table 46.8 | 70.2 (52 to 103), table 59.5 | 68.8 (53 to 89), table 58.1 | 58.3 (42 to 75), table 48.5, Works finished 65% | 82.3 (63 to 123), table 69.2, Works finished 69% |
-| 6 | 56.4 (44 to 76), table 46.3 | 70.3 (56 to 93), table 58.4 | 69.2 (55 to 85), table 57.6 | 59.6 (43 to 82), table 48.7, Works finished 74% | 82.2 (62 to 121), table 69.2, Works finished 78% |
-| 7 | 58.2 (46 to 82), table 46.9 | 71.3 (57 to 96), table 58.5 | 70.9 (57 to 98), table 57.9 | 60.5 (43 to 92), table 48.6, Works finished 65% | 84.6 (63 to 134), table 69.3, Works finished 68% |
+| 3 | 56.7 (42 to 75), table 50.0 | 70.6 (55 to 116), table 63.3 | 69.8 (51 to 91), table 62.3 | 57.2 (36 to 74), table 49.6, Works finished 52% | 80.8 (62 to 125), table 72.4, Works finished 71% |
+| 4 | 56.4 (42 to 74), table 48.6 | 70.3 (56 to 90), table 61.4 | 69.5 (56 to 91), table 60.5 | 59.2 (45 to 80), table 50.9, Works finished 76% | 82.5 (59 to 114), table 72.4, Works finished 84% |
+| 5 | 56.3 (44 to 81), table 46.9 | 69.4 (54 to 98), table 59.0 | 69.1 (56 to 95), table 58.3 | 58.2 (41 to 81), table 48.4, Works finished 64% | 81.4 (60 to 111), table 69.1, Works finished 72% |
+| 6 | 56.6 (42 to 78), table 46.4 | 69.1 (56 to 97), table 57.8 | 68.4 (55 to 87), table 57.3 | 59.6 (46 to 77), table 48.8, Works finished 74% | 81.5 (62 to 127), table 68.7, Works finished 82% |
+| 7 | 58.0 (46 to 75), table 46.9 | 71.0 (60 to 93), table 58.6 | 71.0 (59 to 96), table 58.3 | 60.7 (46 to 81), table 49.0, Works finished 65% | 83.4 (63 to 122), table 68.9, Works finished 72% |
 
 **Boards**
 
 | Board | None | Notables | Back Alleys | Great Works | All three | None, all sun | None, all moon |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| `v_gar_m` | 1.32 | 1.17 | 1.04 | 1.21 | 1.03 |  | 1.29 |
-| `v_lig_s` | 1.27 | 1.20 | 0.94 | 1.21 | 0.88 | 1.25 |  |
-| `v_col_m` | 1.27 | 1.09 | 0.93 | 1.42 | 0.99 |  | 1.23 |
-| `v_cir_s` | 1.27 | 0.91 | 0.87 | 1.36 | 0.90 | 1.15 |  |
-| `v_pir_s` | 1.17 | 0.87 | 0.97 | 0.98 | 0.83 | 1.11 |  |
-| `v_gar_s` | 1.16 | 0.95 | 1.06 | 0.86 | 1.07 | 0.99 |  |
-| `v_mau_m` | 1.12 | 1.08 | 1.19 | 0.95 | 1.26 |  | 0.89 |
-| `v_cir_m` | 1.10 | 1.14 | 1.09 | 1.22 | 1.04 |  | 1.19 |
-| `v_pir_m` | 1.07 | 0.97 | 0.93 | 1.12 | 1.17 |  | 0.95 |
-| `v_zeu_m` | 1.04 | 0.90 | 0.84 | 1.21 | 0.78 |  | 1.03 |
-| `v_art_m` | 1.03 | 1.01 | 1.16 | 0.95 | 1.19 |  | 1.00 |
-| `v_pyr_m` | 0.98 | 1.17 | 0.99 | 1.24 | 1.07 |  | 1.01 |
-| `v_col_s` | 0.97 | 0.91 | 0.83 | 0.89 | 0.68 | 0.98 |  |
-| `v_pyr_s` | 0.91 | 1.01 | 1.02 | 0.82 | 0.83 | 0.92 |  |
-| `v_lig_m` | 0.90 | 1.05 | 1.09 | 1.07 | 1.01 |  | 0.88 |
-| `v_sph_m` | 0.88 | 1.06 | 1.04 | 0.95 | 1.33 |  | 0.78 |
-| `v_lib_m` | 0.86 | 1.05 | 1.20 | 0.84 | 1.45 |  | 0.92 |
-| `v_app_m` | 0.83 | 0.95 | 0.99 | 1.18 | 1.03 |  | 0.85 |
-| `v_sph_s` | 0.83 | 1.00 | 0.99 | 0.61 | 1.15 | 1.07 |  |
-| `v_app_s` | 0.83 | 0.90 | 0.86 | 0.98 | 0.70 | 0.99 |  |
-| `v_mau_s` | 0.81 | 1.02 | 1.05 | 0.76 | 1.12 | 1.00 |  |
-| `v_zeu_s` | 0.81 | 0.90 | 0.97 | 0.78 | 0.73 | 0.94 |  |
-| `v_lib_s` | 0.79 | 0.74 | 0.88 | 0.62 | 0.75 | 0.81 |  |
-| `v_art_s` | 0.79 | 0.92 | 1.06 | 0.71 | 1.05 | 0.78 |  |
+| `v_col_m` | 1.44 | 1.18 | 1.19 | 1.41 | 1.03 |  | 1.16 |
+| `v_gar_m` | 1.24 | 1.15 | 1.24 | 1.16 | 0.93 |  | 1.23 |
+| `v_lig_s` | 1.22 | 1.19 | 1.14 | 1.03 | 0.84 | 1.18 |  |
+| `v_cir_m` | 1.17 | 1.15 | 1.02 | 1.06 | 1.16 |  | 1.03 |
+| `v_pir_s` | 1.16 | 1.14 | 1.03 | 0.89 | 0.91 | 1.10 |  |
+| `v_cir_s` | 1.09 | 0.94 | 0.98 | 0.87 | 1.01 | 1.20 |  |
+| `v_zeu_m` | 1.03 | 0.89 | 0.74 | 1.00 | 0.89 |  | 1.09 |
+| `v_gar_s` | 1.01 | 1.07 | 1.09 | 1.00 | 1.16 | 0.98 |  |
+| `v_lig_m` | 1.00 | 0.90 | 1.02 | 1.10 | 1.15 |  | 0.88 |
+| `v_pir_m` | 0.98 | 1.02 | 1.16 | 1.05 | 1.01 |  | 1.04 |
+| `v_mau_m` | 0.98 | 0.88 | 1.08 | 1.07 | 1.09 |  | 0.97 |
+| `v_pyr_s` | 0.97 | 0.97 | 0.98 | 0.89 | 0.89 | 1.10 |  |
+| `v_app_s` | 0.97 | 0.82 | 0.79 | 1.22 | 0.94 | 0.90 |  |
+| `v_mau_s` | 0.97 | 0.99 | 0.94 | 0.96 | 1.03 | 1.08 |  |
+| `v_art_s` | 0.96 | 0.97 | 1.05 | 0.88 | 0.90 | 0.92 |  |
+| `v_pyr_m` | 0.95 | 0.98 | 1.07 | 1.10 | 1.13 |  | 1.10 |
+| `v_art_m` | 0.92 | 1.00 | 1.09 | 0.69 | 0.95 |  | 0.94 |
+| `v_zeu_s` | 0.92 | 0.91 | 0.89 | 0.88 | 0.79 | 0.98 |  |
+| `v_sph_s` | 0.92 | 0.97 | 0.84 | 0.91 | 0.91 | 0.91 |  |
+| `v_col_s` | 0.91 | 0.94 | 0.85 | 1.00 | 0.89 | 0.93 |  |
+| `v_sph_m` | 0.91 | 1.03 | 1.09 | 0.93 | 1.19 |  | 0.90 |
+| `v_app_m` | 0.79 | 0.81 | 0.79 | 1.23 | 1.02 |  | 0.84 |
+| `v_lib_m` | 0.75 | 0.99 | 1.25 | 0.88 | 1.35 |  | 0.82 |
+| `v_lib_s` | 0.73 | 1.11 | 0.67 | 0.73 | 0.82 | 0.73 |  |
 
-**Leanings** of the computer players
+**Leanings** of the computer players: 1,250 deals for each column, each played four times so that every seat gets every leaning (chance alone gives about ±0.05)
 
 | Leaning | None | Notables | Back Alleys | Great Works | All three |
 | --- | --- | --- | --- | --- | --- |
-| science | 1.09 | 1.13 | 1.16 | 1.02 | 1.38 |
-| builder | 1.09 | 0.97 | 1.02 | 1.01 | 0.90 |
-| trader | 0.92 | 0.84 | 0.98 | 1.00 | 0.83 |
-| military | 0.91 | 1.06 | 0.84 | 0.97 | 0.88 |
+| science | 1.11 | 1.13 | 1.04 | 1.05 | 1.19 |
+| builder | 0.89 | 0.91 | 0.99 | 0.87 | 0.94 |
+| military | 1.09 | 1.05 | 0.95 | 1.15 | 0.89 |
+| trader | 0.91 | 0.91 | 1.01 | 0.93 | 0.98 |
 
 **What gave a player the most points** (how often, and the win share of those players)
 
 | Most from | None | Notables | Back Alleys | Great Works | All three |
 | --- | --- | --- | --- | --- | --- |
-| red (victories) | 10% 1.63 | 7% 1.31 | 5% 1.30 | 12% 1.74 | 5% 1.03 |
-| wonder | 15% 0.66 | 10% 0.63 | 10% 0.64 | 19% 0.64 | 9% 0.51 |
-| blue | 47% 0.91 | 40% 0.79 | 41% 0.78 | 38% 0.89 | 37% 0.64 |
-| yellow | 3% 0.84 | 3% 0.69 | 3% 0.76 | 3% 0.95 | 3% 0.60 |
-| purple | 9% 1.36 | 11% 1.34 | 10% 1.34 | 9% 1.48 | 11% 1.08 |
-| green | 17% 1.02 | 29% 1.24 | 31% 1.25 | 17% 0.87 | 35% 1.50 |
+| red (victories) | 10% 1.63 | 7% 1.53 | 5% 1.26 | 12% 1.74 | 5% 1.28 |
+| wonder | 16% 0.62 | 10% 0.57 | 10% 0.68 | 20% 0.64 | 9% 0.56 |
+| blue | 46% 0.90 | 42% 0.78 | 41% 0.86 | 39% 0.92 | 38% 0.67 |
+| yellow | 3% 0.97 | 2% 0.73 | 2% 0.65 | 3% 0.86 | 2% 0.86 |
+| purple | 9% 1.42 | 10% 1.25 | 9% 1.42 | 8% 1.42 | 11% 1.08 |
+| green | 17% 1.03 | 29% 1.27 | 32% 1.14 | 17% 0.92 | 35% 1.41 |
 
-**Guilds** in a winning city against chance, without add-ons: Menders’ Guild 1.88, Builders’ Guild 1.53, Weavers’ Guild 1.33, Magistrates’ Guild 1.29, Shipwrights’ Guild 1.28, Merchants’ Guild 1.19, Scholars’ Guild 1.17, Hauliers’ Guild 1.15, Inventors’ Guild 1.14, Tacticians’ Guild 0.84.
+**Guilds** in a winning city against chance, without add-ons: Menders’ Guild 1.87, Builders’ Guild 1.53, Weavers’ Guild 1.34, Magistrates’ Guild 1.33, Merchants’ Guild 1.27, Scholars’ Guild 1.26, Inventors’ Guild 1.21, Shipwrights’ Guild 1.16, Hauliers’ Guild 1.06, Tacticians’ Guild 0.83.
 
-**Notables hired** (all three add-ons): Nesi the Scribe 1.72, Philo the Surveyor 1.66, Daxos the Wheelwright 1.62, Tirza the High Priestess 1.23, Mahala the Artisan 1.23, Iris the Painter 1.18, Thea the Sage 1.14, Zaria the Heiress 1.07, Selka the Librarian 1.05, Rekhmi the Foreman 1.04, Bato the Veteran 1.03, Korinna the General 1.02, Tabit the Cloth Merchant 0.97, Obed the Carter 0.96, Baruk the Treasurer 0.96, Arion the Poet 0.93, Melita the Potter 0.92, Sabu the Tax Collector 0.90, Crito the Banker 0.89, Varro the Guild Clerk 0.88, Gorgo the Auctioneer 0.86, Damaris the Orator 0.85, Hori the Overseer 0.84, Merit the Mason 0.82, Tarik the Captain 0.80, Naukos the Harbor Master 0.79, Ione the Tutor 0.79, Yarhib the Caravan Master 0.79, Iksos the Drummer 0.75, Lysa the Quartermaster 0.73, Dromo the Armorer 0.73, Hesper the Builder 0.64.
+**Notables hired** (all three add-ons): Thea the Sage 2.14, Daxos the Wheelwright 1.32, Nesi the Scribe 1.27, Philo the Surveyor 1.25, Selka the Librarian 1.25, Mahala the Artisan 1.24, Ione the Tutor 1.19, Arion the Poet 1.18, Rekhmi the Foreman 1.16, Iris the Painter 1.15, Tirza the High Priestess 1.10, Baruk the Treasurer 1.09, Melita the Potter 1.06, Sabu the Tax Collector 1.05, Varro the Guild Clerk 1.05, Zaria the Heiress 1.05, Tabit the Cloth Merchant 1.01, Hesper the Builder 0.98, Lysa the Quartermaster 0.98, Tarik the Captain 0.98, Dromo the Armorer 0.96, Bato the Veteran 0.96, Hori the Overseer 0.96, Obed the Carter 0.95, Yarhib the Caravan Master 0.92, Iksos the Drummer 0.91, Crito the Banker 0.86, Gorgo the Auctioneer 0.85, Korinna the General 0.84, Naukos the Harbor Master 0.83, Damaris the Orator 0.79, Merit the Mason 0.70.
 
-**Back alley cards built** (all three): Forgers’ Den 1.71, Mask Maker 1.64, Copyists’ Attic 1.50, Black Caravan 1.37, Quiet Inn 1.31, Grave Robbers 1.30, Secret Treaty 1.27, Hired Blades 1.23, Kingpin’s Table 1.19, Beggars’ Court 1.17, Hidden Vault 1.15, Safe House 1.11, Smugglers’ Cove 1.11, Back Gate 1.11, Night Market 1.05, Knife Fighters 1.05, Protection Racket 1.00, Loan Shark 0.98, Dice Cellar 0.95, The Fence 0.94, Rat Runners 0.93, Bribed Clerk 0.92, Smugglers’ Council 0.89, Shadow Army 0.89, Masked Ball 0.88, Pawnshop 0.79, Black Ledger 0.75.
+**Back alley cards built** (all three): Mask Maker 1.62, Forgers’ Den 1.50, Copyists’ Attic 1.39, Kingpin’s Table 1.27, Hidden Vault 1.26, Grave Robbers 1.25, Secret Treaty 1.22, Safe House 1.13, Black Caravan 1.12, Bribed Clerk 1.09, Smugglers’ Cove 1.05, Hired Blades 1.03, Night Market 1.02, Dice Cellar 1.02, Knife Fighters 1.01, Rat Runners 1.00, Quiet Inn 0.93, Back Gate 0.93, Masked Ball 0.91, Shadow Army 0.89, Protection Racket 0.86, Black Ledger 0.85, Pawnshop 0.84, Beggars’ Court 0.84, Smugglers’ Council 0.80, Loan Shark 0.79, The Fence 0.75.
 
-**Works joined** (all three): Royal Archive 1.11, Stone Calendar 1.11, Temple Quarter 1.07, Great Canal 1.07, City Mint 1.05, Colossal Gate 1.01, Triumphal Arch 1.00, City Granary 1.00, Festival Grounds 1.00, Long Wall 0.98, Hall of Ages 0.97, Harbor Wall 0.96, Grand Road 0.94, Treasury of Nations 0.94, Great Assembly 0.90.
+**Works joined** (all three): Royal Archive 1.13, Triumphal Arch 1.10, Stone Calendar 1.10, Great Canal 1.06, Treasury of Nations 1.06, Temple Quarter 1.05, City Mint 1.04, Colossal Gate 1.00, Festival Grounds 0.99, City Granary 0.97, Long Wall 0.97, Hall of Ages 0.95, Grand Road 0.93, Harbor Wall 0.92, Great Assembly 0.74.
 
-**What a notable is worth**: the same 60 starts played out with that notable hired before Age I, against selling one for 3 coins. Points gained: Korinna the General 4.6, Obed the Carter 4.1, Mahala the Artisan 3.6, Tirza the High Priestess 3.6, Iris the Painter 3.6, Ione the Tutor 3.3, Philo the Surveyor 3.1, Daxos the Wheelwright 2.8, Lysa the Quartermaster 2.7, Bato the Veteran 2.6, Nesi the Scribe 2.2, Crito the Banker 2.2, Tabit the Cloth Merchant 2.2, Rekhmi the Foreman 2.1, Tarik the Captain 1.9, Sabu the Tax Collector 1.8, Varro the Guild Clerk 1.7, Zaria the Heiress 1.6, Arion the Poet 1.4, Melita the Potter 1.4, Yarhib the Caravan Master 1.3, Gorgo the Auctioneer 1.2, Merit the Mason 1.2, Baruk the Treasurer 1.1, Iksos the Drummer 1.1, Hesper the Builder 0.8, Naukos the Harbor Master 0.7, Damaris the Orator 0.6, Selka the Librarian 0.4, Hori the Overseer 0.4, Thea the Sage 0.4, Dromo the Armorer 0.1.
+**Notables.** Worth: points gained by hiring somebody at the start of each age (price paid) against selling a notable for 3 coins, the same 300 deals played out both ways,
+two seats each, Notables only; chance alone gives about ±0.3 before Age I and ±0.2 later. Hired: how many of the notables that a player kept are hired in the end when everybody
+follows the hints (one of the four is never used), and in brackets how many of the chances to hire are taken. Somebody who is best hired in Age III has three chances and takes one,
+so 33 is the most for them. Win share: of the players who hired them, all following the hints.
 
-**How often a back alley card is built** when it has been dealt (Back Alleys only): Rat Runners 89%, Hidden Vault 85%, Smugglers’ Cove 85%, Kingpin’s Table 83%, Night Market 82%, Knife Fighters 81%, Black Caravan 80%, Masked Ball 80%, Black Ledger 77%, Hired Blades 75%, Secret Treaty 74%, Smugglers’ Council 74%, Bribed Clerk 73%, Shadow Army 72%, Mask Maker 69%, Pawnshop 68%, Grave Robbers 64%, Dice Cellar 63%, Copyists’ Attic 56%, Protection Racket 42%, Safe House 40%, Forgers’ Den 38%, Loan Shark 36%, The Fence 29%, Beggars’ Court 21%, Back Gate 18%, Quiet Inn 18%.
+| Notable | Price | Worth before Age I | Age II | Age III | Hired, Notables only | Hired, all three | Win share, Notables only | All three |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Obed the Carter | 5 | 1.5 | 0.0 | -1.4 | 91% (83%) | 91% (82%) | 1.02 | 0.96 |
+| Sabu the Tax Collector | 1 | 0.9 | 0.3 | -1.0 | 89% (73%) | 91% (76%) | 0.99 | 1.07 |
+| Crito the Banker | 0 | 0.9 | 0.8 | 0.6 | 82% (50%) | 84% (51%) | 0.82 | 0.93 |
+| Iris the Painter | 3 | 2.7 | 2.6 | 3.4 | 76% (29%) | 81% (32%) | 1.08 | 1.29 |
+| Rekhmi the Foreman | 1 | 1.4 | 0.3 | -1.4 | 76% (55%) | 74% (52%) | 1.01 | 1.14 |
+| Merit the Mason | 0 | 0.3 | -0.6 | -1.1 | 73% (48%) | 74% (49%) | 1.08 | 0.81 |
+| Zaria the Heiress | 1 | 1.3 | 1.2 | -0.4 | 73% (38%) | 75% (40%) | 0.95 | 0.92 |
+| Gorgo the Auctioneer | 0 | 0.6 | 0.4 | 0.1 | 72% (45%) | 76% (48%) | 0.84 | 1.01 |
+| Tabit the Cloth Merchant | 0 | 1.4 | 0.1 | -0.2 | 70% (44%) | 66% (41%) | 1.14 | 0.96 |
+| Arion the Poet | 1 | 1.5 | 1.4 | 1.6 | 69% (28%) | 73% (32%) | 1.19 | 0.97 |
+| Bato the Veteran | 1 | 1.1 | 0.6 | 0.6 | 58% (25%) | 62% (27%) | 0.86 | 0.98 |
+| Mahala the Artisan | 5 | 1.2 | -2.6 | -2.4 | 58% (36%) | 59% (37%) | 0.98 | 1.27 |
+| Melita the Potter | 1 | 1.2 | 0.7 | 1.3 | 58% (23%) | 61% (25%) | 0.86 | 0.98 |
+| Hesper the Builder | 0 | 1.0 | 0.5 | -0.3 | 56% (29%) | 57% (29%) | 0.88 | 0.95 |
+| Tirza the High Priestess | 3 | 1.5 | 1.9 | 2.3 | 56% (21%) | 77% (31%) | 1.29 | 1.16 |
+| Varro the Guild Clerk | 1 | 1.4 | 1.1 | 1.4 | 56% (23%) | 53% (22%) | 1.03 | 0.93 |
+| Selka the Librarian | 0 | 0.7 | 0.7 | 1.0 | 52% (21%) | 50% (20%) | 1.18 | 1.22 |
+| Yarhib the Caravan Master | 1 | 0.9 | -0.4 | -0.9 | 51% (28%) | 44% (24%) | 0.94 | 0.82 |
+| Iksos the Drummer | 1 | 1.1 | 0.9 | 1.2 | 51% (19%) | 48% (19%) | 1.14 | 0.87 |
+| Lysa the Quartermaster | 1 | 1.0 | 0.2 | -1.3 | 48% (24%) | 53% (27%) | 1.20 | 0.98 |
+| Damaris the Orator | 1 | 0.7 | 0.5 | 0.9 | 41% (16%) | 37% (14%) | 0.94 | 0.98 |
+| Hori the Overseer | 1 | 0.7 | 0.4 | 0.7 | 41% (15%) | 46% (18%) | 0.77 | 0.87 |
+| Baruk the Treasurer | 1 | 1.0 | 0.9 | 1.3 | 40% (15%) | 34% (12%) | 1.18 | 1.07 |
+| Tarik the Captain | 1 | 0.7 | -0.9 | -0.9 | 39% (18%) | 43% (21%) | 0.81 | 0.92 |
+| Dromo the Armorer | 0 | 1.2 | 0.8 | -0.2 | 37% (15%) | 38% (16%) | 1.09 | 0.89 |
+| Naukos the Harbor Master | 1 | 0.6 | 0.4 | 0.5 | 35% (13%) | 40% (16%) | 0.98 | 0.90 |
+| Ione the Tutor | 2 | 1.6 | -2.3 | -2.1 | 34% (16%) | 35% (17%) | 1.10 | 1.16 |
+| Philo the Surveyor | 4 | 1.2 | 0.5 | 1.1 | 30% (12%) | 39% (16%) | 1.24 | 1.54 |
+| Nesi the Scribe | 4 | 0.8 | 0.6 | 0.6 | 26% (11%) | 33% (14%) | 1.12 | 1.24 |
+| Daxos the Wheelwright | 4 | 1.4 | 0.6 | 0.7 | 26% (10%) | 33% (13%) | 1.41 | 1.31 |
+| Korinna the General | 6 | 0.1 | -1.3 | -1.2 | 25% (13%) | 30% (16%) | 0.87 | 0.78 |
+| Thea the Sage | 1 | 0.1 | 0.3 | 0.5 | 17% (6%) | 25% (9%) | 2.16 | 1.93 |
 
-**The same with all three add-ons:** Masked Ball 90%, Kingpin’s Table 87%, Black Caravan 87%, Rat Runners 84%, Hidden Vault 82%, Shadow Army 79%, Smugglers’ Cove 74%, Mask Maker 73%, Night Market 73%, Black Ledger 73%, Grave Robbers 70%, Knife Fighters 69%, Smugglers’ Council 68%, Copyists’ Attic 67%, Secret Treaty 65%, Protection Racket 65%, Dice Cellar 59%, Pawnshop 57%, Hired Blades 55%, Loan Shark 55%, Bribed Clerk 55%, Forgers’ Den 43%, Safe House 42%, The Fence 38%, Quiet Inn 19%, Beggars’ Court 19%, Back Gate 19%.
+**How often a back alley card is built** when it has been dealt (Back Alleys only): Rat Runners 91%, Kingpin’s Table 87%, Smugglers’ Cove 86%, Masked Ball 86%, Black Caravan 85%, Night Market 85%, Hidden Vault 83%, Knife Fighters 81%, Secret Treaty 78%, Black Ledger 77%, Hired Blades 76%, Smugglers’ Council 75%, Shadow Army 74%, Bribed Clerk 73%, Mask Maker 72%, Grave Robbers 68%, Dice Cellar 61%, Pawnshop 60%, Copyists’ Attic 59%, Protection Racket 47%, Safe House 39%, Loan Shark 34%, Forgers’ Den 33%, The Fence 27%, Beggars’ Court 26%, Quiet Inn 19%, Back Gate 16%.
 
-**How often a notable is hired** by a player who kept it in the draft (Notables only; one of the four is never used, so three in four is the most on average): Obed the Carter 100%, Rekhmi the Foreman 94%, Iris the Painter 89%, Lysa the Quartermaster 87%, Korinna the General 85%, Mahala the Artisan 84%, Thea the Sage 78%, Melita the Potter 77%, Crito the Banker 72%, Sabu the Tax Collector 72%, Selka the Librarian 67%, Tarik the Captain 64%, Arion the Poet 54%, Varro the Guild Clerk 52%, Hori the Overseer 50%, Zaria the Heiress 50%, Tirza the High Priestess 49%, Gorgo the Auctioneer 49%, Bato the Veteran 49%, Damaris the Orator 48%, Iksos the Drummer 47%, Ione the Tutor 39%, Dromo the Armorer 39%, Naukos the Harbor Master 37%, Philo the Surveyor 36%, Tabit the Cloth Merchant 33%, Nesi the Scribe 31%, Daxos the Wheelwright 30%, Baruk the Treasurer 20%, Merit the Mason 13%, Yarhib the Caravan Master 3%, Hesper the Builder 0%.
+**The same with all three add-ons:** Hidden Vault 91%, Black Caravan 90%, Rat Runners 89%, Masked Ball 88%, Kingpin’s Table 84%, Shadow Army 78%, Black Ledger 75%, Smugglers’ Cove 73%, Copyists’ Attic 72%, Mask Maker 72%, Night Market 71%, Smugglers’ Council 71%, Knife Fighters 70%, Protection Racket 70%, Secret Treaty 67%, Grave Robbers 61%, Loan Shark 57%, Pawnshop 56%, Dice Cellar 54%, Bribed Clerk 47%, Hired Blades 44%, Safe House 44%, Forgers’ Den 42%, The Fence 33%, Back Gate 19%, Beggars’ Court 17%, Quiet Inn 14%.
 
-How to read it: the reports are made on deals that were not used for tuning. Over all sizes together no board side is below 0.61 or above 1.45 in any column.
+How to read it: the reports are made on deals that were not used for tuning. Over all sizes together no board side is below 0.67 or above 1.44 in any column.
 In smaller samples (60 to 120 games a size, as in the test run) single boards do land outside 0.6 to 1.5 by chance.
 
-**Not solved**: players who lean to science win somewhat more than their share, most of all with all three add-ons (1.09 without add-ons, 1.38 with all three; table of leanings), because there are more signs about.
-The leaning is dealt out before the game, so this is a real edge, not only a matter of who ends up with the cards. The mask cards and sign notables show it too. Win shares of single cards are
-otherwise partly the other way round: a player who wins wars has neighbours with defeats, so the Menders’ Guild looks stronger than it is.
+Players who lean to science win a little more than their share (1.11 without add-ons, 1.19 with all three); the add-ons bring more signs.
+Win shares of single cards are partly the other way round: a player who wins wars has neighbours with defeats, so the Menders’ Guild looks stronger than it is.
 
-**Speed** in jsc: a game of 7 computer players with all add-ons: 36 ms (middle one of 12), fastest 19 ms. That was with many other programs running; over 300 games on a quieter machine it was about 9 ms, and about 3 ms without add-ons.
+**Speed** in jsc: a game of 7 computer players with all add-ons takes 31 ms (middle one of 40), 15 ms at best, with many other programs running. The slowest single choice of a game is about 2 ms.
 
 ## Card lists (made from the data)
 
@@ -449,27 +502,27 @@ Copies = the player counts from which a copy is in the deck.
 
 | Id | Name | Cost | |
 | --- | --- | --- | --- |
-| `n_mason` | Merit the Mason | 1 | Your wonder stages cost 2 resources less. |
-| `n_build` | Hesper the Builder | 2 | Your blue cards cost 2 resources less. |
-| `n_smith` | Dromo the Armorer | free | Your red cards cost 2 resources less. |
+| `n_mason` | Merit the Mason | free | Your wonder stages cost 2 resources less. |
+| `n_build` | Hesper the Builder | free | Your blue cards cost 2 resources less. |
+| `n_smith` | Dromo the Armorer | free | Your red cards cost 2 resources less. Take 2 coins. |
 | `n_tutor` | Ione the Tutor | 2 | Your green cards cost 1 resource less. |
 | `n_clerk` | Varro the Guild Clerk | 1 | Your purple cards cost 2 resources less. At the end: 1 point for each purple card in your city. |
 | `n_capt` | Tarik the Captain | 1 | 1 shield. |
-| `n_gen` | Korinna the General | 4 | 2 shields. |
-| `n_vet` | Bato the Veteran | 1 | Take 2 coins. Your defeat tokens cost you no points. |
+| `n_gen` | Korinna the General | 6 | 2 shields. |
+| `n_vet` | Bato the Veteran | 1 | Your defeat tokens cost you no points. |
 | `n_scribe` | Nesi the Scribe | 4 | 1 Letters science sign. |
 | `n_survey` | Philo the Surveyor | 4 | 1 Measure science sign. |
 | `n_wright` | Daxos the Wheelwright | 4 | 1 Craft science sign. |
 | `n_sage` | Thea the Sage | 1 | At the end: 6 points for each full set of three different science signs you have. |
-| `n_bank` | Crito the Banker | free | Take 6 coins. |
+| `n_bank` | Crito the Banker | free | Take 5 coins. |
 | `n_tax` | Sabu the Tax Collector | 1 | Take 3 coins each time you build a yellow card from now on. |
 | `n_fore` | Rekhmi the Foreman | 1 | Take 3 coins each time you build a wonder stage from now on. |
 | `n_quart` | Lysa the Quartermaster | 1 | Take 3 coins for each victory token you win from now on. |
 | `n_auct` | Gorgo the Auctioneer | free | Take 3 coins. Each sale brings you 2 more coins. |
 | `n_carav` | Yarhib the Caravan Master | 1 | Buying wood, clay, stone and iron from either neighbor costs you 1 coin a unit. |
 | `n_cloth` | Tabit the Cloth Merchant | free | Buying glass, papyrus and linen from either neighbor costs you 1 coin a unit. Take 2 coins. |
-| `n_cart` | Obed the Carter | 4 | Makes 1 wood, clay, stone or iron for every build. Neighbors can’t buy it. |
-| `n_artis` | Mahala the Artisan | 4 | Makes 1 glass, papyrus or linen for every build. Neighbors can’t buy it. |
+| `n_cart` | Obed the Carter | 5 | Makes 1 wood, clay, stone or iron for every build. Neighbors can’t buy it. |
+| `n_artis` | Mahala the Artisan | 5 | Makes 1 glass, papyrus or linen for every build. Neighbors can’t buy it. |
 | `n_orator` | Damaris the Orator | 1 | At the end: 1 point for each blue card in your city. |
 | `n_libr` | Selka the Librarian | free | At the end: 1 point for each green card in your city. |
 | `n_harbor` | Naukos the Harbor Master | 1 | At the end: 1 point for each yellow card in your city. |
