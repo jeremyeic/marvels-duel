@@ -26,8 +26,9 @@ const makeGrand = new Function('env', `
 
 let W = null;
 const NAMES = {A:'Ann', B:'Bo', C:'Cy', D:'Ilka'}, GID = 'abcde';
-const table0 = () => ({gid:GID, kind:'g', role:'join', started:true, n:4, hostTag:'0', hostName:'Ann', roster:{A:{t:'0',n:'Ann'}, B:{t:'1',n:'Bo'}, C:{t:'2',n:'Cy'}, D:{bot:1,n:'Ilka'}},
-  names:Object.assign({}, NAMES), bots:{D:1}, moves:{}, chk:{}, mySeat:null, net:{internet:true, sound:false}});
+let OPT = {};                                                 // the rules and add-ons of this run's table
+const table0 = () => Object.assign({gid:GID, kind:'g', role:'join', started:true, n:4, hostTag:'0', hostName:'Ann', roster:{A:{t:'0',n:'Ann'}, B:{t:'1',n:'Bo'}, C:{t:'2',n:'Cy'}, D:{bot:1,n:'Ilka'}},
+  names:Object.assign({}, NAMES), bots:{D:1}, moves:{}, chk:{}, mySeat:null, net:{internet:true, sound:false}}, OPT);
 function toy(d, w){
   const {NET, NEAR, SYNC} = d, games = {[GID]: d.g};
   d.save = () => { d.ls.g = JSON.stringify(games[GID]); };
@@ -43,7 +44,7 @@ function toy(d, w){
     if (G && G.gLook && G.started && d.wants) return m.gPickSeat(d.wants);
     if (!G || !S || S.phase === 'over') return;
     const w = EG.waiting(S), s = G.table ? (S.phase === 'pending' ? S.pending[0].who : null) : G.mySeat; if (!s || !w.includes(s) || !m.gMine(s)) return;
-    const L = EG.legal(S, s).filter(x => !G.table || m.tableMay(x)); if (!L.length) return;
+    const L = EG.legal(S, s).filter(x => !G.table || G.rules === 2 || m.tableMay(x)); if (!L.length) return;
     const b = L.filter(x => x.act !== 's'), mv = (b.length && rnd() < 0.8 ? b : L)[Math.floor(rnd() * (b.length && rnd() < 0.8 ? b : L).length)] || L[0];
     const k = (G.moves[s] || []).length, h = EG.stateHash(S); d.madeOn = d.madeOn || new Set(); m.gAct(mv, s);
     d.madeOn.add(s + k + G.moves[s][k] + h); d.made = (d.made || 0) + 1; if (G.table) stats.table++; };
@@ -51,7 +52,8 @@ function toy(d, w){
 const stats = {picks:0, made:0, switches:0, table:0, toasts:0, over:0};
 let bad = 0;
 for (let run = 0; run < FUZZ_RUNS && bad < 5; run++){
-  const seed = FUZZ_SEED + run, kind = seed % 4;          // 0: a device a seat; 1: + the table device; 2: + second devices for two seats; 3: starts in the lobby
+  const seed = FUZZ_SEED + run, kind = (seed >> 1) % 4;          // 0: a device a seat; 1: + the table device; 2: + second devices for two seats; 3: starts in the lobby
+  OPT = EG2.newGame && seed % 2 ? {rules:2, x:(seed >> 1) % 8, side:'rsm'[seed % 3]} : {};
   W = World(seed, {}); const start = W.rnd() < 0.5 ? 'o' : 'n', devs = W.devs;
   const mk = (name, rec, o) => { const d = W.Device(name, [], !!(rec.table)); Object.assign(d, o || {}); d.g0 = () => JSON.parse(JSON.stringify(rec));
     if (start === 'n'){ d.ls['near.gids'] = JSON.stringify([GID]); if (name === 'A') d.ls['near.hosts'] = JSON.stringify([GID]); } devs.push(d); return d; };
@@ -62,7 +64,7 @@ for (let run = 0; run < FUZZ_RUNS && bad < 5; run++){
     devs.forEach(d => d.start());
   } else {                                                // the lobby: A hosts, the others come one after the other, the table before anyone
     const join = {gid:GID, role:'join', net:{internet:true, sound:false}, names:{}, moves:[], mySeat:null, warn:null};
-    mk('A', {gid:GID, kind:'g', role:'host', hostSeat:'A', mySeat:'A', tag:'0', me:'Ann', hostTag:'0', hostName:'Ann', started:false, n:null, roster:{A:{t:'0',n:'Ann'}, D:{bot:1,n:'Ilka'}}, names:{A:'Ann'}, bots:{}, moves:{}, chk:{}, net:{internet:true, sound:false}});
+    mk('A', Object.assign({gid:GID, kind:'g', role:'host', hostSeat:'A', mySeat:'A', tag:'0', me:'Ann', hostTag:'0', hostName:'Ann', started:false, n:null, roster:{A:{t:'0',n:'Ann'}, D:{bot:1,n:'Ilka'}}, names:{A:'Ann'}, bots:{}, moves:{}, chk:{}, net:{internet:true, sound:false}}, OPT));
     mk('T', Object.assign({table:true}, join)); mk('B', join, {me:'Bo'}); mk('C', join, {me:'Cy'});
     devs[0].start(); W.relink(); W.step(W.T + 3000);
     for (const d of devs.slice(1)){ d.start(); W.relink(); W.step(W.T + W.ri(0, 5000)); }
@@ -98,9 +100,10 @@ for (let run = 0; run < FUZZ_RUNS && bad < 5; run++){
   if (devs.some(d => d.m.gUnsent(d.rec()))) why.push('unsent: ' + devs.map(d => d.m.gUnsent(d.rec())));
   if (new Set(devs.map(vm)).size > 1) why.push('different modes');
   if (devs.some(d => d.errs.length)) why.push('errors: ' + devs.flatMap(d => d.errs).slice(0, 2));
+  if (devs.some(d => JSON.stringify([d.rec().rules, d.rec().x, d.rec().side]) !== JSON.stringify([OPT.rules, OPT.x, OPT.side]))) why.push('different rules');
   if (devs.some(d => d.rec().warn)) why.push('warnings: ' + devs.map(d => d.rec().warn));
   // from the start, on an engine of its own: every pick was made by someone on this very state
-  let S = EG.newGame({gid:GID, n:g0.n, names:g0.names, bots:g0.bots}), used = {}, n = 0;
+  let S = EG.newGame(Object.assign({gid:GID, n:g0.n, names:g0.names, bots:g0.bots}, OPT)), used = {}, n = 0;
   for (let go = true; go;){ go = false; for (const s of EG.waiting(S)){ const k = used[s] || 0, c = ((g0.moves || {})[s] || [])[k]; if (c === undefined) continue; const h = EG.stateHash(S);
     if (!devs.some(d => d.madeOn && d.madeOn.has(s + k + c + h))) why.push(`${s}’s pick ${k + 1} was made on another state`); S = EG.apply(S, s, EG.decode(S, s, c)); used[s] = k + 1; n++; go = true; break; } }
   if (devs[0].m.S && EG.stateHash(S) !== EG.stateHash(devs[0].m.S)) why.push('the state isn’t what the picks give');

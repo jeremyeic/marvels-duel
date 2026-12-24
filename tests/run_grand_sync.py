@@ -2,6 +2,7 @@
 """Stress tests of the Grand table's sync with macOS jsc, in fake time (so the load on the Mac doesn't matter).
   python3 tests/run_grand_sync.py [tables] [first seed]   online and nearby: tests/grand_sync_fuzz.js on the simulated
                                                           devices of ../games-ios/tests/sync_fuzz.js
+                                                          (even seeds: the first rules; odd seeds: the full rules, with every mix of add-ons)
   python3 tests/run_grand_sync.py air [tables]            by sound: tests/grand_air_fuzz.js
 Needs the games-ios and relay folders next to this one."""
 import json, os, re, subprocess, sys, tempfile, time
@@ -15,8 +16,8 @@ world = world[:world.index('// ---- the toy game')]
 world = re.sub(r'const RUNS = .*\n', '', world)
 may = re.search(r'\nfunction tableMay\(a\)\{.*?\n\}\n', src, re.S).group(0)
 crypto = 'var self = {}; var crypto = {getRandomValues: a => { for (let i = 0; i < a.length; i++) a[i] = Math.floor(Math.random() * 256); return a; }};\n'
-engines = '(() => {' + crypto + section('ENGINE') + read(ROOT, 'src', 'grand.engine.js') + section('PROTO') + '\nreturn {E, EG, P}; })()'
-code = ('const {E, EG, P: P0} = ' + engines + ';\n' + world
+engines = '(() => {' + crypto + section('ENGINE') + read(ROOT, 'src', 'grand.engine.js') + read(ROOT, 'src', 'grand.full.js') + section('PROTO') + '\nreturn {E, EG, EG2, P}; })()'
+code = ('const {E, EG, EG2, P: P0} = ' + engines + ';\n' + world
         + 'const GRAND_NET = ' + json.dumps(read(ROOT, 'src', 'grand.net.js')) + ', TABLE_MAY = ' + json.dumps(may)
         + ', FUZZ_RUNS = %d, FUZZ_SEED = %d;\n' % (args[0] if args else 100, args[1] if len(args) > 1 else 1)
         + ('const SND_SRC = %s, SYNC_SRC = %s;\n' % (json.dumps(src[src.index('// Sound transport: speaker'):src.index('/*@@NEAR-BEGIN@@*/')]), json.dumps(section('SYNC'))) if AIR else '')
