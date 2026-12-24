@@ -166,8 +166,10 @@ def same(phones):
     I = [ginfo(p) for p in phones]
     return all(I) and len(set((i['hash'], i['moves']) for i in I)) == 1, I
 
-def grand_table(browser, names=('Ann', 'Bo', 'Cy'), bots=1, alerts=()):
-    phones = [new_phone(browser, n) for n in names]
+SHORT = {'rules': 1, 'x': 0, 'side': 'r'}
+def set_opts(ph, o): ph.ev("o=>localStorage.setItem('marvels.gopts', JSON.stringify(o))", o)     # what this device set up last
+def grand_table(browser, names=('Ann', 'Bo', 'Cy'), bots=1, alerts=(), opts=SHORT):
+    phones = [new_phone(browser, n) for n in names]; set_opts(phones[0], opts)
     for i, ph in enumerate(phones):
         if i in alerts: ph.ev('__MD.prefs.alerts=true')
     H = phones[0]; H.click('[data-act=glhost]'); wait(H, '__MD.G && __MD.G.kind==="g"', 5)
@@ -277,7 +279,7 @@ def t_grand_alerts(browser):
 
 def t_grand_onephone(browser, n=5, humans=3):
     """A one-phone table set up and played to the end through the screens: pass-the-phone gate, card sheet, war, choices."""
-    ph = new_phone(browser, 'Ann'); rng = random.Random(11); L = ph.page.locator
+    ph = new_phone(browser, 'Ann'); set_opts(ph, SHORT); rng = random.Random(11); L = ph.page.locator      # (the first rules; the full ones: t_full_*)
     ph.click('[data-act=gtsetup]'); ph.click('[data-act=gtn][data-n="%d"]' % n)
     for i in range(1, humans): ph.click('[data-act=gttog][data-i="%d"]' % i); ph.page.fill('[data-gtname="%d"]' % i, ['', 'Bo', 'Cy', 'Di'][i])
     ph.shot('grand-setup'); ph.click('[data-act=gtgo]'); time.sleep(0.4)
@@ -314,6 +316,58 @@ def t_grand_onephone(browser, n=5, humans=3):
     ph.page.reload(); time.sleep(0.6)
     check('grand one phone: reopens after a reload with the same game', ph.ev('__MD.G && __MD.G.gid') == gid and ph.ev('__MD.S && __MD.EG.stateHash(__MD.S)') == h)
     no_errors('grand one phone', ph); ph.close()
+
+def t_full_online(browser):
+    """The full rules online: the host's choices reach the lobby, a whole table with every add-on stays in step, a phone
+    takes over a seat half way, and the table device joins late."""
+    H = new_phone(browser, 'Ann'); set_opts(H, {'rules': 2, 'x': 0, 'side': 'r'}); H.click('[data-act=glhost]'); gid = H.ev('__MD.G.gid')
+    B = new_phone(browser, 'Bo'); join_code(B, gid); wait(B, '!!__MD.G.mySeat')
+    for bit in (1, 2, 4): H.click('.gx-lopts [data-act=gtopt][data-k=x][data-v="%d"]' % bit)
+    check('full: the add-ons the host switches on show on a waiting phone', wait(B, '__MD.G.rules===2 && __MD.G.x===7', 8), B.ev('[__MD.G.rules,__MD.G.x,__MD.G.side]'))
+    H.shot('full-lobby-host'); B.shot('full-lobby-guest')
+    C = new_phone(browser, 'Cy'); join_code(C, gid); wait(C, '!!__MD.G.mySeat')
+    H.click('[data-act=glbot]'); H.click('[data-act=glstart]'); phones = [H, B, C]
+    ok = all(wait(p, '!!(__MD.S && __MD.G.started)') for p in phones)
+    check('full: every phone starts with the same rules', ok and same(phones)[0] and all(p.ev('[__MD.S.rules,__MD.S.x]') == [2, 7] for p in phones), same(phones)[1])
+    def play(until, secs=240):
+        t0 = time.time()
+        while time.time() - t0 < secs:
+            for p in phones: p.ev(GPLAY)
+            if until(): return True
+            time.sleep(0.03)
+        return False
+    ok = play(lambda: (ginfo(H)['age'] or 0) >= 2 and ginfo(H)['round'] == 3); time.sleep(1.5)
+    check('full: in step in Age II', ok and same(phones)[0], same(phones)[1])
+    D = new_phone(browser, 'Cy'); join_code(D, gid); wait(D, 'document.querySelector("[data-act=glpick]")')
+    sc = C.ev('__MD.G.mySeat'); C.close(); D.click('[data-act=glpick][data-s="%s"]' % sc); time.sleep(1.5); phones[2] = D
+    check('full: another phone takes over a seat and has the same table', D.ev('__MD.G.mySeat') == sc and ginfo(D)['hash'] == ginfo(H)['hash'], (ginfo(D), ginfo(H)))
+    T = new_phone(browser, 'Tab'); T.click('[data-act=astable]'); T.page.fill('#jcode', gid); T.click('[data-act=joingo]')
+    ok = wait(T, '!!(__MD.S && __MD.G.table)', 10); time.sleep(1); T.shot('full-table-device')
+    check('full: the table device shows it too', ok and ginfo(T)['hash'] == ginfo(H)['hash'], (ginfo(T), ginfo(H)))
+    ok = play(lambda: ginfo(H)['phase'] == 'over'); time.sleep(2)
+    check('full: played to the end in step on every device', ok and same(phones + [T])[0] and not any(ginfo(p)['warn'] for p in phones), [ginfo(p) for p in phones + [T]])
+    H.shot('full-end'); no_errors('full online', H, B, D, T); [p.close() for p in (H, B, D, T)]
+
+def t_full_old_copy(browser):
+    """A phone with the build that is live now types the code of a full-rules table: it must not sit down and deal another
+    game. The other way round this build plays along with an old host. And a table from a newer build says so."""
+    H = new_phone(browser, 'Ann'); set_opts(H, {'rules': 2, 'x': 3, 'side': 'r'}); H.click('[data-act=glhost]'); gid = H.ev('__MD.G.gid')
+    O = new_phone(browser, 'Old', 'http://127.0.0.1:%d/old/' % SITE_PORT)
+    if O.ev('typeof __MD.EG.eitherOf') == 'function': print('SKIP: the live build already has the full rules'); H.close(); O.close(); return
+    join_code(O, gid); time.sleep(5)
+    check('old copy: it gets no seat at a full-rules table', H.ev('Object.keys(__MD.G.roster).length') == 1 and not O.ev('!!(__MD.G && __MD.G.kind==="g" && __MD.G.mySeat)'), (H.ev('JSON.stringify(__MD.G.roster)'), O.ev('__MD.G && [__MD.G.kind,__MD.G.mySeat]')))
+    for _ in range(3): H.click('[data-act=glbot]')
+    H.click('[data-act=glstart]'); wait(H, '!!__MD.S'); H.ev(GPLAY); time.sleep(3)
+    check('old copy: and never starts a game of its own', not O.ev('!!(__MD.G && __MD.G.started)') and not O.errors, (O.ev('__MD.G && __MD.G.started'), O.errors)); O.shot('old-copy')
+    O.close(); O = new_phone(browser, 'Old', 'http://127.0.0.1:%d/old/' % SITE_PORT); O.click('[data-act=glhost]'); g2 = O.ev('__MD.G.gid')
+    N = new_phone(browser, 'New'); join_code(N, g2); ok = wait(N, '!!(__MD.G && __MD.G.mySeat)'); O.click('[data-act=glbot]'); O.click('[data-act=glstart]')
+    ok = ok and wait(N, '!!(__MD.S && __MD.G.started)') and wait(O, '!!__MD.S'); time.sleep(1)
+    for _ in range(40): O.ev(GPLAY); N.ev(GPLAY); time.sleep(0.05)
+    time.sleep(2); check('old copy: this build plays along at a table an old copy hosts', ok and ginfo(N)['hash'] == ginfo(O)['hash'] and ginfo(N)['moves'] > 20 and not N.ev('__MD.S.rules'), (ginfo(N), ginfo(O)))
+    F = new_phone(browser, 'Di'); RELAY.add(F.ev('__MD.NET.topicOf("zzzz9")'), 'Lzzzz93xFay\nOzzzz930r\nPzzzz9AxFay')      # a host with rules this build has never heard of
+    join_code(F, 'zzzz9')
+    check('newer copy: the table says Update needed', wait(F, '/Update needed/.test(document.getElementById("app").innerText)', 8), F.ev('document.getElementById("app").innerText.slice(0,200)')); F.shot('full-newer')
+    no_errors('old copy', H, N, F); [p.close() for p in (H, O, N, F)]
 
 def t_grand_lobby(browser):
     """Seats in the lobby: someone the host removed, or who left at once, doesn't come back by themselves."""
@@ -647,6 +701,7 @@ def t_duel_sound_real(pw, proto='GGWAVE_PROTOCOL_ULTRASOUND_FAST'):
 
 TESTS = [('duel_online', lambda pw, b: t_duel_online(b)), ('old_save', lambda pw, b: None if LIVE else t_old_save(b)),
          ('grand_onephone', lambda pw, b: t_grand_onephone(b)), ('grand_online', lambda pw, b: t_grand_online(b)), ('grand_alerts', lambda pw, b: t_grand_alerts(b)),
+         ('full_online', lambda pw, b: t_full_online(b)), ('full_old_copy', lambda pw, b: None if LIVE else t_full_old_copy(b)),
          ('grand_lobby', lambda pw, b: None if LIVE else t_grand_lobby(b)), ('grand_rematch_twice', lambda pw, b: None if LIVE else t_grand_rematch_twice(b)), ('duel_table', lambda pw, b: None if LIVE else t_duel_table(b)), ('duel_races', lambda pw, b: None if LIVE else t_duel_races(b)),
          ('grand_sound_sim', lambda pw, b: None if LIVE else t_grand_sound_sim(b)),
          ('grand_sound_air', lambda pw, b: None if LIVE else t_grand_sound_air(b)),
