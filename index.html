@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Marvels">
-<meta name="build" content="20261221-1932-3d033e40">
+<meta name="build" content="20261224-1206-9a47dacc">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -1442,6 +1442,12 @@ return { SEATS, BOARDS, COPIES, GUILDS, BOT_NAMES, STYLES, TOKEN_TEXT, WAR_PTS, 
   pendingOpts, styleOf, fnv };
 })();
 
+// ===== GRAND TABLE, FULL RULES (docs/FULL.md). Pure rules, no DOM. Depends on E and EG. =====
+const EG2 = {CARDS:{}, BOARDS:{}};
+
+// ===== DUEL ADD-ONS: Oracle and Council (docs/FULL.md). Data and rules, no DOM. Depends on E. =====
+const EX = {CARDS:{}, WONDERS:{}, TOKENS:{}};
+
 /*@@PROTO-BEGIN@@*/
 // ===== PROTOCOL: compact moves + messages, shared by sound and internet =====
 const P = (() => {
@@ -2320,7 +2326,15 @@ const SYNC = (() => {
 {
 const $ = s => document.querySelector(s);
 const esc = s => String(s==null?'':s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const {CARDS, WONDERS, TOKENS, RN, SCN, TYPES, RES} = E;
+const {SCN, RES} = E;
+// every card, wonder and token by id, for the screens: the first game's, the full Grand table's and the add-ons' (the rules
+// themselves never read these merged lists: E's own lists are shuffled whole and must stay as they are)
+const CARDS = Object.assign({}, E.CARDS, typeof EG2==='object'?EG2.CARDS:{}, typeof EX==='object'?EX.CARDS:{});
+const WONDERS = Object.assign({}, E.WONDERS, typeof EX==='object'?EX.WONDERS:{}), TOKENS = Object.assign({}, E.TOKENS, typeof EX==='object'?EX.TOKENS:{});
+const RN = Object.assign({}, E.RN, {I:'Iron', L:'Linen'}), TYPES = Object.assign({}, E.TYPES, {aly:'Back alley', ntb:'Notable', wrk:'Great Work'});
+// ===== Icons and pictures for the full rules and the add-ons (docs/FULL.md) =====
+const ART = {SYM:{}};
+
 const ROM = ['','I','II','III'];
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
@@ -2376,6 +2390,7 @@ const SYM = {
  grave:'<path d="M6 21V10a6 6 0 0 1 12 0v11z" fill="#c9c2b5" stroke="#4d4740"/><path d="M12 9v6M9.5 11.5h5" stroke="#4d4740" stroke-width="1.5"/>',
  undo:'<path d="M9 7L4 12l5 5M4 12h11a5 5 0 0 1 0 10h-3" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>'
 };
+Object.assign(SYM, ART.SYM);
 document.body.insertAdjacentHTML('afterbegin','<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>'+Object.entries(SYM).map(([k,v])=>`<symbol id="i-${k}" viewBox="0 0 24 24">${v}</symbol>`).join('')+'</defs></svg>');
 const ic = (k,c='') => `<svg class="ic ${c}" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-${k}"/></svg>`;
 const coinIc = (n,neg) => `<span class="coin${neg?' neg':''}">${neg?'−':''}${n}</span>`;
