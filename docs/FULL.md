@@ -194,5 +194,5 @@ Everything is face up: nothing to hide on the table device or when passing the p
 - New move codes: any letter not in use (`d b s w t x m p k u` are), at most 3 characters.
 
 ## Wire, Grand table (lead)
-- Record: `rules`, `x`, `side`. Lobby line `O` + gid + rules + x + side tells guests what is being set up. `L` starts with `2`
-  instead of `1`, and `G` has three more characters, so older copies ignore the table.
+- Record: `rules`, `x`, `side`. The character after the code in `L` says which rules, add-ons and sides (`1` the first rules, `2` to `p`
+  = 2 + 3x + side), and `G` has three more characters, so older copies ignore the table and guests see what is being set up.

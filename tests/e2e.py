@@ -364,7 +364,7 @@ def t_full_old_copy(browser):
     ok = ok and wait(N, '!!(__MD.S && __MD.G.started)') and wait(O, '!!__MD.S'); time.sleep(1)
     for _ in range(40): O.ev(GPLAY); N.ev(GPLAY); time.sleep(0.05)
     time.sleep(2); check('old copy: this build plays along at a table an old copy hosts', ok and ginfo(N)['hash'] == ginfo(O)['hash'] and ginfo(N)['moves'] > 20 and not N.ev('__MD.S.rules'), (ginfo(N), ginfo(O)))
-    F = new_phone(browser, 'Di'); RELAY.add(F.ev('__MD.NET.topicOf("zzzz9")'), 'Lzzzz93xFay\nOzzzz930r\nPzzzz9AxFay')      # a host with rules this build has never heard of
+    F = new_phone(browser, 'Di'); RELAY.add(F.ev('__MD.NET.topicOf("zzzz9")'), 'Lzzzz9zxFay\nPzzzz9AxFay')      # a host with rules this build has never heard of
     join_code(F, 'zzzz9')
     check('newer copy: the table says Update needed', wait(F, '/Update needed/.test(document.getElementById("app").innerText)', 8), F.ev('document.getElementById("app").innerText.slice(0,200)')); F.shot('full-newer')
     no_errors('old copy', H, N, F); [p.close() for p in (H, O, N, F)]

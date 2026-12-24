@@ -15,7 +15,6 @@
 //   L host's lobby (tag, name) · Q a phone asks for a seat (tag, name) · P the host seats someone (tag+name, * computer,
 //   - empty) · G the host starts (player count + computer seats) · M a move (seat, its index in that seat's list, code,
 //   check of the state it was made on) · B before an M: its number in the seat's list and the state it was made on ·
-//   O which rules and add-ons the host has chosen (docs/FULL.md; the first rules never send it) ·
 //   A where to push a seat's alerts · R catch-up ("I have this many moves per seat"). T (a switch) is SYNC's.
 // The tag is one random character per phone, so two guests with the same name can be told apart.
 const gB36 = (n,w) => n.toString(36).padStart(w,'0');
@@ -27,8 +26,9 @@ const gCount = g => Object.values(g.moves||{}).reduce((a,l)=>a+l.length,0);
 const gHostSeat = g => gSeatsOf(g).find(s => { const r=(g.roster||{})[s]; return r && !r.bot && r.t===g.hostTag && r.n===g.hostName; }) || null;
 
 // Which rules and add-ons a table has: {rules:1|2, x:add-on bits, side:'r'|'s'|'m'}. Records from before the full rules have none
-// of these: the first rules. A table with the full rules says 2 instead of 1 in its L line and its G line is longer, on
-// purpose: copies of the game from before them can't read those and leave the table alone, instead of dealing another game.
+// of these: the first rules. One character says it all in the L line (1: the first rules, 2 to p: the full rules with each mix of
+// add-ons and sides), and the G line of a full-rules table is longer. On purpose: copies of the game from before the full rules
+// read only 1 and the short G line, so they leave such a table alone instead of dealing another game.
 const gOptsOf = g => ({rules:g.rules===2?2:1, x:g.rules===2?(g.x||0):0, side:g.rules===2?(g.side||'r'):'r'});
 const gCleanOpts = o => { o=o||{}; const r=o.rules===1?1:2; return {rules:r, x:r===2?(o.x|0)&7:0, side:r===2 && /^[rsm]$/.test(o.side||'')?o.side:'r'}; };
 const gOpts = () => gCleanOpts(LS.get('gopts', null));                        // what this device set up last
@@ -37,8 +37,8 @@ const gSetOpts = (g,o) => { if(o.rules===2) Object.assign(g,{rules:2, x:o.x, sid
 const gOptCode = g => { const o=gOptsOf(g); return o.rules+gB36(o.x,1)+o.side; };
 function gReadOpts(t){ const m=/^([0-9a-z])([0-9a-z])([a-z])$/.exec(t); if(!m) return null;
   const x=parseInt(m[2],36); return {rules:+m[1]||0, x, side:m[3], newer:!/^[12]$/.test(m[1]) || x>7 || !/[rsm]/.test(m[3])}; }
-const gmsgO = g => g.rules===2 ? 'O'+g.gid+gOptCode(g) : null;
-const gVer = g => g.rules===2 ? '2' : '1';
+const gVer = g => { const o=gOptsOf(g); return o.rules===2 ? gB36(2+o.x*3+'rsm'.indexOf(o.side),1) : '1'; };
+const gReadVer = c => { const v=parseInt(c,36); return v===1 ? {rules:1, x:0, side:'r'} : {rules:2, x:Math.floor((v-2)/3), side:'rsm'[(v-2)%3], newer:v<1 || v>25}; };
 const gmsgL = g => g.role==='host' ? 'L'+g.gid+gVer(g)+(g.tag||'0')+P.cleanName(g.me||'Host') : 'L'+g.gid+gVer(g)+(g.hostTag||'0')+P.cleanName(g.hostName||'Host');
 const gmsgQ = g => 'Q'+g.gid+g.tag+P.cleanName(g.me||'Guest');
 const gmsgP = (g,s) => { const r=(g.roster||{})[s]; return 'P'+g.gid+s+(!r?'-':r.bot?'*':r.t+P.cleanName(r.n)); };
@@ -51,8 +51,7 @@ const gmsgR = g => 'R'+g.gid+gSeatsOf(g).map(s=>gB36(Math.min(35,((g.moves||{})[
 function gParse(t){
   t=String(t||'').trim(); if(t.length<7||t.length>16) return null;
   const type=t[0], gid=t.slice(1,6), r=t.slice(6); if(!/^[0-9a-z]{5}$/.test(gid)) return null;
-  if(type==='L'){ if(!/^[0-9a-z]{2}/.test(r)) return null; return {type,gid,v:r[0],newer:!/[12]/.test(r[0]),tag:r[1],name:P.cleanName(r.slice(2))||'Host'}; }
-  if(type==='O'){ const o=gReadOpts(r); return o && {type,gid,o}; }
+  if(type==='L'){ if(!/^[0-9a-z]{2}/.test(r)) return null; return {type,gid,o:gReadVer(r[0]),tag:r[1],name:P.cleanName(r.slice(2))||'Host'}; }
   if(type==='Q'){ if(!/^[0-9a-z]/.test(r)) return null; return {type,gid,tag:r[0],name:P.cleanName(r.slice(1))||'Guest'}; }
   if(type==='P'){ if(!/^[A-G]([-*]$|[0-9a-z])/.test(r)) return null; const s=r[0];
     return r[1]==='-'?{type,gid,seat:s,empty:true}:r[1]==='*'?{type,gid,seat:s,bot:true}:{type,gid,seat:s,tag:r[1],name:P.cleanName(r.slice(2))||'Player'}; }
@@ -223,9 +222,9 @@ function gSyncSoon(g, res){
 
 // ---------- sending ----------
 function gHello(g, short){            // short (by sound): leave out the empty seats
-  if(g.role==='host') return [gmsgL(g), gmsgO(g)].filter(Boolean).concat((short?EG.SEATS.filter(s=>(g.roster||{})[s]):EG.SEATS).map(s=>gmsgP(g,s)), g.started?[gmsgG(g)]:[]);
+  if(g.role==='host') return [gmsgL(g)].concat((short?EG.SEATS.filter(s=>(g.roster||{})[s]):EG.SEATS).map(s=>gmsgP(g,s)), g.started?[gmsgG(g)]:[]);
   if(!g.started) return g.tag && !g.mySeat && !g.table && !g.gLook ? [gmsgQ(g)] : [];
-  return (g.hostTag?[gmsgL(g), gmsgO(g)].filter(Boolean):[]).concat(gSeatsOf(g).filter(s=>(g.roster||{})[s]).map(s=>gmsgP(g,s)), [gmsgG(g)]);      // (never "empty" for a seat this device just doesn't know)
+  return (g.hostTag?[gmsgL(g)]:[]).concat(gSeatsOf(g).filter(s=>(g.roster||{})[s]).map(s=>gmsgP(g,s)), [gmsgG(g)]);      // (never "empty" for a seat this device just doesn't know)
 }
 function gAllMoves(g, from){ const out=[]; gSeatsOf(g).forEach(s=>{ const L=(g.moves||{})[s]||[]; for(let k=(from?from[s]||0:0);k<L.length;k++) out.push(...gmsgBM(g,s,k)); }); return out; }
 function gFullSync(g){ g=g||G; const lines=gHello(g).concat(g.started?gAllMoves(g):[]); const al=gAlertLine(g,true); if(al) lines.push(al); return lines; }
@@ -268,7 +267,7 @@ function gAlert(before, N, by){             // by: the seat that just chose (on 
 function gRoute(text, via, time){
   const t=String(text||'').trim(), type=t[0], gid=t.slice(1,6);
   let g=games[gid];
-  if(!(g && g.kind==='g') && !['L','Q','P','G','O'].includes(type) && !/^M.{5}[A-G]/.test(t)) return false;     // (a duel's moves have a number there)
+  if(!(g && g.kind==='g') && !['L','Q','P','G'].includes(type) && !/^M.{5}[A-G]/.test(t)) return false;     // (a duel's moves have a number there)
   const m=gParse(t); if(!m) return true;
   if(ui.quietUntil>Date.now()) ui.quietUntil=Math.min(ui.quietCap||0, Math.max(ui.quietUntil, Date.now()+1500));
   if(via==='sound') gSnd.heard(m);
@@ -301,16 +300,14 @@ function gBecome(g){
 function gMsg(g, m, via, time){
   const cur=g===G, R=g.roster=g.roster||{}; g.names=g.names||{}; g.moves=g.moves||{}; g.chk=g.chk||{};
   let changed=false, newMoves=false, started=false; const base=note.gid===g.gid && note.k===m.k ? note.h : null; if(m.type==='M') note.h=null;
-  if(m.newer || (m.o && m.o.newer)){ if(g.role!=='host' && !g.newer){ g.newer=true; if(cur){ saveStore(); render(); } else LS.set('games',games); } return; }
+  if(m.o && m.o.newer){ if(g.role!=='host' && !g.newer){ g.newer=true; if(cur){ saveStore(); render(); } else LS.set('games',games); } return; }
   switch(m.type){
-    case 'O':
-      if(g.role==='host' || g.started || gOptCode(gSetOpts({},m.o))===gOptCode(g)) break;
-      gSetOpts(g,m.o); changed=true;
-      if(cur && !g.gLook && !quiet()) toastNow('The host changed the game', gOptsText(m.o));
-      break;
     case 'L':
       if(g.role==='host') break;
-      if(!g.started && m.v==='1' && g.rules===2){ gSetOpts(g,{rules:1}); changed=true; }
+      if(!g.started && gVer(gSetOpts({},m.o))!==gVer(g)){
+        const told=!!g.hostTag; gSetOpts(g,m.o); changed=true;
+        if(told && cur && !g.gLook && !quiet()) toastNow('The host changed the game', gOptsText(m.o));
+      }
       if(g.hostTag!==m.tag || g.hostName!==m.name){ g.hostTag=m.tag; g.hostName=m.name; changed=true; }
       if(g.gLook) gLookLater(g);
       else if(!g.started && !g.mySeat && !g.table && !g.out && (!g.sentQ || Date.now()-g.sentQ>8000)) setTimeout(()=>{ if(g===G && !g.mySeat && !g.started && !g.out && EG.SEATS.some(s=>!(g.roster||{})[s])) gAskSeat(g); },60);
@@ -489,7 +486,7 @@ const gOptsText = o => typeof gtOptsText==='function' ? gtOptsText(o) : o.rules=
 // The host changes the rules or the add-ons in the lobby: everyone waiting there sees it.
 function gHostOpts(o){ const g=G; if(!g || g.role!=='host' || g.started) return; const was=gOptCode(g);
   gSetOpts(g, gCleanOpts(o)); gSaveOpts(gOptsOf(g)); if(gOptCode(g)===was) return;
-  gSend(g, [gmsgL(g), gmsgO(g)], 'opts'); saveStore(); render(); }
+  gSend(g, [gmsgL(g)], 'opts'); saveStore(); render(); }
 function gLobbyHTML(){
   const g=G, host=g.role==='host', R=g.roster||{}, seated=EG.SEATS.filter(s=>R[s]), humans=seated.filter(s=>!R[s].bot);
   if(g.newer) return `<div class="home"><div class="meander"></div><h1 class="cin">Update needed</h1><div class="panel"><p>Table <span class="code">${g.gid}</span> was set up with a newer copy of Marvels than this one, so it can\u2019t be played here yet.</p><p class="sub">${GNEWER}</p><div class="actions"><button class="btn alt" data-act="glleave">Back</button></div></div></div>`;
