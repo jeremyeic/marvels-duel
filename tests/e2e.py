@@ -69,6 +69,11 @@ class Phone:
         if SHOTS: self.page.screenshot(path=os.path.join(SHOTS, n + '.png'))
     def close(self): self.ctx.close()
 
+def launch(pw):
+    """BROWSER=webkit plays in WebKit, the engine iPhones use (not the tests by sound, which need Chrome)."""
+    import glob
+    wk = pw.webkit.executable_path; wk = wk if os.path.exists(wk) else (sorted(glob.glob(os.path.expanduser('~/Library/Caches/ms-playwright/webkit-*/pw_run.sh'))) or [None])[-1]   # (any copy on this Mac)
+    return pw.webkit.launch(executable_path=wk) if os.environ.get('BROWSER') == 'webkit' else pw.chromium.launch(channel='chrome', headless=True)
 def new_phone(browser, name, url=None):
     ctx = browser.new_context(viewport=PHONE, device_scale_factor=2, service_workers='block')
     ctx.add_init_script(INIT)
@@ -721,7 +726,7 @@ TESTS = [('duel_online', lambda pw, b: t_duel_online(b)), ('old_save', lambda pw
          ('duel_sound_real', lambda pw, b: None if LIVE else t_duel_sound_real(pw))]
 if __name__ == '__main__':
     with sync_playwright() as pw:
-        browser = pw.chromium.launch(channel='chrome', headless=True)
+        browser = launch(pw)
         for name, fn in TESTS:
             if ONLY and name not in ONLY.split(','): continue
             print('==', name)

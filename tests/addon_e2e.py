@@ -193,7 +193,7 @@ def t_wire(b):
 
 if __name__ == '__main__':
     with sync_playwright() as pw:
-        b = pw.chromium.launch(channel='chrome')
+        b = e2e.launch(pw)
         if 'online' in WHAT: t_online(b, XS)
         if 'wire' in WHAT: t_wire(b)
         b.close()
