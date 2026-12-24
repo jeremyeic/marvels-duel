@@ -1,5 +1,9 @@
 # Duel add-ons
 
+**Frozen since 2026-12-24, when it went live.** Costs, effects, deals and the computer players' choices are part of every saved game and
+every game under way, so none of them may change any more: a different number needs a new rules number or a new add-on bit.
+`tests/golden_full.json` holds games that must play out the same forever.
+
 Optional rules for the two-player duel. Each is a bit of `G.x` (and `S.x`), and any mix can be played:
 
 | bit | name | in short |

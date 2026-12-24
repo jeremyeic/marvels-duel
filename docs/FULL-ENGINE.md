@@ -1,5 +1,9 @@
 # Full rules engine: notes for the people using it
 
+**Frozen since 2026-12-24, when it went live.** Costs, effects, deals and the computer players' choices are part of every saved game and
+every game under way, so none of them may change any more: a different number needs a new rules number or a new add-on bit.
+`tests/golden_full.json` holds games that must play out the same forever.
+
 `src/grand.full.js` holds `EG2` (the full rules, `S.rules === 2`) and, at its end, the switchboard that makes `EG` answer for
 both rule sets. This file says what is in the data and the state, every phase and choice, the move codes and the events.
 Design: `docs/FULL.md`. Tests: `python3 tests/run_full.py` (add `quick` for a short run).
