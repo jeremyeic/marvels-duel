@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
-"""Tests of the duel's add-ons (Oracle, Council): random games, every god, envoy, law, plot and sanctuary, the move codes, who can
-see what, and how games end when a simple greedy player plays itself.
+"""Tests of the duel's add-ons (Oracle, Council, Notables): random games with every mix of them, every god, envoy, law, plot,
+sanctuary and person, the move codes, who can see what, and how games end when a simple greedy player plays itself.
     python3 tests/run_addons.py              (exit code 0 only if the output says ADDON TESTS PASSED)
     python3 tests/run_addons.py 40 0         (random games per set of add-ons, greedy games per set: 0 skips the report)"""
 import os, re, subprocess, sys, tempfile

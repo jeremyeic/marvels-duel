@@ -1,9 +1,9 @@
-// ===== DUEL ADD-ONS: Oracle (S.x bit 1) and Council (bit 2). Data and rules, no DOM. Design: docs/DUEL-ADDONS.md =====
+// ===== DUEL ADD-ONS: Oracle (S.x bit 1), Council (bit 2) and Notables (bit 4). Data and rules, no DOM. Design: docs/DUEL-ADDONS.md =====
 // Everything the add-ons keep lies in S.X, which a plain game doesn't have; E calls in here only when S.x is set. The cards
 // (envoys, sanctuaries) lie in the pyramid like any other, but never enter a city's card list, the discard pile, or E's own
 // lists: E's rules for counting, chains and guilds don't see them.
 const EX = (() => {
-const ORACLE = 1, COUNCIL = 2, K = E.kit;
+const ORACLE = 1, COUNCIL = 2, NOTABLES = 4, K = E.kit;
 const has = (S,b) => !!(S.x & b);
 const RIVAL = w => w==='A'?'B':'A';
 
@@ -30,7 +30,7 @@ const OFFERS = [2,3,4], SCT_VP = [0,5,12,21];
 
 // ---------- Council ----------
 const PAIRS = {C:'City', T:'Trade', W:'War'};
-const HALLS = [{n:'Works',p:'C'},{n:'Letters',p:'C'},{n:'Grain',p:'T'},{n:'Harbour',p:'T'},{n:'Walls',p:'W'},{n:'Spears',p:'W'}];
+const HALLS = [{n:'Works',p:'C'},{n:'Letters',p:'C'},{n:'Grain',p:'T'},{n:'Harbor',p:'T'},{n:'Walls',p:'W'},{n:'Spears',p:'W'}];
 const HALL_VP = 2;
 const LAWS = {}; const law = (id,p,n,d) => { LAWS[id] = {id,p,n,d}; };
 law('works','C','Builders’ Law','Your blue cards and your wonders need 1 fewer resource.');
@@ -53,6 +53,42 @@ plot('double','Double Agent','In one chamber, swap your markers with your rival�
 plot('pupil','Secret Pupil','Look at 2 progress tokens that aren’t in play and keep one.');
 plot('plans','Stolen Plans','Build one of your wonders for free, without using up a card.');
 
+// ---------- Notables ----------
+// People, not cards: they lie in no pyramid, so nothing may look for them in CARDS. Ids and names are the Grand table's, for the
+// portraits; what they do and cost here is the duel's own.
+const PEOPLE = {}; const man = (id,n,cost,d,o) => { PEOPLE['n_'+id] = Object.assign({id:'n_'+id,n,cost,d},o); };
+// less: 1 resource fewer for this kind ('won': wonders) · sh: shields now · coins: now · on: coins each time · sell · fix, at: what these
+// cost each when missing · make: any one of these · vp: points at the end, a kind to count and how much each
+man('mason', 'Merit the Mason',           2,'Your wonders need 1 fewer resource.',{less:'won'});
+man('build', 'Hesper the Builder',        2,'Your blue cards need 1 fewer resource.',{less:'civ'});
+man('smith', 'Dromo the Armorer',         2,'Your red cards need 1 fewer resource.',{less:'mil'});
+man('tutor', 'Ione the Tutor',            1,'Your green cards need 1 fewer resource.',{less:'sci'});
+man('capt',  'Tarik the Captain',         0,'1 shield now.',{sh:1});
+man('gen',   'Korinna the General',       3,'2 shields now.',{sh:2});
+man('bank',  'Crito the Banker',          0,'Take 6 coins now.',{coins:6});
+man('vet',   'Bato the Veteran',          1,'Take 2 coins now. Looting costs you nothing.',{coins:2,safe:1});
+man('tax',   'Sabu the Tax Collector',    1,'Take 2 coins each time you build a yellow card.',{on:{com:2}});
+man('fore',  'Rekhmi the Foreman',        3,'Take 3 coins each time you build a wonder.',{on:{won:3}});
+man('heir',  'Zaria the Heiress',         1,'Take 3 coins each time you build a card for free through a chain.',{on:{chain:3}});
+man('sage',  'Thea the Sage',             0,'Take 4 coins each time you take a progress token.',{on:{tok:4}});
+man('auct',  'Gorgo the Auctioneer',      0,'Selling a card pays you 1 more coin.',{sell:1});
+man('carav', 'Yarhib the Caravan Master', 3,'Wood, Clay and Stone you’re missing cost you 2 coins each, whatever your rival makes.',{fix:'WCS',at:2});
+man('cloth', 'Tabit the Cloth Merchant',  1,'Glass and Papyrus you’re missing cost you 1 coin each.',{fix:'GP',at:1});
+man('cart',  'Obed the Carter',           4,'Makes 1 Wood or Clay, whichever you need each time.',{make:'WC'});
+man('artis', 'Mahala the Artisan',        3,'Makes 1 Glass or Papyrus, whichever you need each time.',{make:'GP'});
+man('orator','Damaris the Orator',        2,'At the end: 1 point for each blue card in your city.',{vp:['civ',1]});
+man('libr',  'Selka the Librarian',       0,'At the end: 1 point for each green card in your city.',{vp:['sci',1]});
+man('drum',  'Iksos the Drummer',         2,'At the end: 1 point for each red card in your city.',{vp:['mil',1]});
+man('harbor','Naukos the Harbor Master',  2,'At the end: 1 point for each yellow card in your city.',{vp:['com',1]});
+man('over',  'Hori the Overseer',         3,'At the end: 1 point for each brown card in your city.',{vp:['raw',1]});
+man('potter','Melita the Potter',         1,'At the end: 2 points for each grey card in your city.',{vp:['man',2]});
+man('priest','Tirza the High Priestess',  3,'At the end: 2 points for each wonder you built.',{vp:['won',2]});
+man('clerk', 'Varro the Guild Clerk',     1,'At the end: 4 points for each guild or sanctuary you have.',{vp:['gld',4]});
+man('paint', 'Iris the Painter',          2,'At the end: 1 point for each different color of card in your city.',{vp:['hue',1]});
+// what they do, in words that fit the game: with the Oracle there are sanctuaries and no guilds
+const says = (id,x) => x===undefined ? PEOPLE[id].d : PEOPLE[id].d.replace('guild or sanctuary', x & ORACLE ? 'sanctuary' : 'guild');
+const PURSE = 9, GO_PAY = 3, MEET_SEQ = ['B','A','A','B','A','B','B','A'];      // coins at the start; for sending somebody away; who picks
+
 // ---------- cards that lie in the pyramid ----------
 const CARDS = {};
 Object.keys(ORDERS).forEach((o,i) => { CARDS['s_'+o] = {id:'s_'+o, n:'Sanctuary of '+ORDERS[o], a:4, t:'sct', o, cc:0, cr:['SGGPP','CCWWG','CCSSP','WSSGP','WWCSP'][i]}; });
@@ -66,7 +102,7 @@ const ENVOYS = Object.keys(CARDS).filter(id => CARDS[id].t==='env'), PER_AGE = [
 
 // ---------- setting up ----------
 function setup(S, x){
-  if(!Number.isInteger(x) || x<1 || x>3) throw new Error('Unknown add-on');
+  if(!Number.isInteger(x) || x<1 || x>7) throw new Error('Unknown add-on');
   S.x = x;
   const pl = () => ({om:[],off:[],gods:[],sct:[],env:[],plots:[]}), X = S.X = {A:pl(), B:pl()};
   if(has(S,ORACLE)){
@@ -74,15 +110,43 @@ function setup(S, x){
     X.sh = [null,null,null,null,null,null]; X.on = {};
   }
   if(has(S,COUNCIL)){
-    const e = K.shuffle(ENVOYS, S), laws = {}; let k = 0;
-    X.env = PER_AGE.map(n => e.slice(k, k += n));
+    // The two speakers without a pair reach three chambers each: both at once, or one with the plot of three chambers, would take the
+    // whole council before anybody can answer. So one comes in Age II and the other in Age III.
+    const all = K.shuffle(ENVOYS, S), wide = all.filter(id => CARDS[id].role==='speaker' && !CARDS[id].p), e = all.filter(id => !wide.includes(id)), laws = {}; let k = 0;
+    X.env = PER_AGE.map((n,a) => { const w = a ? [wide[a-1]] : []; return e.slice(k, k += n-w.length).concat(w); });
     Object.keys(PAIRS).forEach(p => { laws[p] = K.shuffle(Object.keys(LAWS).filter(l => LAWS[l].p===p), S).slice(0,2); });
     const shut = K.shuffle([0,1,2,3,4,5], S).slice(0,2);
     X.ch = HALLS.map((h,n) => ({l:laws[h.p][n%2], up:shut.includes(n)?0:1, h:null}));
     X.mk = {A:[0,0,0,0,0,0], B:[0,0,0,0,0,0]};
     X.pk = K.shuffle(Object.keys(PLOTS), S); X.sprung = []; X.stay = null;
   }
+  if(has(S,NOTABLES)){
+    X.meet = {pool:K.shuffle(Object.keys(PEOPLE), S).slice(0,8), step:0, who:{}}; X.hire = null;
+    ['A','B'].forEach(w => { X[w].hold = []; X[w].ntb = []; S.P[w].coins = PURSE; });
+  }
 }
+// ---------- before an age ----------
+// E is about to lay out an age. True: not yet, first people are met (once, before Age I) or hired (the starter decides first).
+function before(S, age){
+  if(!has(S,NOTABLES)) return false;
+  const X = S.X;
+  if(X.meet.step<8){ S.phase = 'meet'; K.log(S,null,'Eight notables have come. Each player gets to know four of them.'); return true; }
+  S.phase = 'hire'; X.hire = {age, step:0}; return true;
+}
+const meetOptions = S => { const m = S.X.meet, r = m.step<4 ? 0 : 1; return m.pool.slice(r*4,r*4+4).filter(id => !m.who[id]); };
+const hirer = S => S.X.hire.step ? RIVAL(S.cur) : S.cur;
+function actor(S){ return S.phase==='meet' ? MEET_SEQ[S.X.meet.step] : S.phase==='hire' ? hirer(S) : null; }
+// Somebody has decided. A general's shields may have reached a mark that costs markers in the council: those are chosen first (E
+// settles, and stays() comes back to the hiring).
+function hired(S){ S.X.hire.step++; if(S.pending.length) return true; goOn(S); return 'wait'; }
+function goOn(S){
+  const h = S.X.hire; S.phase = 'hire'; if(h.step<2 || S.winner) return;
+  S.X.hire = null; K.setupAge(S,h.age);
+}
+const nt = (S,w) => has(S,NOTABLES) ? S.X[w].ntb.map(id => PEOPLE[id]) : [];
+const counts = (S,w,k) => { const p = S.P[w], c = p.cards;
+  return k==='won' ? E.builtW(p) : k==='gld' ? E.ofType(p,'gld')+S.X[w].sct.length
+    : k==='hue' ? ['raw','man','civ','sci','com','mil'].filter(t => E.ofType(p,t)).length + (E.ofType(p,'gld')+S.X[w].sct.length ? 1 : 0) + (S.X[w].env.length ? 1 : 0) : E.ofType(p,k); };
 const ageCards = a => Object.values(E.CARDS).filter(c => c.a===a).map(c => c.id);
 // the 20 cards of an age: envoys and sanctuaries take the places of cards that would have been dealt; the layout is the same.
 // Envoys never take the place of a green card: with them all in the game, science stays a way to win.
@@ -121,13 +185,17 @@ function turned(S, i){
 const godOf = (S,w,g) => has(S,ORACLE) && S.X[w].gods.includes(g);
 const holds = (S,w,l) => has(S,COUNCIL) && S.X.ch.some(c => c.h===w && c.l===l);
 const held = (S,w) => has(S,COUNCIL) ? S.X.ch.filter(c => c.h===w).length : 0;
-function price(S, who, p){ if(godOf(S,who,'njord')) return 1; return holds(S,who,'weights') ? Math.max(1,p-1) : p; }
-const fewer = (S,who) => holds(S,who,'works') ? 1 : 0;
-const sale = (S,who) => holds(S,who,'grain') ? 2 : 0;
+function price(S, who, p, r){ if(godOf(S,who,'njord')) return 1; nt(S,who).forEach(m => { if(m.fix && m.fix.includes(r)) p = Math.min(p, m.at); }); return holds(S,who,'weights') ? Math.max(1,p-1) : p; }
+const fewer = (S,who,t) => ((t==='won' || t==='civ') && holds(S,who,'works') ? 1 : 0) + nt(S,who).filter(m => m.less===t).length;
+const makes = (S,who) => nt(S,who).filter(m => m.make).map(m => m.make);
+const sale = (S,who) => (holds(S,who,'grain') ? 2 : 0) + nt(S,who).reduce((a,m) => a+(m.sell||0),0);
 const redShields = (S,who) => (holds(S,who,'levy')?1:0) - (holds(S,RIVAL(who),'ramparts')?1:0);
 function symbols(S, w, set){ if(holds(S,w,'letters')) set.add('star'); }
 // a card or a wonder was built
-function gained(S, who, c){
+const pays = (S,who,k) => nt(S,who).forEach(m => { if(m.on && m.on[k]){ K.addCoins(S,who,m.on[k]); K.log(S,who,'gets '+m.on[k]+' coins from '+m.n+'.'); } });
+const took = (S,who) => pays(S,who,'tok');
+function gained(S, who, c, chained){
+  pays(S,who,c.t || 'won'); if(chained) pays(S,who,'chain');
   if(godOf(S,who,'lakshmi')) K.addCoins(S,who,1);
   if(c.t==='mil' && holds(S,who,'spoils')) K.addCoins(S,who,3);
 }
@@ -150,6 +218,7 @@ function score(S, who, sc){
     sc.cou = held(S,who)*(HALL_VP + (holds(S,who,'seats')?1:0)) + (holds(S,who,'crowns') ? E.ofType(p,'civ') : 0);
     if(holds(S,who,'mint')) sc.coin = Math.floor(p.coins/2);
   }
+  if(has(S,NOTABLES)) sc.ntb = nt(S,who).reduce((a,m) => a+(m.vp ? m.vp[1]*counts(S,who,m.vp[0]) : 0), 0);
 }
 
 // ---------- the council ----------
@@ -168,6 +237,7 @@ function mark(S, w, n, d){ S.X.mk[w][n] += d; S.fx.push({k:'mark',who:w,n,d}); }
 const total = (S,w) => S.X.mk[w].reduce((a,b) => a+b, 0);
 // The conflict pawn reached a looting mark. With the Council it costs markers, not coins (coins if there are no markers).
 function loot(S, loser, n){
+  if(nt(S,loser).some(m => m.safe)){ K.log(S,loser,'loses nothing to looting ('+nt(S,loser).find(m => m.safe).n+').'); return true; }
   if(!has(S,COUNCIL)) return false;
   const c = Math.min(n===2?1:2, total(S,loser)); if(!c) return false;
   const who = RIVAL(loser); K.log(S,who,'breaks into the council: '+c+' marker'+(c>1?'s':'')+' of '+S.names[loser]+' must go.');
@@ -182,7 +252,7 @@ function callQuote(S, who, n, mask){
 }
 const unbuilt = (S,w) => S.P[w].won.filter(x => !x.b && !x.gone);
 const freeWonders = S => S.built<7;
-const ptahQuote = (S,who,wid) => { const W = E.WONDERS[wid]; return E.quote(S, who, W.cr, W.cc, (E.hasTok(S.P[who],'archi')?2:0) + fewer(S,who) + 2); };
+const ptahQuote = (S,who,wid) => { const W = E.WONDERS[wid]; return E.quote(S, who, W.cr, W.cc, (E.hasTok(S.P[who],'archi')?2:0) + fewer(S,who,'won') + 2); };
 // has the wonder a power that can be used again?
 function forgeable(S, who, wid){ const W = E.WONDERS[wid], o = S.P[RIVAL(who)];
   return !!(W.coins || W.sh || W.again || (W.steal && o.coins) || (W.destroy && o.cards.some(c => E.CARDS[c].t===W.destroy)) || (W.library && S.box.length) || (W.maus && S.discard.length)); }
@@ -259,7 +329,7 @@ function gain(S, who, id, q){
   const c = CARDS[id], X = S.X[who];
   if(c.t==='sct'){ X.sct.push(id); K.log(S,who,'builds the '+c.n+(q.omen?' for free (omen)':q.total?' for '+q.total+' coins':'')+'.'); gained(S,who,c); return; }
   X.env.push(id); K.log(S,who,'welcomes the '+c.n+' for '+q.total+' coin'+(q.total===1?'':'s')+'.'); gained(S,who,c);
-  S.pending.push(c.role==='schemer' ? {k:'scheme',who} : {k:'speak',who,p:c.p,left:c.p?1:2,not:[]});
+  S.pending.push(c.role==='schemer' ? {k:'scheme',who} : {k:'speak',who,p:c.p,left:c.p?1:3,not:[]});
 }
 const int = (v,n) => Number.isInteger(v) && v>=0 && v<n;
 // Is the head of the pending list a choice of this kind for this player? Every add-on move checks all it is given: a move that
@@ -268,6 +338,16 @@ const head = (S, ...ks) => { const pd = S.pending[0]; if(S.phase!=='pending' || 
 function act(S, a, who){
   const X = S.X, o = RIVAL(who), me = S.P[who];
   switch(a.type){
+    case 'meet': { const m = X.meet; if(S.phase!=='meet' || !int(a.n,8) || !meetOptions(S).includes(m.pool[a.n])) bad('Bad pick');
+      const id = m.pool[a.n]; m.who[id] = who; m.step++; X[who].hold.push(id); K.log(S,who,'gets to know '+PEOPLE[id].n+'.'); S.fx.push({k:'meet',who,p:id});
+      if(m.step>=8) before(S,1); return 'wait'; }
+    case 'hire': case 'send': { const id = S.phase==='hire' && int(a.n,X[who].hold.length) && X[who].hold[a.n]; if(!id) bad('Not now'); const m = PEOPLE[id];
+      if(a.type==='hire' && me.coins<m.cost) bad('Cannot afford '+m.n);
+      X[who].hold.splice(a.n,1);
+      if(a.type==='send'){ K.addCoins(S,who,GO_PAY); K.log(S,who,'sends '+m.n+' away and takes '+GO_PAY+' coins.'); S.fx.push({k:'sent',who,p:id}); return hired(S); }
+      if(m.cost) K.loseCoins(S,who,m.cost); X[who].ntb.push(id); K.log(S,who,'hires '+m.n+(m.cost?' for '+m.cost+' coin'+(m.cost===1?'':'s'):' for free')+'.'); S.fx.push({k:'hire',who,p:id});
+      if(m.coins) K.addCoins(S,who,m.coins); if(m.sh) K.military(S,who,m.sh);
+      return hired(S); }
     case 'omen': { const pd = head(S,'omen'); if(!pd.opts[a.g] || !int(a.g,2) || !int(a.n,6) || X.sh[a.n]) bad('No such place');
       const g = pd.opts[a.g]; S.pending.shift(); X.sh[a.n] = {g, o:pd.o, by:who, up:0, used:null};
       X.dk[pd.o] = X.dk[pd.o].filter(x => !pd.opts.includes(x)).concat(pd.opts.filter(x => x!==g));
@@ -317,7 +397,7 @@ function act(S, a, who){
   return false;
 }
 // Springing a plot comes on top of the turn: when everything it asked is answered, the same player goes on.
-function stays(S){ if(!S.X.stay) return false; S.cur = S.X.stay; S.X.stay = null; S.phase = 'play'; return true; }
+function stays(S){ if(S.X.hire){ goOn(S); return true; } if(!S.X.stay) return false; S.cur = S.X.stay; S.X.stay = null; S.phase = 'play'; return true; }
 // E's 'skip' is only a way out of a choice with nothing to choose
 function maySkip(S){ if(['omen','free','raise','forge','ruin','speak','oust','swap','scheme','plot','deed'].includes(S.pending[0].k) && choices(S).length) bad('You have to choose'); }
 
@@ -347,6 +427,8 @@ function legal(S){
   const who = E.actor(S), L = []; if(!who || S.phase==='over') return L;
   if(S.phase==='draft') return E.draftOptions(S).map(w => ({type:'draft',w}));
   if(S.phase==='choose') return [{type:'start',who:'A'},{type:'start',who:'B'}];
+  if(S.phase==='meet') return meetOptions(S).map(id => ({type:'meet',n:S.X.meet.pool.indexOf(id)}));
+  if(S.phase==='hire'){ S.X[who].hold.forEach((id,n) => { if(S.P[who].coins>=PEOPLE[id].cost) L.push({type:'hire',n}); L.push({type:'send',n}); }); return L; }
   if(S.phase==='pending'){ const c = choices(S); return c.length ? c : [{type:'skip'}]; }
   const me = S.P[who], X = S.X && S.X[who];
   E.accessibleList(S).forEach(i => {
@@ -377,12 +459,15 @@ function encode(S, a){
     case 'tuck': return 'q'+b36(a.i)+a.j;
     case 'spring': return 'z'+a.j;
     case 'deed': return 'y'+b36(a.n);
+    case 'meet': return 'a'+a.n;
+    case 'hire': return 'i'+a.n;
+    case 'send': return 'j'+a.n;
   }
   throw new Error('Unencodable move');
 }
 function decode(S, c){
   const r = c.slice(1), d = k => /^\d$/.test(r[k]||'') ? +r[k] : -1, i = k => /^[0-9a-z]$/.test(r[k]||'') ? parseInt(r[k],36) : -1;
-  const len = {o:2,g:2,f:1,h:1,e:1,r:1,c:1,v:2,l:0,n:1,q:2,z:1,y:1}[c[0]]; if(len===undefined || r.length!==len) throw new Error('Unknown move code '+c);
+  const len = {o:2,g:2,f:1,h:1,e:1,r:1,c:1,v:2,l:0,n:1,q:2,z:1,y:1,a:1,i:1,j:1}[c[0]]; if(len===undefined || r.length!==len) throw new Error('Unknown move code '+c);
   switch(c[0]){
     case 'o': return {type:'omen',g:d(0),n:d(1)};
     case 'g': return {type:'call',n:d(0),m:d(1)};
@@ -397,6 +482,9 @@ function decode(S, c){
     case 'q': return {type:'tuck',i:i(0),j:d(1)};
     case 'z': return {type:'spring',j:d(0)};
     case 'y': return {type:'deed',n:i(0)};
+    case 'a': return {type:'meet',n:d(0)};
+    case 'i': return {type:'hire',n:d(0)};
+    case 'j': return {type:'send',n:d(0)};
   }
 }
 const FOLLOW = 'ofhercvlny';                       // codes that answer a choice (the others begin a turn or a spring)
@@ -430,6 +518,28 @@ const open = S => !(S.phase==='pending' && ['omen','plot'].includes(S.pending[0]
 // worth(S,w): about how many points ahead w stands, from what w can see. rate(S,a): what a move adds to that for the player
 // who makes it. Nothing hidden goes in: cards, gods, plots and tokens that a move would only then turn up count as an average.
 const SYM_V = [0,1,2.4,4.4,7.6,15,300], MIL_V = [0,1.2,2.3,4.2,4.9,5.8,8.5,10.5,15,300], TOK_V = {econ:2,archi:4,mason:2.5,strat:3.5,theo:4.5,law:0,urban:2,agri:0,math:3,philo:0};
+// What a notable hired now is likely to be worth in points over what is left of the game (t: 1 at the start, 0 at the end), cost aside
+const MAN_V = {mason:4.5, build:4.3, smith:3, tutor:3.3, capt:2.2, gen:3.3, bank:2.9, vet:2.7, tax:3.8, fore:4.3, heir:3.3, sage:2.1, auct:3.2, carav:4.5, cloth:3.8, cart:4.8, artis:4.4};
+const MORE = {civ:4.4, sci:3.3, mil:3.4, com:4, raw:4, man:1.9, won:2.5, gld:1, hue:4.6};
+// what a player's own wonders and the tokens on the board add to that, or take away: what there is to go by in the draft
+function suits(S, w, id){
+  const p = S.P[w], left = p.won.filter(x => !x.b && !x.gone).map(x => E.WONDERS[x.id]), n = left.length, tok = k => S.board.includes(k) ? 1 : 0;
+  const sum = f => left.reduce((a,W) => a+f(W), 0), need = re => sum(W => (W.cr.match(re)||[]).length), mine = E.flexes(p);
+  switch(id.slice(2)){
+    case 'mason': return (need(/./g)-13)*.22 - tok('archi')*1.2;
+    case 'fore': return (n-3.5)*.8 + sum(W => W.again ? .35 : 0);
+    case 'priest': return (n-3.5)*1.1 + sum(W => W.again ? .3 : 0) - (need(/./g)-13)*.1;
+    case 'carav': case 'cart': return (need(/[WCS]/g)-8)*.25 - mine.filter(f => /W/.test(f)).length*1.2;
+    case 'cloth': case 'artis': return (need(/[GP]/g)-5)*.4 - mine.filter(f => /G/.test(f)).length*1.4;
+    case 'build': return -tok('mason')*1.3; case 'orator': return tok('mason')*.8;
+    case 'smith': case 'drum': return tok('strat')*.8 + sum(W => W.sh ? .3 : 0);
+    case 'capt': case 'gen': return sum(W => W.sh ? .5 : 0) + tok('strat')*.4 - .6;
+    case 'vet': return -sum(W => W.sh ? .3 : 0);
+    case 'tutor': case 'libr': return tok('law')*1.2 + tok('math')*.4 - .5; case 'sage': return sum(W => W.library ? 1.2 : 0) + tok('math')*.5;
+    case 'heir': return tok('urban')*1.6 - .5; case 'tax': case 'harbor': return tok('econ')*.3; case 'bank': return sum(W => W.coins ? -.4 : 0)+.3;
+  } return 0; }
+function prize(S, w, id, t){ const m = PEOPLE[id];
+  return Math.max(0, m.vp ? m.vp[1]*(counts(S,w,m.vp[0]) + MORE[m.vp[0]]*t) + suits(S,w,id)*t : (MAN_V[id.slice(2)]+suits(S,w,id))*(m.sh||m.coins ? 1 : t)); }
 const LAW_V = {works:4,letters:0,crowns:2,seats:0,grain:3.5,weights:4.5,mint:1,levy:3.5,ramparts:2.5,spoils:3};
 function side(S, w){
   const p = S.P[w], X = S.X && S.X[w], o = RIVAL(w), rest = S.slots.filter(s => !s.t).length + 20*(3-(S.age||0));
@@ -443,13 +553,19 @@ function side(S, w){
   p.tok.forEach(k => { v += (TOK_V[k]||0)*Math.min(1,t*1.4); });
   v += ms>=9 ? 300 : MIL_V[ms]*late + sc.mil*(1-late);
   if(S.built<7) v += p.won.filter(x => !x.b && !x.gone).length*2.4*Math.min(1,t*2);
+  if(has(S,NOTABLES)){
+    // hired: what they will still bring (what they gave at once, and points already sure, are counted elsewhere); held: the best of them, at a price
+    X.ntb.forEach(id => { const m = PEOPLE[id]; v += m.vp ? m.vp[1]*MORE[m.vp[0]]*t : m.sh||m.coins&&!m.safe ? 0 : (MAN_V[id.slice(2)]+suits(S,w,id))*t; });
+    const go = 3-(S.age||0), done = S.phase==='hire' && S.X.hire.step && hirer(S)!==w ? 1 : 0;
+    X.hold.map(id => Math.max(GO_PAY/3, prize(S,w,id,t*.8)-PEOPLE[id].cost*.5)).sort((a,b) => b-a).slice(0,Math.max(0,go-done)).forEach(g => { v += g*.95; });
+  }
   if(X){
     v += X.off.reduce((a,n) => a+n*.33, 0);
     if(has(S,ORACLE)){ if(S.age<3) v += X.om.length*1.6;
       X.gods.forEach(g => { v += ({seshat:2,lakshmi:rest*.36/3,njord:9*t,hestia:2.5,concordia:3,nike:1.5}[g]||0)*(g==='lakshmi'||g==='njord'?1:Math.min(1,t*1.5)); }); }
     if(has(S,COUNCIL)){ let h = 0;
       S.X.ch.forEach((c,n) => { const m = S.X.mk[w][n]-S.X.mk[o][n]; v += S.X.mk[w][n]*.25; if(c.h!==w) return; h++; v += (LAW_V[c.up?c.l:'levy'])*t + .5*Math.min(2,m-1)*late; });
-      v += h===6 ? 300 : [0,0,0,.8,3,9][h]*late;
+      v += h===6 ? 300 : [0,0,0,1.5,5,14][h]*late;
       X.plots.forEach(q => { v += (q.p ? 7 : 3.4)*late; }); }
   }
   return v;
@@ -467,6 +583,12 @@ function settleBest(T, who, seen, deep){
   for(const a of L){ if(L.length>12 && a.type==='maus' && !['civ','sci','mil','gld'].includes(E.CARDS[a.c].t)) continue; best = Math.max(best, settleBest(E.apply(lite(T),a),who,false,deep+1)); }
   return best;
 }
+// can this player, whose turn it is, hold all six chambers with one of the envoys that lie open? (never looks at hidden plots)
+function seizes(T, w){
+  if(T.winner || T.phase!=='play' || T.cur!==w || held(T,w)<4) return false;
+  const go = (U,deep) => U.winner ? U.winner.who===w && U.winner.how==='council' : U.phase==='pending' && U.pending[0].who===w && deep<4 && choices(U).some(a => a.type!=='draw' && go(E.apply(lite(U),a),deep+1));
+  return E.accessibleList(T).some(i => { const c = CARDS[T.slots[i].c]; return c && c.t==='env' && quote(T,w,c).ok && go(E.apply(lite(T),{type:'build',i}),0); });
+}
 function rate(S, a){
   const who = E.actor(S), o = RIVAL(who), T = E.apply(lite(S),a);
   let v = settleBest(T, who, false, 0) - worth(S,who);
@@ -479,6 +601,7 @@ function rate(S, a){
     for(const i of E.accessibleList(T)){ if(!S.slots[i].up || !E.CARDS[S.slots[i].c] || !E.cardQuote(T,o,S.slots[i].c).ok) continue; const c = E.CARDS[S.slots[i].c], ms = o==='A'?T.mil:-T.mil;
       if((c.sh && ms+c.sh+(E.hasTok(T.P[o],'strat')?1:0)>=9) || (c.sci && E.symbols(T.P[o],T).size===5 && !E.symbols(T.P[o],T).has(c.sci))) { v -= 60; break; } }
   }
+  if(!again && has(S,COUNCIL) && seizes(T,o)) v -= 60;
   if(a.type==='call' || a.type==='spring') v += a.type==='call' ? .2 : -.1;
   return v;
 }
@@ -488,7 +611,7 @@ function fits(S, w, g){ const p = S.P[w], ms = w==='A'?S.mil:-S.mil;
     hephaestus:5+E.builtW(p), poseidon:5, ares:3+E.ofType(p,'mil'), nike:4+Math.max(0,ms), eirene:3+Math.max(0,-ms)}[g] || 5; }
 function best(S){ let b = null; for(const a of legal(S)){ const v = rate(S,a); if(!b || v>b.v) b = {a,v}; } return b; }
 
-return {worth, rate, best, ORACLE, COUNCIL, ORDERS, GODS, PRICE, OFFERS, SCT_VP, PAIRS, HALLS, HALL_VP, LAWS, PLOTS, CARDS, WONDERS:{}, TOKENS:{}, FOLLOW,
+return {worth, rate, best, prize, suits, seizes, says, hirer, ORACLE, COUNCIL, NOTABLES, PEOPLE, PURSE, GO_PAY, MEET_SEQ, before, actor, makes, took, meetOptions, counts, ORDERS, GODS, PRICE, OFFERS, SCT_VP, PAIRS, HALLS, HALL_VP, LAWS, PLOTS, CARDS, WONDERS:{}, TOKENS:{}, FOLLOW,
   setup, deal, ageStart, turned, tidy, price, fewer, sale, redShields, symbols, gained, quote, score, loot, gain, act, stays, maySkip, legal, encode, decode,
   has, held, holds, godOf, placeCost, callQuote, callStop, plotStop, ptahQuote, forgeable, envoyCost, view, secrets, open};
 })();

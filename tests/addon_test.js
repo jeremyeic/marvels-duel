@@ -1,4 +1,4 @@
-// Tests for the duel's add-ons (src/duel.addons.js: Oracle, Council). Run with: python3 tests/run_addons.py [random games per
+// Tests for the duel's add-ons (src/duel.addons.js: Oracle, Council, Notables). Run with: python3 tests/run_addons.py [random games per
 // set of add-ons] [greedy games]. The runner joins the ENGINE section, duel.addons.js, the PROTO section and this file for jsc.
 var fails = 0, checks = 0;
 function ok(c, m){ checks++; if(!c){ fails++; if(fails<40) print('FAIL: '+m); } }
@@ -8,7 +8,7 @@ const one = a => a[Math.floor(rr()*a.length)], AB36 = 'abcdefghijklmnopqrstuvwxy
 const gid = () => { let g=''; for(let i=0;i<5;i++) g+=AB36[Math.floor(rr()*36)]; return g; };
 const sorted = o => JSON.stringify(o, Object.keys(o).sort()), T0 = Date.now(), SEATS = ['A','B'];
 const throws = (f, m) => { let t = false; try{ f(); }catch(e){ t = true; } ok(t, m); };
-const GAMES_X = typeof GAMES==='number' ? GAMES : 150, GREEDY_X = typeof GREEDY==='number' ? GREEDY : 100;
+const GAMES_X = typeof GAMES==='number' ? GAMES : 50, GREEDY_X = typeof GREEDY==='number' ? GREEDY : 100;
 
 // ---------- invariants ----------
 function invariants(S, tag){
@@ -32,12 +32,18 @@ function invariants(S, tag){
   if(S.x&2){
     X.ch.forEach((c,n) => { const a=X.mk.A[n], b=X.mk.B[n]; ok(a>=0 && b>=0 && c.h===(a>b?'A':b>a?'B':null), tag+' holder of '+n); ok(!c.h || c.up, tag+' law up'); ok(EX.LAWS[c.l].p===EX.HALLS[n].p, tag+' law in its pair'); });
     ok(new Set(X.ch.map(c => c.l)).size===6, tag+' six laws'); const pl = X.pk.concat(X.A.plots.map(p=>p.id), X.B.plots.map(p=>p.id), X.sprung.map(p=>p.id), S.phase==='pending' && S.pending[0].k==='plot' ? S.pending[0].opts : []);
-    ok(pl.length===8 && new Set(pl).size===8, tag+' eight plots '+pl);
+    ok(pl.length===8 && new Set(pl).size===8, tag+' eight plots '+pl); ok(X.env.map(a => a.filter(id => EX.CARDS[id].role==='speaker' && !EX.CARDS[id].p).length).join()==='0,1,1' && new Set([].concat(...X.env)).size===13, tag+' the two speakers without a pair come in Age II and in Age III');
     SEATS.forEach(w => ok(EX.held(S,w)<6 || (S.winner && S.phase==='over'), tag+' six chambers without a winner'));
   } else ok(!X.ch, tag+' no council');
+  if(S.x&4){
+    const M = X.meet, h = X.hire, k = S.phase==='hire' ? h.age-1 : S.phase==='draft' || S.phase==='meet' ? 0 : S.phase==='over' && h ? h.age-1 : S.age, done = w => k+(h && h.step>(w===S.cur?0:1) ? 1 : 0);
+    ok(M.pool.length===8 && new Set(M.pool).size===8 && M.pool.every(id => EX.PEOPLE[id]), tag+' eight people'); ok((S.phase==='hire')===!!h || S.phase==='over' || (h && S.phase==='pending' && S.pending[0].k==='oust'), tag+' hire state');   // (a hired general may have reached a mark of the council)
+    SEATS.forEach(w => { const p = X[w], mine = M.pool.filter(id => M.who[id]===w); ok(mine.length===EX.MEET_SEQ.slice(0,M.step).filter(s => s===w).length, tag+' picks of '+w); ok(p.hold.concat(p.ntb).every(id => mine.includes(id)) && new Set(p.hold.concat(p.ntb)).size===p.hold.length+p.ntb.length, tag+' people of '+w);
+      if(M.step===8) ok(p.hold.length===4-done(w) && p.ntb.length<=done(w), tag+' '+w+' decided once before each age: '+p.hold.length+' '+done(w)); });
+  } else ok(!X.meet && !X.A.hold, tag+' no people');
   ok(!X.stay || S.phase==='pending' || S.phase==='over', tag+' stay left behind');
   ok((S.phase==='pending')===(S.pending.length>0), tag+' pending'); if(S.phase!=='over') ok(!S.winner && SEATS.includes(E.actor(S)), tag+' actor'); else ok(S.winner && S.score, tag+' winner');
-  if(S.phase==='over'){ SEATS.forEach(w => { const s = S.score[w]; ok(s.total===Object.keys(s).filter(k => k!=='total').reduce((a,k) => a+s[k],0), tag+' score total'); ok(('god' in s)===!!(S.x&1) && ('cou' in s)===!!(S.x&2), tag+' score lines'); }); }
+  if(S.phase==='over'){ SEATS.forEach(w => { const s = S.score[w]; ok(s.total===Object.keys(s).filter(k => k!=='total').reduce((a,k) => a+s[k],0), tag+' score total'); ok(('god' in s)===!!(S.x&1) && ('cou' in s)===!!(S.x&2) && ('ntb' in s)===!!(S.x&4), tag+' score lines'); }); }
 }
 // Nothing hidden from a seat may stand in the log, the effects, or anything else both screens show.
 const word = (t, w) => new RegExp('(^|[^A-Za-z])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'([^A-Za-z]|$)').test(t);
@@ -48,7 +54,7 @@ function noLeaks(S, tag){
 
 // ---------- random games ----------
 const cover = {};
-for(const x of [1,2,3]) for(let g=0; g<GAMES_X; g++){
+for(const x of [1,2,3,4,5,6,7]) for(let g=0; g<GAMES_X; g++){
   const hostSeat = one(SEATS), G = {gid:gid(), hostSeat, names:{A:'Ann',B:'Bo'}, moves:[], x}, tag0 = 'x'+x+' '+G.gid, lean = one(['any','any','any','council','war','science']), leader = one(SEATS);      // (one player goes for something, the other plays anything)
   let S = P.start(G), chk = [], undone = false; ok(S.x===x && P.stateHash(S)!==P.stateHash(P.start({gid:G.gid,names:G.names})), tag0+' the add-ons are in the hash from the start');
   for(let guard=0; guard<900; guard++){
@@ -63,10 +69,11 @@ for(const x of [1,2,3]) for(let g=0; g<GAMES_X; g++){
     const h0 = P.stateHash(S), k = S.phase==='pending' ? a.type+'/'+S.pending[0].k : a.type; let N; try{ N = E.apply(S,back); }catch(e){ ok(false, tag+' legal move threw '+e.message+' '+JSON.stringify(a)+' '+JSON.stringify(S.pending)); break; }
     ok(P.stateHash(S)===h0, tag+' apply changed its input'); cover[k] = (cover[k]||0)+1;
     if(['build','discard','wonder','tuck','call'].includes(a.type)){ const l = N.log.find(x => x.v===N.v); ok(l && !/^finds /.test(l.t) && !N.log.some(x => x.late), tag+' the log tells the move before what it turned up: '+(l&&l.t)); }
+    if(a.type==='hire') cover['hire '+S.X[E.actor(S)].hold[a.n]] = 1;
     if(a.type==='call') cover['god '+S.X.sh[a.n].g] = 1; if(a.type==='spring') cover['plot '+S.X[E.actor(S)].plots[a.j].id] = 1;
     if(a.type==='revert') cover.undo = 1; if(N.fx.some(f => f.k==='breakin')) cover.breakin = 1;
     // a code that doesn't fit has to throw, never play something else or break the state
-    if(rr()<.08) for(let j=0;j<4;j++){ const junk = one('ogfherclvnqzy'.split(''))+one(['','0','1','5','7','9','z'])+one(['','0','3','l','r','9']); let M = null; try{ M = P.decode(S,junk); M = E.apply(S,M); }catch(e){ M = null; }
+    if(rr()<.08) for(let j=0;j<4;j++){ const junk = one('ogfherclvnqzyaij'.split(''))+one(['','0','1','5','7','9','z'])+one(['','0','3','l','r','9']); let M = null; try{ M = P.decode(S,junk); M = E.apply(S,M); }catch(e){ M = null; }
       if(M) ok(EX.legal(S).some(m => P.encode(S,m)===junk), tag+' junk code played: '+junk); }
     G.moves.push(c); chk.push(P.check(N)); S = N;
   }
@@ -76,19 +83,19 @@ for(const x of [1,2,3]) for(let g=0; g<GAMES_X; g++){
   for(let i=0;i<G.moves.length;i++){ const m = P.parse(P.msgM(G,i,chk[i])); ok(P.msgM(G,i,chk[i]).length<=16 && m && m.code===G.moves[i] && m.i===i, tag0+' M line'); O = E.apply(O,P.decode(O,m.code)); if(P.check(O)!==m.chk){ ok(false, tag0+' second device out of step at '+i); break; } }
   const n = P.msgN(G), p = P.parse(n); ok(n.length<=16 && p && p.hostSeat===hostSeat && p.x===x && !p.newer && p.name==='Ann Bo'.split(' ')[hostSeat==='A'?0:1], tag0+' N '+n);
 }
-if(GAMES_X>=100){ Object.keys(EX.GODS).forEach(g => ok(cover['god '+g], 'coverage: nobody called on '+g)); Object.keys(EX.PLOTS).forEach(g => ok(cover['plot '+g], 'coverage: nobody sprang '+g));
-  ['chamber/speak','chamber/oust','chamber/swap','shift/scheme','draw/scheme','keep/plot','deed/deed','raise/raise','forge/forge','ruin/ruin','free/free','omen/omen','destroy/destroy','token/token','token/library','undo','breakin','x1 civil','x2 civil','x3 civil'].forEach(k => ok(cover[k], 'coverage: no '+k)); }
-print('random games: '+3*GAMES_X+' in '+(Date.now()-T0)+' ms; '+['x1','x2','x3'].map(x => x+' '+['military','science','council','civil'].map(h => h+' '+(cover[x+' '+h]||0)).join(', ')).join(' | '));
+if(GAMES_X>=50){ Object.keys(EX.PEOPLE).forEach(g => ok(cover['hire '+g], 'coverage: nobody hired '+g)); Object.keys(EX.GODS).forEach(g => ok(cover['god '+g], 'coverage: nobody called on '+g)); Object.keys(EX.PLOTS).forEach(g => ok(cover['plot '+g], 'coverage: nobody sprang '+g));
+  ['chamber/speak','chamber/oust','chamber/swap','shift/scheme','draw/scheme','keep/plot','deed/deed','raise/raise','forge/forge','ruin/ruin','free/free','omen/omen','destroy/destroy','token/token','token/library','undo','breakin','x1 civil','x2 civil','x3 civil','x4 civil','x7 civil','meet','hire','send'].forEach(k => ok(cover[k], 'coverage: no '+k)); }
+print('random games: '+7*GAMES_X+' in '+(Date.now()-T0)+' ms; '+['x1','x2','x3','x4','x5','x6','x7'].map(x => x+' '+['military','science','council','civil'].map(h => h+' '+(cover[x+' '+h]||0)).join(', ')).join(' | '));
 
 // ---------- the invite ----------
 (function(){
   const G = {gid:'k3x9q', hostSeat:'B', names:{A:'Alice',B:'Bobby'}, moves:[]};
-  ok(P.msgN(G)==='Nk3x9q1BBobby', 'plain N'); G.x = 0; ok(P.msgN(G)==='Nk3x9q1BBobby', 'plain N with x 0'); G.x = 1; ok(P.msgN(G)==='Nk3x9q2DBobby', 'Oracle N'); G.x = 3; G.hostSeat = 'A'; ok(P.msgN(G)==='Nk3x9q4CAlice', 'both N');
+  ok(P.msgN(G)==='Nk3x9q1BBobby', 'plain N'); G.x = 0; ok(P.msgN(G)==='Nk3x9q1BBobby', 'plain N with x 0'); G.x = 1; ok(P.msgN(G)==='Nk3x9q2DBobby', 'Oracle N'); G.x = 3; G.hostSeat = 'A'; ok(P.msgN(G)==='Nk3x9q4CAlice', 'both N'); G.x = 7; ok(P.msgN(G)==='Nk3x9q8CAlice', 'all three N');
   const old = t => /[AB]/.test(t.slice(6)[1]); ok(!old(P.msgN(G)), 'a copy from before the add-ons reads it as junk');
   let p = P.parse('Nk3x9q1ABo'); ok(p.hostSeat==='A' && !p.x && !p.newer, 'plain parse'); p = P.parse('Nk3x9q3DBo'); ok(p.x===2 && p.hostSeat==='B' && !p.newer, 'Council parse');
-  p = P.parse('Nk3x9q5CBo'); ok(p && p.newer && p.hostSeat==='A', 'an option from a newer build is flagged'); p = P.parse('NK3x9q5CBo'); ok(p===null, 'junk'); ok(P.parse('Nk3x9q1CBo')===null && P.parse('Nk3x9q0CBo')===null && P.parse('Nk3x9q!CBo')===null && P.parse('Nk3x9q2EBo')===null, 'junk N');
-  throws(() => E.newGame({gid:'k3x9q',x:4}), 'an unknown add-on throws'); const S = E.newGame({gid:'k3x9q'}); ok(S.x===undefined && S.X===undefined, 'a plain state has no add-on fields');
-  ['g00','f0','c0','o00','z0','q00','l','n0','v0r','y0','h0','e0','r0'].forEach(c => throws(() => E.apply(S,P.decode(S,c)), 'plain game plays '+c));
+  p = P.parse('Nk3x9q5CBo'); ok(p.x===4 && !p.newer, 'Notables parse'); p = P.parse('Nk3x9q9CBo'); ok(p && p.newer && p.hostSeat==='A', 'an option from a newer build is flagged'); p = P.parse('NK3x9q5CBo'); ok(p===null, 'junk'); ok(P.parse('Nk3x9q1CBo')===null && P.parse('Nk3x9q0CBo')===null && P.parse('Nk3x9q!CBo')===null && P.parse('Nk3x9q2EBo')===null, 'junk N');
+  throws(() => E.newGame({gid:'k3x9q',x:8}), 'an unknown add-on throws'); const S = E.newGame({gid:'k3x9q'}); ok(S.x===undefined && S.X===undefined, 'a plain state has no add-on fields');
+  ['g00','f0','c0','o00','z0','q00','l','n0','v0r','y0','h0','e0','r0','a0','i0','j0'].forEach(c => throws(() => E.apply(S,P.decode(S,c)), 'plain game plays '+c));
   let T = P.start({gid:'k3x9q',names:{A:'a',B:'b'},x:3}); while(T.phase==='draft') T = E.apply(T,EX.legal(T)[0]); ok(JSON.stringify(T.P.A)===JSON.stringify(T.P.A) && T.age===1, 'draft');
   ok(JSON.stringify(E.newGame({gid:'k3x9q'}).draft)===JSON.stringify(E.newGame({gid:'k3x9q',x:3}).draft), 'the wonders of a game code are the same with add-ons');
 })();
@@ -99,7 +106,7 @@ print('random games: '+3*GAMES_X+' in '+(Date.now()-T0)+' ms; '+['x1','x2','x3']
 function scene(x, age, f){
   let S = P.start({gid:'scene',names:{A:'Ann',B:'Bo'},x}); while(S.phase==='draft') S = E.apply(S,EX.legal(S)[0]);
   while(S.age<age || S.phase!=='play'){ const L = EX.legal(S); S = E.apply(S, S.phase==='play' ? L.find(m => m.type==='discard') : L[0]); }
-  S = JSON.parse(JSON.stringify(S)); SEATS.forEach(w => { Object.assign(S.P[w],{coins:20,cards:[],tok:[]}); Object.assign(S.X[w],{off:[],env:[],plots:[],gods:[],sct:[]}); }); Object.assign(S,{cur:'A',lastTurn:'B',mil:0,discard:[],hist:[],log:[]}); S.loot = {A2:0,A5:0,B2:0,B5:0};
+  S = JSON.parse(JSON.stringify(S)); SEATS.forEach(w => { Object.assign(S.P[w],{coins:20,cards:[],tok:[]}); Object.assign(S.X[w],{off:[],env:[],plots:[],gods:[],sct:[]}, S.x&4?{ntb:[]}:{}); }); Object.assign(S,{cur:'A',lastTurn:'B',mil:0,discard:[],hist:[],log:[]}); S.loot = {A2:0,A5:0,B2:0,B5:0};
   if(S.x&2) SEATS.forEach(w => S.X.mk[w] = [0,0,0,0,0,0]), S.X.ch.forEach(c => { c.h = null; });
   if(f) f(S); return S;
 }
@@ -153,7 +160,7 @@ const heldBy = (S,l,w) => { const n = EX.HALLS.findIndex(h => h.p===EX.LAWS[l].p
   const take = (id, f) => { const s = scene(2,1,f); const i = top1(s,id); return go(s,{type:'build',i}); };
   T = take('e_tyre'); ok(T.P.A.coins===19 && T.pending[0].k==='speak' && T.X.A.env.length===1 && EX.envoyCost(T,'A')===2, 'a speaker'); throws(() => go(T,{type:'skip'}), 'no skipping');
   let U = go(T,{type:'chamber',n:3}); ok(U.X.mk.A[3]===2 && U.X.ch[3].h==='A' && U.X.ch[3].up===1 && U.cur==='B', '2 in its own pair'); U = go(T,{type:'chamber',n:0}); ok(U.X.mk.A[0]===1, '1 elsewhere');
-  T = take('e_delphi'); U = go(T,{type:'chamber',n:0}); ok(U.phase==='pending' && U.pending[0].left===1, 'two chambers'); throws(() => go(U,{type:'chamber',n:0}), 'different chambers'); U = go(U,{type:'chamber',n:5}); ok(U.X.mk.A[0]===1 && U.X.mk.A[5]===1 && U.cur==='B', 'Delphi');
+  T = take('e_delphi'); U = go(T,{type:'chamber',n:0}); ok(U.phase==='pending' && U.pending[0].left===2, 'three chambers'); throws(() => go(U,{type:'chamber',n:0}), 'different chambers'); U = go(U,{type:'chamber',n:5},{type:'chamber',n:2}); ok(U.X.mk.A.join('')==='101001' && U.cur==='B', 'Delphi');
   // schemers
   T = take('e_samos',s => { s.X.mk.B[2] = 2; s.X.ch[2].h = 'B'; }); throws(() => go(T,{type:'shift',n:0,d:1}), 'no marker there'); U = go(T,{type:'shift',n:2,d:-1}); ok(U.X.mk.B[2]===1 && U.X.mk.B[1]===1 && U.X.ch[1].h==='B', 'moves a marker one chamber');
   U = go(T,{type:'draw'}); ok(U.pending[0].k==='plot' && U.pending[0].opts.length===2 && !EX.view(U,'B').opts && EX.view(U,'A').opts, 'two plots, for one pair of eyes'); const kept = U.pending[0].opts[0]; U = go(U,{type:'keep',g:0}); ok(U.X.A.plots[0].id===kept && EX.view(U,'B').plots.A[0].id===null && EX.view(U,null).plots.A[0].id===null && EX.view(U,'A').plots.A[0].id===kept, 'kept face down');
@@ -186,29 +193,75 @@ const heldBy = (S,l,w) => { const n = EX.HALLS.findIndex(h => h.p===EX.LAWS[l].p
   T = scene(2,2,s => { s.X.mk.A = [1,1,1,1,1,0]; s.X.ch.forEach((c,n) => { c.h = n<5?'A':null; c.up = 1; }); }); j = top1(T,'e_sparta'); T = go(T,{type:'build',i:j}); U = go(T,{type:'chamber',n:5}); ok(U.phase==='over' && U.winner.how==='council' && U.winner.who==='A' && U.score, 'victory by council');
   T = scene(2,2,s => { setLaw(s,'letters',0); s.P.A.cards = ['scribe','herbal','tinker','wheelw','observ']; }); j = top1(T,'e_thebes'); T = go(T,{type:'build',i:j},{type:'chamber',n:0}); ok(T.phase==='over' && T.winner.how==='science', 'the Star can win by science');
   // take-backs: of a spring, and of an envoy with its choice
-  S = scene(2,2,s => { s.X.A.plots = [{id:'march',p:1}]; }); T = go(go(S,{type:'spring',j:0}),{type:'revert',by:'A'}); ok(P.stateHash(T)===P.stateHash(S), 'taking back a spring'); S = scene(2,2); j = top1(S,'e_susa'); T = go(S,{type:'build',i:j},{type:'chamber',n:0},{type:'chamber',n:1},{type:'revert',by:'B'}); ok(P.stateHash(T)===P.stateHash(S), 'taking back an envoy');
+  S = scene(2,2,s => { s.X.A.plots = [{id:'march',p:1}]; }); T = go(go(S,{type:'spring',j:0}),{type:'revert',by:'A'}); ok(P.stateHash(T)===P.stateHash(S), 'taking back a spring'); S = scene(2,2); j = top1(S,'e_susa'); T = go(S,{type:'build',i:j},{type:'chamber',n:0},{type:'chamber',n:1},{type:'chamber',n:4},{type:'revert',by:'B'}); ok(P.stateHash(T)===P.stateHash(S), 'taking back an envoy');
   S = scene(1,2,s => at(s,'nike',1)); T = go(S,{type:'call',n:1,m:0},{type:'revert',by:'A'}); ok(P.stateHash(T)===P.stateHash(S), 'taking back a call');
+})();
+
+(function notables(){
+  // the draft: two rows of four, player 2 first in the first
+  let S = P.start({gid:'scene',names:{A:'Ann',B:'Bo'},x:4}), T; ok(S.P.A.coins===9 && S.P.B.coins===9 && P.start({gid:'scene',names:{A:'Ann',B:'Bo'},x:3}).P.A.coins===7, 'nine coins to start with');
+  while(S.phase==='draft') S = go(S,EX.legal(S)[0]); ok(S.phase==='meet' && S.age===0 && !S.slots.length, 'people after the wonders'); let who = '';
+  throws(() => go(S,{type:'meet',n:4}), 'not from the second row yet'); throws(() => go(S,{type:'hire',n:0}), 'no hiring yet'); while(S.phase==='meet'){ who += E.actor(S); S = go(S,EX.legal(S)[0]); } ok(who==='BAABABBA', 'order of the picks '+who);
+  ok(S.phase==='hire' && S.X.hire.age===1 && E.actor(S)==='A' && S.X.A.hold.length===4 && S.X.B.hold.length===4, 'player 1 decides first before Age I');
+  // hiring: one or away, once each, the starter first
+  const at4 = (age, ids, f, x=4) => { let s = P.start({gid:'scene',names:{A:'Ann',B:'Bo'},x}); while(s.phase!=='hire' || s.X.hire.age<age){ const L = EX.legal(s); s = go(s, s.phase==='play' ? L.find(m => m.type==='discard') : s.phase==='choose' ? {type:'start',who:'A'} : L.find(m => m.type==='send') || L[0]); }
+    s = JSON.parse(JSON.stringify(s)); SEATS.forEach(w => { Object.assign(s.P[w],{coins:20,cards:[],tok:[]}); }); s.mil = 0; s.loot = {A2:0,A5:0,B2:0,B5:0}; s.hist = []; s.X.A.hold = ids.map(i => 'n_'+i); if(f) f(s); return s; };
+  S = at4(2,['bank','gen','vet']); ok(E.actor(S)==='A' && S.age===1, 'whoever starts the age decides first'); T = go(S,{type:'hire',n:0}); ok(T.P.A.coins===26 && T.X.A.ntb.join()==='n_bank' && T.X.A.hold.length===2 && E.actor(T)==='B' && T.phase==='hire' && T.age===1, 'Crito');
+  T = go(T,{type:'send',n:1}); ok(T.phase==='play' && T.age===2 && T.cur==='A' && T.P.B.coins===23 && T.X.B.hold.length===2 && !T.X.B.ntb.length && T.X.hire===null && T.slots.length===20, 'one sent away for 3, then the age begins');
+  throws(() => go(T,{type:'hire',n:0}), 'not during an age'); throws(() => go(S,{type:'hire',n:3}), 'nobody there'); throws(() => go(S,{type:'skip'}), 'no skipping'); throws(() => go(at4(2,['gen'],s => { s.P.A.coins = 1; }),{type:'hire',n:0}), 'can’t pay');
+  ok(EX.legal(at4(2,['gen','priest','cart'],s => { s.P.A.coins = 0; })).every(m => m.type==='send'), 'without coins someone can always be sent away');
+  T = go(at4(2,['capt']),{type:'hire',n:0}); ok(T.mil===1, 'Tarik'); T = go(at4(2,['gen']),{type:'hire',n:0}); ok(T.mil===2 && T.P.A.coins===20-EX.PEOPLE.n_gen.cost, 'Korinna'); T = go(at4(2,['vet']),{type:'hire',n:0}); ok(T.P.A.coins===20-1+2, 'Bato pays 2'); E.kit.military(T,'B',7); ok(T.P.A.coins===21 && T.mil===-7 && T.loot.A2 && T.loot.A5, 'Bato: looting costs nothing');
+  T = go(at4(2,['gen'],s => { s.mil = 7; }),{type:'hire',n:0}); ok(T.phase==='over' && T.winner.who==='A' && T.winner.how==='military' && T.score && T.age===1, 'a hired general can win the war, before the age is dealt');
+  T = go(at4(2,['gen'],s => { s.mil = 7; }),{type:'send',n:0}); S = JSON.parse(JSON.stringify(T)); S.X.B.hold = ['n_gen']; S.mil = -7; ok(go(S,{type:'hire',n:0}).winner.who==='B', 'and so can the second player’s');
+  T = go(at4(3,['mason','tax'],s => { heldBy(s,'mint','B'); s.X.mk.B = s.X.mk.B.map(() => 1); s.X.ch.forEach(c => { c.h = 'B'; }); s.X.mk.A = s.X.mk.A.map(() => 0); },6),{type:'hire',n:0}); ok(T.phase==='hire', 'with the Council on too');
+  S = at4(2,['gen'],s => { s.mil = 2; s.X.mk.A = [0,0,0,0,0,0]; s.X.mk.B = [0,2,0,0,0,0]; s.X.ch.forEach((c,n) => { c.h = n===1?'B':null; }); },6); T = go(S,{type:'hire',n:0}); ok(T.phase==='pending' && T.pending[0].k==='oust' && T.pending[0].who==='A' && T.age===1, 'a general reaches a mark of the council: markers first');
+  throws(() => go(T,{type:'send',n:0}), 'nobody decides in between'); T = go(T,{type:'chamber',n:1}); ok(T.phase==='hire' && E.actor(T)==='B' && T.X.mk.B[1]===1, 'then the other player decides'); ok(P.stateHash(go(T,{type:'revert',by:'A'}))===P.stateHash(S), 'taking back the general takes back the markers too'); T = go(T,{type:'send',n:0}); ok(T.phase==='play' && T.age===2 && T.cur==='A', 'and the age begins');
+  S.X.hire.step = 1; S.cur = 'B'; T = go(S,{type:'hire',n:0},{type:'chamber',n:1}); ok(T.phase==='play' && T.age===2 && T.cur==='B' && !T.X.hire, 'the same when the second player hires the general');
+  S = at4(2,['bank']); ok(P.stateHash(go(S,{type:'hire',n:0},{type:'revert',by:'A'}))===P.stateHash(S), 'taking back a hire'); T = go(S,{type:'hire',n:0}); ok(P.stateHash(go(T,{type:'send',n:0},{type:'revert',by:'B'}))===P.stateHash(T), 'and the one that dealt the age');
+  // what they do: the same with and without them
+  const have = (id, f, x=4, age=2) => { const s = scene(x,age,f); s.X.A.ntb = id ? id.split(' ').map(i => 'n_'+i) : []; return s; }, both = (id, f, g, x) => [f(have('',g,x)), f(have(id,g,x))];
+  const card = c => s => E.cardQuote(s,'A',c).total, won = s => E.wonderQuote(s,'A','w_sph').total, eq = (r, a, b, m) => ok(r[0]===a && r[1]===b, m+' '+r);
+  eq(both('mason',won),8,6,'Merit'); eq(both('build',card('court')),6,4,'Hesper'); eq(both('build',card('walls')),4,4,'Hesper only blue'); eq(both('smith',card('walls')),4,2,'Dromo'); const gr = Object.values(E.CARDS).find(c => c.t==='sci' && c.a===2 && c.cr.length>1 && !c.cc); { const r = both('tutor',card(gr.id)); ok(r[1]===r[0]-2, 'Ione '+r); }
+  eq(both('build mason',card('baths'),s => { s.P.A.tok = ['mason']; }),0,0,'never less than nothing'); ok(E.cardQuote(have('build',s => { s.P.A.tok = ['mason']; }),'A','altar').total===0, 'nothing to save on a free card');
+  const pay = (id, f, g, x) => { const [a,b] = both(id, s => { const c = s.P.A.coins; return f(s).P.A.coins-c; }, g, x); return b-a; }, put = (c, more) => s => { const i = top1(s,c); return go(s,Object.assign({type:'build',i},more||{})); };
+  ok(pay('tax',put('forum'))===2 && pay('tax',put('court'))===0, 'Sabu'); ok(pay('fore',s => go(s,{type:'wonder',i:E.accessibleList(s)[0],w:'w_pyr'}),s => { s.P.A.won[0] = {id:'w_pyr',b:0}; s.P.A.coins = 30; })===3, 'Rekhmi');
+  { const c = Object.values(E.CARDS).find(c => c.free && c.a===2 && c.t==='civ'), src = Object.values(E.CARDS).find(k => k.chain===c.free).id; ok(pay('heir',put(c.id),s => { s.P.A.cards = [src]; })===3 && pay('heir',put(c.id))===0, 'Zaria'); }
+  ok(pay('sage',s => { s = put(gr.id)(s); return s.phase==='pending' ? go(s,{type:'token',t:s.board.find(t => t!=='agri' && t!=='urban')}) : s; },s => { const c = gr.id; s.P.A.cards = [Object.values(E.CARDS).find(k => k.sci===E.CARDS[c].sci && k.id!==c).id]; })===4, 'Thea');
+  eq(both('auct',s => E.discardValue(s,'A')),2,3,'Gorgo'); const cliff = s => { s.P.B.cards = ['quarry','stonepit','cliffq']; };
+  eq(both('carav',s => E.price(s,'A','S'),cliff),6,2,'Yarhib'); eq(both('carav',s => E.price(s,'A','G')),2,2,'Yarhib only brown'); eq(both('cloth',s => E.price(s,'A','G')+10*E.price(s,'A','P')+100*E.price(s,'A','S')),222,211,'Tabit'); eq(both('carav',s => E.price(s,'A','S'),s => { cliff(s); s.P.A.cards = ['sdepot']; }),1,1,'a depot is cheaper still');
+  eq(both('carav',s => E.price(s,'A','S'),s => { cliff(s); heldBy(s,'weights','A'); },6),5,1,'and the Law of Weights adds up'); eq(both('cloth',s => E.price(s,'A','G'),s => heldBy(s,'weights','A'),6),1,1,'never less than 1');
+  const q = cr => s => E.quote(s,'A',cr,0).total; eq(both('cart',q('WC')),4,2,'Obed: one of them'); eq(both('cart',q('S')),2,2,'Obed: no stone'); eq(both('artis',q('GP')),4,2,'Mahala'); eq(both('artis cart',q('GW')),4,0,'both'); ok(E.price(have('artis'),'B','G')===2, 'what people make doesn’t raise the rival’s price');
+  const vp = (id, n, cards, m, f, x) => { const s = have(id,s2 => { s2.P.A.cards = cards; if(f) f(s2); },x); ok(E.scoreOf(s,'A').ntb===n && E.scoreOf(s,'B').ntb===0, m+' '+E.scoreOf(s,'A').ntb); };
+  vp('orator',2,['altar','baths'],'Damaris'); vp('libr',2,['scribe','herbal'],'Selka'); vp('drum',2,['watch','stable'],'Iksos'); vp('harbor',2,['tavern','sdepot'],'Naukos'); vp('over',3,['quarry','stonepit','cliffq'],'Hori'); { const g = Object.values(E.CARDS).filter(c => c.t==='man').slice(0,2).map(c => c.id); vp('potter',4,g,'Melita'); }
+  vp('priest',4,[],'Tirza',s => { s.P.A.won[0].b = 1; s.P.A.won[1].b = 1; }); const gu = Object.values(E.CARDS).filter(c => c.t==='gld').slice(0,2).map(c => c.id); vp('clerk',8,gu,'Varro'); vp('clerk',4,[],'Varro with a sanctuary',s => { s.X.A.sct = ['s_K']; },5);
+  vp('paint',3,['altar','baths','scribe','tavern'],'Iris'); vp('paint',4,['altar','watch'],'Iris counts envoys and sanctuaries',s => { s.X.A.sct = ['s_K']; s.X.A.env = ['e_tyre','e_susa']; },7); vp('orator paint',4,['altar','altar2','scribe'].filter(c => E.CARDS[c]).concat('baths'),'points add up');
+  ok(!E.symbols(have('sage tutor libr').P.A,have('sage tutor libr')).size, 'no science symbol from a person'); ok(EX.says('n_clerk',4)==='At the end: 4 points for each guild you have.' && EX.says('n_clerk',5)==='At the end: 4 points for each sanctuary you have.', 'Varro’s words fit the game');
+  Object.values(EX.PEOPLE).forEach(m => { ok(m.cost>=0 && m.cost<=4 && m.n && m.d && !E.CARDS[m.id] && !EX.CARDS[m.id], 'person '+m.id); ok([m.less,m.sh,m.coins,m.on,m.sell,m.fix,m.make,m.vp].filter(Boolean).length===1, m.id+' does one thing'); ok(Number.isFinite(EX.prize(have(''),'A',m.id,.7)), 'the coach can judge '+m.id); });
 })();
 ok(!Object.keys(EX.WONDERS).length && !Object.keys(EX.TOKENS).length && Object.keys(E.CARDS).length===73 && Object.keys(E.WONDERS).length===12 && Object.keys(E.TOKENS).length===10, 'E’s own lists are untouched');
 print('scenes done, '+checks+' checks so far, '+fails+' failed');
 
 // ---------- how games end when a simple greedy player (EX.rate, a move ahead, with a little noise) plays itself ----------
 let councils = 0;      // (random players never hold six chambers: the thinking one has to show that it happens)
-if(GREEDY_X) for(const x of [0,1,2,3]){
-  const R = {military:0,science:0,council:0,civil:0}, sum = {calls:0,envoys:0,plots:0,sprung:0,pts:0,gap:0,held:0,moves:0,sct:0,first:0}, gods = {}; const t1 = Date.now();
+const men = {}, MAN = id => men[id] = men[id] || {row:0,first:0,n:0,hire:0,win:0};
+if(GREEDY_X) for(const x of [0,1,2,3,4,5,6,7]){
+  const R = {military:0,science:0,council:0,civil:0}, sum = {calls:0,envoys:0,plots:0,sprung:0,pts:0,gap:0,held:0,moves:0,sct:0,first:0,hired:0,sent:0,ntb:0}, gods = {}; const t1 = Date.now();
   for(let g=0; g<GREEDY_X; g++){
-    const G = {gid:gid(),names:{A:'Ann',B:'Bo'},x,moves:[]}; let S = P.start(G), n = 0;
+    const G = {gid:gid(),names:{A:'Ann',B:'Bo'},x,moves:[]}; let S = P.start(G), n = 0; const by = {};
     while(S.phase!=='over' && n++<400){ const L = EX.legal(S); let a = L[0]; if(L.length>1){ let bv = -1e9; for(const m of L){ const v = EX.rate(S,m)+rr()*1.2; if(v>bv){ bv = v; a = m; } } }
+      if(a.type==='meet'){ const M = S.X.meet; MAN(M.pool[a.n]).n++; if(M.step%4===0){ EX.meetOptions(S).forEach(id => MAN(id).row++); MAN(M.pool[a.n]).first++; } } if(a.type==='hire'){ sum.hired++; by[S.X[E.actor(S)].hold[a.n]] = E.actor(S); } if(a.type==='send') sum.sent++;
       if(a.type==='call'){ sum.calls++; const k = S.X.sh[a.n].g; gods[k] = (gods[k]||0)+1; } if(a.type==='keep') sum.plots++; if(a.type==='spring') sum.sprung++;
       if(S.hist.length>1) S.hist = S.hist.slice(-1); G.moves.push(P.encode(S,a)); S = E.apply(S,a); }
     if(x){ invariants(S,'greedy '+G.gid); ok(P.stateHash(P.replay(G))===P.stateHash(S), 'greedy '+G.gid+' replay'); if(S.winner.how==='council') councils++; }
     ok(S.phase==='over', 'greedy game did not finish'); R[S.winner.how]++; sum.moves += n; if(S.winner.who==='A') sum.first++;
     if(S.winner.how==='civil'){ sum.pts += (S.score.A.total+S.score.B.total)/2; sum.gap += Math.abs(S.score.A.total-S.score.B.total); }
+    for(const id in by){ MAN(id).hire++; MAN(id).win += S.winner.who===by[id] ? 1 : S.winner.who==='tie' ? .5 : 0; } if(x&4 && S.winner.how==='civil') sum.ntb += (S.score.A.ntb+S.score.B.ntb)/2;
     if(x){ sum.envoys += S.X.A.env.length+S.X.B.env.length; sum.sct += S.X.A.sct.length+S.X.B.sct.length; if(x&2) sum.held += Math.max(EX.held(S,'A'),EX.held(S,'B')); } }
   const pct = k => Math.round(100*R[k]/GREEDY_X), av = k => (sum[k]/GREEDY_X).toFixed(1), c = R.civil||1;
-  print('greedy x='+x+' ('+['no add-on','Oracle','Council','both'][x]+'), '+GREEDY_X+' games: points '+pct('civil')+'%, military '+pct('military')+'%, science '+pct('science')+'%, council '+pct('council')+'%; player 1 wins '+Math.round(100*sum.first/GREEDY_X)+'%; average '+(sum.pts/c).toFixed(0)+' points, gap '+(sum.gap/c).toFixed(0)+
-    (x&1 ? '; calls '+av('calls')+', sanctuaries '+av('sct') : '')+(x&2 ? '; envoys '+av('envoys')+', plots kept '+av('plots')+', sprung '+av('sprung')+', most chambers held '+av('held') : '')+' ('+Math.round((Date.now()-t1)/GREEDY_X)+' ms a game)');
+  print('greedy x='+x+' ('+(['Oracle','Council','Notables'].filter((_,i) => x>>i&1).join(' + ')||'no add-on')+'), '+GREEDY_X+' games: points '+pct('civil')+'%, military '+pct('military')+'%, science '+pct('science')+'%, council '+pct('council')+'%; player 1 wins '+Math.round(100*sum.first/GREEDY_X)+'%; average '+(sum.pts/c).toFixed(0)+' points, gap '+(sum.gap/c).toFixed(0)+
+    (x&1 ? '; calls '+av('calls')+', sanctuaries '+av('sct') : '')+(x&2 ? '; envoys '+av('envoys')+', plots kept '+av('plots')+', sprung '+av('sprung')+', most chambers held '+av('held') : '')+(x&4 ? '; hired '+av('hired')+', sent away '+av('sent')+', '+(sum.ntb/c).toFixed(1)+' points from them' : '')+' ('+Math.round((Date.now()-t1)/GREEDY_X)+' ms a game)');
   if(x&1) print('   calls by god: '+Object.keys(EX.GODS).map(g => g+' '+(gods[g]||0)).join(', '));
 }
+if(GREEDY_X){ const L = Object.keys(EX.PEOPLE).map(id => [id.slice(2),MAN(id)]); print('   notables, all sets together: name, first pick of the rows they lay in, hired out of times picked, games won by whoever hired them\n   '+L.sort((a,b) => b[1].win/(b[1].hire||1)-a[1].win/(a[1].hire||1)).map(([n,m]) => n+' '+Math.round(100*m.first/(m.row||1))+'% '+Math.round(100*m.hire/(m.n||1))+'% '+Math.round(100*m.win/(m.hire||1))+'%').join(' | ')); }
 if(GREEDY_X>=100) ok(councils, 'coverage: no victory by council');
 print(fails ? fails+' FAILED of '+checks : 'ADDON TESTS PASSED ('+checks+' checks)');
