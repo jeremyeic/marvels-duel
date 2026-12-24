@@ -139,6 +139,9 @@ Notables, answer debts and decide on joining the Work.
 ---
 
 # Duel add-ons
+This was the plan. What was built, with the numbers, people and speakers as they ended up, is in `docs/DUEL-ADDONS.md`; the same goes for
+the Grand table's full rules and `docs/FULL-ENGINE.md`.
+
 `E.newGame({…, x})`: bits 1 Oracle, 2 Council, 4 Notables (x = 1 to 7, any mix); no `x` or 0 = the first game exactly. New cards, wonders and tokens are in `EX`,
 never in `E`. Every hook in the engine is guarded by `S.x`.
 

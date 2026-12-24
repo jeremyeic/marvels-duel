@@ -180,6 +180,7 @@ Tests (macOS: `jsc` is built in; the end-to-end tests need Python Playwright and
 - `python3 tests/run_grand_sync.py [tables] [first seed]`: the Grand table's sync on simulated devices: second devices for a
   seat, the table device, lost connections, reopened apps, switches (needs `../games-ios` and `../relay`).
   `python3 tests/run_grand_sync.py air [tables]`: the same table by sound, in a simulated room.
+- `python tests/addon_e2e.py [online] [wire] [--x 1234567]`: the duel's add-ons on phones in Chrome, whole games through the buttons.
 - `python tests/e2e.py [--only name,...]`: phones in Chrome on a local copy of the relay (`tests/mock_relay.py`):
   the duel online, a game saved by the live build, the Grand table online, alerts, and sound (a simulated room, and
   real chirps into a fake microphone). `LIVE=https://jeremyeic.github.io/marvels-duel/` plays the published site
