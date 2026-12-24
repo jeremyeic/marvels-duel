@@ -80,7 +80,7 @@ h1,h2,h3,.cin{font-family:Cinzel,serif;letter-spacing:.02em}
 .res{display:inline-flex;align-items:center;gap:2px;font-weight:800}.res.zero{opacity:.35}
 .res.flex{padding:0 4px;border-radius:6px;background:rgba(255,255,255,.1);gap:0}
 .cc{display:inline-grid;place-items:center;min-width:20px;height:20px;border-radius:4px;font-style:normal;font-size:12px;font-weight:800;color:#fff;margin-right:2px}
-.t-raw{--c:var(--raw)}.t-man{--c:var(--man)}.t-civ{--c:var(--civ)}.t-sci{--c:var(--sci)}.t-com{--c:var(--com)}.t-mil{--c:var(--mil)}.t-gld{--c:var(--gld)}.t-won{--c:var(--won)}
+.t-raw{--c:var(--raw)}.t-man{--c:var(--man)}.t-civ{--c:var(--civ)}.t-sci{--c:var(--sci)}.t-com{--c:var(--com)}.t-mil{--c:var(--mil)}.t-gld{--c:var(--gld)}.t-won{--c:var(--won)}.t-env{--c:#1c7f86}.t-sct{--c:#9a6cc0}
 .cc{background:var(--c)}.t-com.cc{color:#3d2a06}
 .syms{display:inline-flex;gap:3px;font-size:13px}
 .tk{display:inline-grid;place-items:center;width:24px;height:24px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#c7f0d0,#4caf6e);color:#0d3a1c;font:700 10px Cinzel,serif;font-style:normal;box-shadow:inset 0 0 0 1.5px #1e6b3a}
@@ -273,6 +273,44 @@ table.score tr.tot td{font-weight:800;font-size:18px;border-bottom:0}
 .diag{font:12px/1.4 ui-monospace,Menlo,monospace;color:var(--pdim);word-break:break-word;background:#fff8e8;border-radius:8px;padding:6px 8px}
 select{font:inherit;font-size:16px;width:100%;min-height:46px;border-radius:12px;border:1.5px solid #c9b088;background:#fff;color:var(--pink);padding:6px 10px}
 input[type=range]{width:100%;accent-color:#7a4a00;min-height:36px}
+/* the duel's add-ons: a strip each on the board (tap for the sheet), players' colours, choices */
+.wA{--w:#f2c14e;--wd:#8a5f08}.wB{--w:#56d0cd;--wd:#116a70}
+.t-gK{--c:#2f8f5b}.t-gT{--c:#c98a12}.t-gC{--c:#2f6fb5}.t-gS{--c:#8b5a2b}.t-gW{--c:#b3301f}
+.wdot{display:inline-block;width:11px;height:11px;border-radius:50%;background:var(--w);box-shadow:inset 0 0 0 1.5px #0005;margin-right:5px;vertical-align:-1px}
+.xs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr)) 40px;gap:3px;margin:4px 0}
+.xc{position:relative;height:46px;padding:0 1px;border-radius:9px;background:rgba(0,0,0,.22);box-shadow:inset 0 0 0 1px var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;line-height:1.05;overflow:hidden}
+.xc>.ic{width:17px;height:17px}.xc .xn{font-size:10.5px;max-width:100%;overflow:hidden;white-space:nowrap}.xc .xe{font:700 14px/17px Cinzel,serif;opacity:.5}
+.xp{display:inline-flex;align-items:center;gap:3px;font-size:12px;height:13px}.xp .coin{font-size:10px}.xp s{text-decoration:none;font-size:10.5px;color:var(--dim)}.xp s::before{content:"/ "}.xp .wdot{margin:0}
+.xc.used{opacity:.62;box-shadow:inset 0 0 0 1.5px var(--w)}
+.xco .xc{border-top:3px solid var(--pc)}.xc.pC{--pc:var(--civ)}.xc.pT{--pc:var(--com)}.xc.pW{--pc:var(--mil)}.xco .xq{border-top:0}
+.xm{display:flex;align-items:center;gap:3px;font-size:16px}.xm b{color:var(--w);min-width:.6em;text-align:center}.xm .ic{width:14px;height:14px}.ic.shut{opacity:.35;filter:grayscale(1)}
+.xc.held{background:color-mix(in srgb,var(--w) 26%,rgba(0,0,0,.2));box-shadow:inset 0 0 0 2px var(--w)}
+.xq{background:rgba(255,255,255,.07)}.xq b{font-size:12px}.xq.rdy{background:var(--gold);color:#3d2a06;box-shadow:none}.xq.rdy b{font-size:11px}
+.xks{display:inline-flex;flex-wrap:wrap;gap:1px 4px;font-size:13px;font-weight:800;justify-content:flex-end;line-height:17px}.xgame .pname{min-width:72px}.xpt{gap:2px}.xpt .wdot{width:9px;height:9px;margin:0 0 0 4px}.xk{display:inline-flex;align-items:center;gap:1px}.xk .ic{width:17px;height:17px}
+.xlm{display:inline-flex;align-items:center;font:800 11px "Alegreya Sans";color:#ffb7a3}.xlm .ic{width:15px;height:15px;color:#d8653f}
+.xg .xgi{flex:none;width:92px;padding:0;border-radius:9px;overflow:hidden;align-self:flex-start;display:grid;place-items:center;font:700 20px Cinzel,serif;color:var(--pdim)}.xg .xgi .ic{width:44px;height:44px;margin:6px}.xgi.none{height:52px;box-shadow:inset 0 0 0 1.5px #d9c08f}
+.xg{display:flex;gap:10px;padding:8px;border-radius:12px;background:#fff8e8;box-shadow:inset 4px 0 0 var(--c,#c9b088);margin:6px 0}.xg.pl .xgi{width:46px}.xg.pl .xgi .ic{width:34px;height:34px}.xgt{flex:1;font-size:15px;line-height:1.3}.xgt p{margin:2px 0 4px;font-size:14px}.xgt .btn{width:100%;min-height:44px;margin-top:6px;font-size:15px}
+.xg.used{opacity:.7}.xg.rdy{box-shadow:inset 4px 0 0 var(--gold),inset 0 0 0 1.5px var(--gold)}.xg.held,.xhall.held{background:color-mix(in srgb,var(--w) 22%,#fff8e8)}.xpr{display:flex;flex-wrap:wrap;align-items:center;gap:4px;font-size:14px;color:var(--pdim)}
+.artp{display:block;width:100%;height:auto}.xpic{border-radius:14px;overflow:hidden;margin:0 48px 10px 0}
+.xh{display:flex;flex-wrap:wrap;align-items:center;gap:3px 8px}.xpip{display:inline-flex;align-items:center;gap:1px;font-weight:800;color:var(--wd)}.xpip .ic{width:18px;height:18px}
+.xgt .ic{vertical-align:-.3em}
+.xoffs{display:flex;gap:8px;flex-wrap:wrap;margin-top:6px}.xoff{min-height:42px;padding:0 14px;border-radius:21px;font-weight:700;background:#efe0bd;box-shadow:inset 0 0 0 1.5px #c9b088}.xoff.on{background:#2b2014;color:var(--gold2)}
+.xgods{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}.xgod{text-align:left;padding:6px;border-radius:12px;background:#fff8e8;box-shadow:inset 0 0 0 1.5px #d9c08f;display:flex;flex-direction:column;gap:3px;font-size:13px;line-height:1.25}.xgod svg{border-radius:8px}.xgod b{font:700 15px Cinzel,serif}.xgod.on{box-shadow:0 0 0 3px #7a4a00}
+.xplaces{display:grid;grid-template-columns:repeat(6,1fr);gap:5px}.xplaces button{height:48px;border-radius:10px;background:#efe0bd;box-shadow:inset 0 0 0 1.5px #c9b088;display:grid;place-items:center}.xplaces .xp{font-size:15px;height:auto;flex-direction:column;gap:0}.xplaces .xp .coin{font-size:13px}.xplaces .xp s{color:var(--pdim);font-size:12px}.xplaces .on{background:#2b2014;box-shadow:0 0 0 3px #7a4a00}.xplaces .on s{color:var(--gold2)}.xplaces [disabled]{opacity:.4}.xplaces .ic{width:26px;height:26px}
+.xhalls{display:grid;grid-template-columns:1fr 1fr;gap:7px;margin-top:8px}.xhall{text-align:left;padding:7px 8px 7px 11px;border-radius:11px;background:#fff8e8;box-shadow:inset 4px 0 0 var(--c),inset 0 0 0 1px #d9c08f;display:flex;flex-direction:column;gap:3px;min-height:84px;font-size:15px}.xhall small{font-size:12.5px;line-height:1.25;color:var(--pdim)}.xhall small u{text-decoration:none;font-weight:800;color:#23754a}.xhall em{font-style:normal;font-weight:800;margin-left:auto;color:#7a4a00}.xhall[disabled]{opacity:.45}.xto{font-weight:800}
+.xmv{display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;align-items:center;text-align:center;margin:6px 0;font-size:14px}.xmv .btn{min-height:46px;font-size:14px;padding:4px}.xmv .xpip{margin:0 3px}
+.xb2{display:inline-flex;align-items:center;font-weight:800;border-radius:6px;padding:0 3px;font-size:.85em;background:var(--c,#efe0bd);color:var(--pink)}.xb2.t-civ,.xb2.t-mil{color:#fff}.t-any{--c:#efe0bd}.xb2 .ic{width:1em;height:1em}
+.xbk{position:absolute;left:50%;top:5%;transform:translateX(-50%);display:inline-flex;align-items:center;font:800 calc(var(--cw)*.24) "Alegreya Sans";padding:1px 3px;border-radius:20px;background:rgba(0,0,0,.45);color:#fff}.xbk .ic{width:calc(var(--cw)*.36);height:calc(var(--cw)*.36)}
+.card.bs{background:repeating-linear-gradient(45deg,#8d8475 0 6px,#a1988a 6px 12px);box-shadow:inset 0 0 0 3px #e9dfc9}.card.bs span::before{content:"S"}
+.xadd{margin:10px 0 2px}.xrow{display:flex;align-items:center;gap:6px;border-bottom:1px solid #e6d5b0}.xsw{flex:1;display:flex;align-items:center;gap:9px;min-height:54px;padding:5px 0;text-align:left}.xsw>.ic{width:30px;height:30px}.xsw span{flex:1;line-height:1.2}.xsw small{display:block;font-size:13px;color:var(--pdim)}.xhow{min-width:44px;min-height:44px;text-decoration:underline;color:#7a4a00;font-size:14px}
+/* the board keeps its height: these lines make room for the strips */
+@media (max-width:559px){body.xgame .tokens .lbl,body.xgame .tokbtn span{display:none}body.xgame .tokens{margin:4px 0;padding:0;gap:4px;justify-content:center}body.xgame .tokbtn{width:48px;height:40px;justify-content:center}body.xgame .tokbtn .tk{width:34px;height:34px}}
+body.xgame .coach{padding:6px 8px;margin:4px 0;align-items:center;font-size:14px;min-height:52px}body.xgame .coach .owl{width:32px;height:32px}body.xgame .coach>div{flex:1}body.xgame .coach h3{font-size:14px}body.xgame .coach p{font-size:14px;line-height:1.25;margin:0;padding-right:30px}body.xgame .coach .sug{margin-top:0;min-height:40px;padding:5px 34px 5px 10px;line-height:1.2}body.xgame .coach p+.sug{margin-top:5px}body.xgame .coach .x{right:12px;width:auto;min-width:40px;padding:0 6px;top:50%;transform:translateY(-50%);z-index:1;height:40px}
+body.xgame .coach:has(p) .x{top:2px;transform:none}
+body.xgame .track{margin:4px 0;padding-bottom:2px}body.xgame .city{margin:4px 0}body.xgame .boardhead{margin:4px 2px 0}
+body.table .xs{max-width:680px;margin-left:auto;margin-right:auto}
+@media (max-width:350px){.xs{grid-template-columns:repeat(7,minmax(0,1fr));gap:2px}.xplaces{gap:2px}.xc .xn{font-size:9px}.xhall{padding-right:4px}}
+@media (min-width:560px){.xc{height:56px}.xc .xn{font-size:13px}.xc>.ic{width:20px;height:20px}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 .still,.still *{animation:none!important}   /* redrawn, but it was on screen already: no second entrance */
 .tablebtn{flex-direction:column;gap:0;line-height:1.25}
@@ -439,6 +477,9 @@ const seedOf = gid => (parseInt(gid,36)*7919+12345)>>>0;
 const hasTok = (p,t) => p.tok.includes(t);
 const ofType = (p,t) => p.cards.filter(id=>CARDS[id].t===t).length;
 const builtW = p => p.won.filter(w=>w.b).length;
+// Add-ons (src/duel.addons.js, S.x: 1 Oracle, 2 Council). A game without them never reaches a line that mentions S.x or EX:
+// their cards are looked up here because they lie in the same pyramid, but are never in CARDS (its order is dealt from).
+const cd = id => CARDS[id] || (typeof EX==='object' ? EX.CARDS[id] : undefined);
 
 function newGame(o){
   o=o||{};
@@ -454,6 +495,7 @@ function newGame(o){
     board:toks.slice(0,5), box:toks.slice(5), discard:[], slots:[], pending:[],
     again:false, built:0, winner:null, score:null, log:[], fx:[], hist:[], vote:null, lastActor:null };
   log(S,null,'A new game begins. Draft your wonders.');
+  if(o.x) EX.setup(S,o.x);
   return S;
 }
 const DRAFT_SEQ = ['A','B','B','A','B','A','A','B'];
@@ -462,11 +504,13 @@ function draftOptions(S){ const r = S.draft.step<4?0:1; return S.draft.pool.slic
 function setupAge(S, age){
   S.age = age;
   let ids;
-  if(age<3) ids = shuffle(Object.values(CARDS).filter(c=>c.a===age).map(c=>c.id),S).slice(0,20);
+  if(S.x) ids = EX.deal(S,age);
+  else if(age<3) ids = shuffle(Object.values(CARDS).filter(c=>c.a===age).map(c=>c.id),S).slice(0,20);
   else ids = shuffle(shuffle(Object.values(CARDS).filter(c=>c.a===3).map(c=>c.id),S).slice(0,17)
           .concat(shuffle(Object.values(CARDS).filter(c=>c.a===4).map(c=>c.id),S).slice(0,3)),S);
   S.slots = LAYOUT[age].map((p,i)=>({c:ids[i], r:p.r, x:p.x, up:p.up, t:0}));
   S.phase = 'play';
+  if(S.x) EX.ageStart(S,age);
   log(S,null,'Age '+['','I','II','III'][age]+' begins.');
   S.fx.push({k:'age',age});
 }
@@ -474,7 +518,7 @@ function setupAge(S, age){
 function access(S,i){ const s=S.slots[i]; if(!s||s.t) return false;
   return !S.slots.some(o=>!o.t && o.r===s.r+1 && Math.abs(o.x-s.x)===1); }
 function accessibleList(S){ return S.slots.map((s,i)=>i).filter(i=>access(S,i)); }
-function reveal(S){ S.slots.forEach((s,i)=>{ if(!s.t && !s.up && access(S,i)){ s.up=1; S.fx.push({k:'reveal',i}); } }); }
+function reveal(S){ S.slots.forEach((s,i)=>{ if(!s.t && !s.up && access(S,i)){ s.up=1; S.fx.push({k:'reveal',i}); if(S.x) EX.turned(S,i); } }); }
 // cards that would become accessible if slot i were taken
 function uncovers(S,i){ const T=clone(S); T.slots[i].t=1; return T.slots.map((s,j)=>j).filter(j=>j!==i && access(T,j) && !access(S,j)); }
 
@@ -484,6 +528,7 @@ function flexes(p){ const f=[]; p.cards.forEach(id=>{ if(CARDS[id].flex) f.push(
   p.won.forEach(w=>{ if(w.b && WONDERS[w.id].flex) f.push(WONDERS[w.id].flex); }); return f; }
 function price(S,who,r){ const me=S.P[who];
   if(me.cards.some(id=>(CARDS[id].fix||'').includes(r))) return 1;
+  if(S.x) return EX.price(S,who,2 + prod(S.P[opp(who)])[r]);
   return 2 + prod(S.P[opp(who)])[r]; }
 function chains(p){ return new Set(p.cards.map(id=>CARDS[id].chain).filter(Boolean)); }
 function quote(S,who,cr,cc,disc){
@@ -507,11 +552,12 @@ function quote(S,who,cr,cc,disc){
   const total = cc + best.trade;
   return {cc, trade:best.trade, buy:best.buy, saved:best.saved, total, ok: me.coins>=total, prices};
 }
-function cardQuote(S,who,id){ const me=S.P[who], c=CARDS[id];
+function cardQuote(S,who,id){ const me=S.P[who], c=cd(id);
+  if(S.x && !CARDS[id]) return EX.quote(S,who,c);
   if(c.free && chains(me).has(c.free)) return {cc:0,trade:0,buy:{},total:0,ok:true,chain:true,saved:0};
-  return quote(S,who,c.cr,c.cc,(c.t==='civ'&&hasTok(me,'mason'))?2:0); }
-function wonderQuote(S,who,wid){ const w=WONDERS[wid]; return quote(S,who,w.cr,w.cc,hasTok(S.P[who],'archi')?2:0); }
-function discardValue(S,who){ return 2 + ofType(S.P[who],'com'); }
+  return quote(S,who,c.cr,c.cc,((c.t==='civ'&&hasTok(me,'mason'))?2:0)+(S.x&&c.t==='civ'?EX.fewer(S,who):0)); }
+function wonderQuote(S,who,wid){ const w=WONDERS[wid]; return quote(S,who,w.cr,w.cc,(hasTok(S.P[who],'archi')?2:0)+(S.x?EX.fewer(S,who):0)); }
+function discardValue(S,who){ return 2 + ofType(S.P[who],'com') + (S.x?EX.sale(S,who):0); }
 function canWonder(S,who){ return S.built<7 && S.P[who].won.some(w=>!w.b && !w.gone); }
 
 // ---- effects
@@ -527,14 +573,14 @@ function military(S,who,n){
   S.mil = Math.max(-9,Math.min(9,S.mil+(who==='A'?n:-n)));
   S.fx.push({k:'mil',from:before,to:S.mil,who});
   const L=S.loot;
-  if(S.mil>=3&&!L.B2){L.B2=1;const d=loseCoins(S,'B',2);S.fx.push({k:'loot',who:'B',d});log(S,'B','loses '+d+' coins to looting.');}
-  if(S.mil>=6&&!L.B5){L.B5=1;const d=loseCoins(S,'B',5);S.fx.push({k:'loot',who:'B',d});log(S,'B','loses '+d+' coins to looting.');}
-  if(S.mil<=-3&&!L.A2){L.A2=1;const d=loseCoins(S,'A',2);S.fx.push({k:'loot',who:'A',d});log(S,'A','loses '+d+' coins to looting.');}
-  if(S.mil<=-6&&!L.A5){L.A5=1;const d=loseCoins(S,'A',5);S.fx.push({k:'loot',who:'A',d});log(S,'A','loses '+d+' coins to looting.');}
+  if(S.mil>=3&&!L.B2){L.B2=1;if(!(S.x&&EX.loot(S,'B',2))){const d=loseCoins(S,'B',2);S.fx.push({k:'loot',who:'B',d});log(S,'B','loses '+d+' coins to looting.');}}
+  if(S.mil>=6&&!L.B5){L.B5=1;if(!(S.x&&EX.loot(S,'B',5))){const d=loseCoins(S,'B',5);S.fx.push({k:'loot',who:'B',d});log(S,'B','loses '+d+' coins to looting.');}}
+  if(S.mil<=-3&&!L.A2){L.A2=1;if(!(S.x&&EX.loot(S,'A',2))){const d=loseCoins(S,'A',2);S.fx.push({k:'loot',who:'A',d});log(S,'A','loses '+d+' coins to looting.');}}
+  if(S.mil<=-6&&!L.A5){L.A5=1;if(!(S.x&&EX.loot(S,'A',5))){const d=loseCoins(S,'A',5);S.fx.push({k:'loot',who:'A',d});log(S,'A','loses '+d+' coins to looting.');}}
   if(Math.abs(S.mil)>=9 && !S.winner){ const w=S.mil>0?'A':'B'; S.winner={who:w,how:'military'}; log(S,w,'conquers the enemy capital! Military victory.'); }
 }
-function symbols(p){ const s=new Set(p.cards.map(id=>CARDS[id].sci).filter(Boolean)); if(hasTok(p,'law')) s.add('scales'); return s; }
-function checkSci(S,who){ if(!S.winner && symbols(S.P[who]).size>=6){ S.winner={who,how:'science'}; log(S,who,'gathers six different science symbols! Scientific victory.'); } }
+function symbols(p,S){ const s=new Set(p.cards.map(id=>CARDS[id].sci).filter(Boolean)); if(hasTok(p,'law')) s.add('scales'); if(S&&S.x) EX.symbols(S,S.P.A===p?'A':'B',s); return s; }
+function checkSci(S,who){ if(!S.winner && symbols(S.P[who],S).size>=6){ S.winner={who,how:'science'}; log(S,who,'gathers six different science symbols! Scientific victory.'); } }
 function science(S,who,sym){
   const n=S.P[who].cards.filter(id=>CARDS[id].sci===sym).length;
   checkSci(S,who);
@@ -552,7 +598,8 @@ function gainCard(S,who,id,chained){
   if(c.per) addCoins(S,who,c.per.n*perCount(S,who,c.per.k));
   if(c.t==='gld' && c.g!=='wonder' && c.g!=='money') addCoins(S,who,guildCount(S,c.g));
   if(chained && hasTok(me,'urban')) { addCoins(S,who,4); log(S,who,'gains 4 coins from Urbanism.'); }
-  if(c.sh) military(S,who,c.sh+(c.t==='mil'&&hasTok(me,'strat')?1:0));
+  if(S.x) EX.gained(S,who,c);
+  if(c.sh) military(S,who,c.sh+(c.t==='mil'&&hasTok(me,'strat')?1:0)+(S.x&&c.t==='mil'?EX.redShields(S,who):0));
   if(c.sci) science(S,who,c.sci);
 }
 function gainToken(S,who,t){
@@ -576,6 +623,7 @@ function scoreOf(S,who){
   if(hasTok(p,'agri')) sc.tok+=4; if(hasTok(p,'philo')) sc.tok+=7; if(hasTok(p,'math')) sc.tok+=3*p.tok.length;
   if((who==='A'&&S.mil>0)||(who==='B'&&S.mil<0)) sc.mil=milVP(S.mil);
   sc.coin=Math.floor(p.coins/3);
+  if(S.x) EX.score(S,who,sc);
   sc.total=Object.values(sc).reduce((a,b)=>a+b,0);
   return sc;
 }
@@ -597,6 +645,7 @@ function actor(S){
 function settle(S){
   if(S.winner){ if(!S.score){ S.score={A:scoreOf(S,'A'),B:scoreOf(S,'B')}; } S.phase='over'; S.pending=[]; return; }
   if(S.pending.length){ S.phase='pending'; return; }
+  if(S.x && EX.stays(S)) return;                    // a plot was sprung: the turn goes on
   if(!S.slots.some(s=>!s.t)){
     S.again=false;
     if(S.age===3){ finalScore(S); S.phase='over'; return; }
@@ -608,10 +657,31 @@ function settle(S){
   else S.cur=opp(S.lastTurn);
 }
 
+// a wonder goes up: its powers, and the end of the building when it was the seventh
+function raise(S,who,wid){
+  S.built++;
+  log(S,who,'builds '+WONDERS[wid].n+'!'); S.fx.push({k:'wonder',who,w:wid});
+  powers(S,who,wid);
+  if(S.x) EX.gained(S,who,WONDERS[wid]);
+  if(S.built===7){ ['A','B'].forEach(p=>S.P[p].won.forEach(w=>{ if(!w.b && !w.gone){ w.gone=1; log(S,p,'loses '+WONDERS[w.id].n+' (seven wonders built).'); } })); }
+}
+function powers(S,who,wid){
+  const W=WONDERS[wid];
+  if(W.coins) addCoins(S,who,W.coins);
+  if(W.steal){ const d=loseCoins(S,opp(who),W.steal); if(d) log(S,opp(who),'loses '+d+' coins.'); }
+  if(W.sh) military(S,who,W.sh);
+  if(!S.winner){
+    if(W.destroy && S.P[opp(who)].cards.some(c=>CARDS[c].t===W.destroy)) S.pending.push({k:'destroy',who,t:W.destroy});
+    if(W.library && S.box.length) S.pending.push({k:'library',who,opts:shuffle(S.box,S).slice(0,3)});
+    if(W.maus && S.discard.length) S.pending.push({k:'maus',who});
+  }
+  if(W.again||hasTok(S.P[who],'theo')) S.again=true;
+}
+
 function apply(S0, a){
   if(a.type==='revert') return revert(S0,a.by);
-  const S=apply0(S0,a);
-  if(['draft','build','discard','wonder','start'].includes(a.type)){
+  const S=apply0(S0,a); if(S.x) EX.tidy(S);
+  if(['draft','build','discard','wonder','start','call','tuck','spring'].includes(a.type)){
     const keep=clone(S0); keep.hist=[]; keep.log=[]; keep.fx=[]; keep.vote=null; keep.undo=null;
     const lab=S.log.find(l=>l.v===S.v)||{w:actor(S0),t:'moved.'};
     S.hist=(S0.hist||[]).concat([{s:JSON.stringify(keep),w:lab.w,t:lab.t}]).slice(-8);
@@ -646,28 +716,18 @@ function apply0(S0, a){
       if(a.type==='build'){
         const q=cardQuote(S,who,id); if(!q.ok) throw new Error('Cannot afford');
         pay(S,who,q); takeSlot(S,a.i,who,'build');
+        if(S.x && !CARDS[id]){ EX.gain(S,who,id,q); settle(S); return S; }
         log(S,who,'builds '+CARDS[id].n+(q.chain?' for free (chain)':q.total?' for '+q.total+' coins':'')+'.');
         gainCard(S,who,id,!!q.chain);
         if(q.chain) S.fx.push({k:'chain',who,c:id});
       } else if(a.type==='discard'){
-        const v=discardValue(S,who); takeSlot(S,a.i,who,'discard'); S.discard.push(id); addCoins(S,who,v);
-        log(S,who,'sells '+CARDS[id].n+' for '+v+' coins.');
+        const v=discardValue(S,who); takeSlot(S,a.i,who,'discard'); if(CARDS[id]) S.discard.push(id); addCoins(S,who,v);     // (add-on cards leave the game)
+        log(S,who,'sells '+cd(id).n+' for '+v+' coins.');
       } else {
         const wo=me.won.find(w=>w.id===a.w&&!w.b&&!w.gone); if(!wo||S.built>=7) throw new Error('Wonder unavailable');
         const q=wonderQuote(S,who,a.w); if(!q.ok) throw new Error('Cannot afford wonder');
-        const W=WONDERS[a.w];
-        pay(S,who,q); takeSlot(S,a.i,who,'wonder',a.w); wo.b=1; wo.under=id; S.built++;
-        log(S,who,'builds '+W.n+'!'); S.fx.push({k:'wonder',who,w:a.w});
-        if(W.coins) addCoins(S,who,W.coins);
-        if(W.steal){ const d=loseCoins(S,opp(who),W.steal); if(d) log(S,opp(who),'loses '+d+' coins.'); }
-        if(W.sh) military(S,who,W.sh);
-        if(!S.winner){
-          if(W.destroy && S.P[opp(who)].cards.some(c=>CARDS[c].t===W.destroy)) S.pending.push({k:'destroy',who,t:W.destroy});
-          if(W.library && S.box.length) S.pending.push({k:'library',who,opts:shuffle(S.box,S).slice(0,3)});
-          if(W.maus && S.discard.length) S.pending.push({k:'maus',who});
-        }
-        if(W.again||hasTok(me,'theo')) S.again=true;
-        if(S.built===7){ ['A','B'].forEach(p=>S.P[p].won.forEach(w=>{ if(!w.b && !w.gone){ w.gone=1; log(S,p,'loses '+WONDERS[w.id].n+' (seven wonders built).'); } })); }
+        pay(S,who,q); takeSlot(S,a.i,who,'wonder',a.w); wo.b=1; wo.under=id;
+        raise(S,who,a.w);
       }
       settle(S); return S;
     }
@@ -694,7 +754,7 @@ function apply0(S0, a){
       gainCard(S,who,a.c,false); settle(S); return S;
     }
     case 'skip': { // safety valve for a pending choice with no valid target
-      if(S.phase!=='pending') throw new Error('Nothing to skip'); S.pending.shift(); settle(S); return S;
+      if(S.phase!=='pending') throw new Error('Nothing to skip'); if(S.x) EX.maySkip(S); S.pending.shift(); settle(S); return S;
     }
     case 'start': {
       if(S.phase!=='choose') throw new Error('Not choosing');
@@ -703,12 +763,14 @@ function apply0(S0, a){
       setupAge(S,S.age+1); return S;
     }
   }
+  if(S.x && EX.act(S,a,who)){ settle(S); return S; }
   throw new Error('Unknown action');
 }
 
 return { RES,RN,SCN,TYPES,CARDS,WONDERS,TOKENS,LAYOUT,DRAFT_SEQ, opp,clone,seedOf,newGame,apply,actor,access,accessibleList,
   uncovers,prod,flexes,price,chains,cardQuote,wonderQuote,discardValue,canWonder,symbols,scoreOf,milVP,ofType,builtW,
-  hasTok,draftOptions,guildCount,quote };
+  hasTok,draftOptions,guildCount,quote,
+  kit:{cd,rand,shuffle,log,addCoins,loseCoins,pay,military,checkSci,gainCard,gainToken,takeSlot,raise,powers,access} };   // for the add-ons
 })();
 
 /*@@ENGINE-END@@*/
@@ -723,7 +785,7 @@ const b36 = (n,w) => n.toString(36).padStart(w,'0');
 // FNV-1a over a canonical snapshot of everything that matters for play
 function canon(S){
   return JSON.stringify([S.P, S.slots.map(x=>[x.c,x.t,x.up]), S.mil, S.loot, S.board, S.box, S.discard, S.pending,
-    S.phase, S.age, S.cur, S.rng, S.built, S.draft.step, S.winner, S.again]);
+    S.phase, S.age, S.cur, S.rng, S.built, S.draft.step, S.winner, S.again].concat(S.x ? [S.x, S.X] : []));
 }
 function fnv(str){ let h=0x811c9dc5; for(let i=0;i<str.length;i++){ h^=str.charCodeAt(i); h=Math.imul(h,0x01000193)>>>0; } return h>>>0; }
 const check = S => (fnv(canon(S))%36).toString(36);
@@ -747,6 +809,7 @@ function encode(S,a){
     case 'skip': return 'k';
     case 'revert': return 'u'+(a.by||'-');
   }
+  if(S.x) return EX.encode(S,a);
   throw new Error('Unencodable move');
 }
 function decode(S,c){
@@ -763,17 +826,23 @@ function decode(S,c){
     case 'k': return {type:'skip'};
     case 'u': return {type:'revert',by:r==='-'?null:r};
   }
+  if(S.x) return EX.decode(S,c);
   throw new Error('Unknown move code '+c);
 }
-// Build the state for a game record: G = {gid, names, moves:[code...]}
+// The state a game record begins with: G = {gid, names, moves:[code...], x: add-ons (none: 0 or not there)}. The one place
+// that turns a record into a state, so no device can forget the add-ons.
+const start = G => E.newGame({gid:G.gid,a:G.names.A,b:G.names.B,created:G.created,x:G.x||0});
 function replay(G, upto){
-  let S=E.newGame({gid:G.gid,a:G.names.A,b:G.names.B,created:G.created});
+  let S=start(G);
   const n = upto==null?G.moves.length:upto;
   for(let i=0;i<n;i++) S=E.apply(S,decode(S,G.moves[i]));
   return S;
 }
 // ---- messages (each <= 16 chars)
-const msgN = (G) => 'N'+G.gid+'1'+G.hostSeat+cleanName(G.names[G.hostSeat]);
+// The invite. Plain game: '1' and the host's seat, A or B. With add-ons: x+1 in base 36 and the seat written C or D, which
+// copies of the game from before add-ons can't read: they keep waiting instead of dealing another game.
+const XKNOWN = typeof EX==='object' ? 3 : 0;            // the add-ons this build can play
+const msgN = (G) => 'N'+G.gid+(G.x ? (G.x+1).toString(36)+(G.hostSeat==='A'?'C':'D') : '1'+G.hostSeat)+cleanName(G.names[G.hostSeat]);
 const msgJ = (G) => 'J'+G.gid+cleanName(G.names[E.opp(G.hostSeat)]);
 const msgM = (G,i,chk) => 'M'+G.gid+b36(i,2)+G.moves[i]+chk;
 const msgX = (G,seat) => 'X'+G.gid+seat;
@@ -784,7 +853,10 @@ function parse(t){
   t=String(t||'').trim(); if(t.length<7||t.length>16) return null;
   const type=t[0], gid=t.slice(1,6); if(!/^[0-9a-z]{5}$/.test(gid)) return null;
   const rest=t.slice(6);
-  if(type==='N'){ if(rest.length<2||!/[AB]/.test(rest[1])) return null; return {type,gid,opts:rest[0],hostSeat:rest[1],name:cleanName(rest.slice(2))||'Host'}; }
+  if(type==='N'){ if(rest.length<2||!/[A-D]/.test(rest[1])) return null;
+    const m={type,gid,opts:rest[0],hostSeat:rest[1],name:cleanName(rest.slice(2))||'Host'};
+    if(/[CD]/.test(m.hostSeat)){ m.hostSeat=m.hostSeat==='C'?'A':'B'; m.x=/[0-9a-z]/.test(m.opts)?parseInt(m.opts,36)-1:0; if(m.x<1) return null; if(m.x & ~XKNOWN) m.newer=true; }
+    return m; }
   if(type==='J') return {type,gid,name:cleanName(rest)||'Guest'};
   if(type==='M'){ if(rest.length<4) return null; return {type,gid,i:parseInt(rest.slice(0,2),36),code:rest.slice(2,-1),chk:rest.slice(-1)}; }
   if(type==='X'||type==='Y'){ if(!/^[AB]$/.test(rest)) return null; return {type,gid,seat:rest}; }
@@ -792,7 +864,7 @@ function parse(t){
   if(type==='R'){ if(!/^[0-9a-z]{5}$/.test(rest)) return null; return {type,gid,n:parseInt(rest.slice(0,2),36),nonce:rest.slice(2)}; }
   return null;
 }
-return {encode,decode,replay,check,shortHash,stateHash,newGid,cleanName,msgN,msgJ,msgM,msgX,msgY,msgA,msgR,parse,fnv};
+return {encode,decode,start,replay,XKNOWN,check,shortHash,stateHash,newGid,cleanName,msgN,msgJ,msgM,msgX,msgY,msgA,msgR,parse,fnv};
 })();
 
 /*@@PROTO-END@@*/
@@ -1598,7 +1670,7 @@ const {SCN, RES} = E;
 // themselves never read these merged lists: E's own lists are shuffled whole and must stay as they are)
 const CARDS = Object.assign({}, E.CARDS, typeof EG2==='object'?EG2.CARDS:{}, typeof EX==='object'?EX.CARDS:{});
 const WONDERS = Object.assign({}, E.WONDERS, typeof EX==='object'?EX.WONDERS:{}), TOKENS = Object.assign({}, E.TOKENS, typeof EX==='object'?EX.TOKENS:{});
-const RN = Object.assign({}, E.RN, {I:'Iron', L:'Linen'}), TYPES = Object.assign({}, E.TYPES, {aly:'Back alley', ntb:'Notable', wrk:'Great Work'});
+const RN = Object.assign({}, E.RN, {I:'Iron', L:'Linen'}), TYPES = Object.assign({}, E.TYPES, {aly:'Back alley', ntb:'Notable', wrk:'Great Work', env:'Envoy', sct:'Sanctuary'});
 /*@@INCLUDE:art.js@@*/
 const ROM = ['','I','II','III'];
 const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1669,10 +1741,14 @@ const OWL = '<svg viewBox="0 0 48 48" class="owl" aria-hidden="true"><circle cx=
 
 // ---------- card text ----------
 const resList = s => { const m={}; for(const r of s) m[r]=(m[r]||0)+1; return Object.entries(m).map(([r,n])=>(n>1?n+' ':'')+RN[r]).join(', '); };
-const unlocks = tok => Object.values(CARDS).filter(c=>c.free===tok);
-const chainSource = tok => Object.values(CARDS).filter(c=>c.chain===tok);
+// CARDS, WONDERS and TOKENS are for looking up by id only. Anything that lists or searches cards asks inPlay(): a plain duel
+// knows the first game's cards and no others. (The Grand table's screens sort out their own rule set.)
+const inPlay = () => Object.values(G && G.kind==='g' ? CARDS : G && G.x ? Object.assign({}, E.CARDS, EX.CARDS) : E.CARDS);
+const unlocks = tok => inPlay().filter(c=>c.free===tok);
+const chainSource = tok => inPlay().filter(c=>c.chain===tok);
 function costHTML(c){ return (c.cc?coinIc(c.cc):'')+[...c.cr].map(r=>ic(r)).join(''); }
 function effHTML(c){
+  if(c.t==='env'||c.t==='sct') return xEff(c);
   const p=[];
   if(c.prod) p.push([...c.prod].map(r=>ic(r)).join(''));
   if(c.flex) p.push([...c.flex].map(r=>ic(r)).join('<span style="opacity:.6">/</span>'));
@@ -1691,6 +1767,7 @@ function effHTML(c){
   return p.join(' ');
 }
 function describe(c){
+  if(c.t==='env'||c.t==='sct') return xDescribe(c);
   const L=[];
   if(c.prod) L.push(`Adds ${resList(c.prod)} to your production. Production isn’t a pile you collect: it’s a permanent supply you use for free on <b>every</b> build, and it’s never spent. It also makes ${resList([...new Set(c.prod)].join(''))} pricier for your rival to buy.`);
   if(c.flex) L.push(`On every build, counts as one of: ${[...c.flex].map(r=>RN[r]).join(' or ')} (picked for you automatically, whichever saves most). It doesn’t raise your rival’s prices.`);
@@ -1725,7 +1802,9 @@ function viewSeat(){ if(!S || (G && G.table)) return 'A'; if(isNet() && !G.oneSe
 // a hand, or one of the Great Library's tokens (only that player's own device shows those).
 function tableMay(a){
   if(!G || !G.table || !S || G.moved) return false;
+  if(G.kind==='g' && G.rules===2) return !!(S && S.phase==='pending' && EG.open(S));
   if(G.kind==='g'){ const pd=S.phase==='pending' && S.pending[0]; return !!pd && pd.k!=='library' && ['token','maus','skip'].includes(a.type); }
+  if(S.x && a.type!=='revert' && (['tuck','spring'].includes(a.type) || !EX.open(S))) return false;      // gods and plots only one player may see: on that player's own device
   return a.type==='revert' ? canUndo() : !!G.hostSeat;
 }
 function canAct(){ const a=actorNow(); if(!a||!G||G.moved) return false; if(G.role==='local') return true; if(G.table) return tableMay({type:'any'}); if(!G.mySeat) return false; if(G.oneSeat) return G.oneSeat===G.mySeat; return a===G.mySeat; }
@@ -1738,7 +1817,7 @@ function evalCard(i, who){
   const S_=S, id=S_.slots[i].c, c=CARDS[id], me=S_.P[who], o=E.opp(who), q=E.cardQuote(S_,who,id), why=[];
   const myMil = who==='A'?S_.mil:-S_.mil, ageW={1:3,2:2,3:.6}[S_.age]||1;
   let v=0;
-  const oSyms=E.symbols(S_.P[o]), mySyms=E.symbols(me);
+  const oSyms=E.symbols(S_.P[o],S_), mySyms=E.symbols(me,S_);
   if(c.sci && !oSyms.has(c.sci) && oSyms.size>=5){ v+=60; why.push(`denies ${nm(o)} a science win`); }
   if(c.sh && -myMil + c.sh >= 9 - 0 && E.cardQuote(S_,o,id).ok){ v+=40; why.push(`${nm(o)} could win militarily with it`); }
   if(q.ok){
@@ -1761,6 +1840,7 @@ function evalCard(i, who){
 }
 function suggestion(who){
   if(!S||S.phase!=='play') return null;
+  if(S.x) return xSuggest(who);
   const list=E.accessibleList(S).map(i=>evalCard(i,who)).sort((a,b)=>b.v-a.v);
   return list[0]||null;
 }
@@ -1776,13 +1856,16 @@ function coachContent(){
   }
   if(S.phase==='choose') return {t:'New age', p:`${nm(S.chooser)} has the weaker army (or played last), so they choose who starts Age ${ROM[S.age+1]}. Going first lets you grab the best open card; going second means your rival opens cards for you.`};
   if(S.phase==='pending'){ const k=S.pending[0].k;
-    return {t:'Make a choice', p: k==='token'?'Pick a progress token. These are permanent powers; they’re rare, so choose one that fits your plan.'
+    if(XPICK[k]) return {t:mine?'Make a choice':xVerb(S.pending[0],a), p:mine?XTIP[k]:''};
+    return {t:'Make a choice', p: k==='destroy'&&S.pending[0].t==='sci'?`Choose which of ${nm(o)}’s green cards goes. A symbol they have only once is worth the most.` : k==='token'?'Pick a progress token. These are permanent powers; they’re rare, so choose one that fits your plan.'
       : k==='library'?'Keep one of these 3 secret progress tokens.' : k==='destroy'?`Choose which of ${nm(o)}’s cards to tear down. Hit the resource they rely on most.`
       : 'Pick a card from the discard pile to build for free.'}; }
   // play
-  const sg=suggestion(who), myMil=who==='A'?S.mil:-S.mil, oSyms=E.symbols(S.P[o]), warn=[];
+  const sg=suggestion(who), myMil=who==='A'?S.mil:-S.mil, oSyms=E.symbols(S.P[o],S), warn=[];
   if(oSyms.size>=5) warn.push(`${nm(o)} has ${oSyms.size} different science symbols. One more new one wins them the game.`);
   if(myMil<=-6) warn.push(`The conflict pawn is ${9+myMil} space${9+myMil===1?'':'s'} from ${nm(who)}’s capital. Shields stop a conquest.`);
+  if(S.x) warn.push(...xWarn(who));
+  if(S.x) return {t: mine?`${nm(who)}, your move`:`${nm(who)} is thinking`, p:warn.map(w=>`<span class="warn">${w}</span>`).join(' '), sg: mine?suggestion(who):null};
   const intro = !mine ? (watching()?'You\u2019re watching live. Tap any card to read it while they play.':'') : S.age===1 && S.P.A.cards.length+S.P.B.cards.length<4
     ? `Glowing cards are open. Tap one, then choose: <b>build</b> it (pay its cost), <b>sell</b> it for coins, or spend it to <b>build one of your wonders</b> (you pay the wonder’s cost; the card is used up). Resource cards (brown, grey) are best early.`
     : S.age===2 && E.accessibleList(S).length>=5 && S.slots.filter(s=>s.t).length<3 ? 'Age II: pricier cards with more points. Look for free builds from your chains.'
@@ -1792,9 +1875,10 @@ function coachContent(){
 
 // ---------- rendering ----------
 function render(prev){
-  const app=$('#app'); nearRelabel(); document.body.classList.toggle('table', !!(G && G.table && !ui.home));
+  const app=$('#app'); nearRelabel(); document.body.classList.toggle('table', !!(G && G.table && !ui.home)); document.body.classList.toggle('xgame', !!(S && S.x && S.phase!=='draft' && !ui.home));
   if(G && G.kind==='g' && !ui.home){ if(!G.started || !S) app.innerHTML=gLobbyHTML(); else gRender(prev); keepStill(app); renderLayer(); return; }   // grand table
   if(!S || ui.home){ app.innerHTML=homeHTML(); renderLayer(); return; }
+  if(G.newer){ app.innerHTML=newerHTML(); renderLayer(); return; }
   if(prev && prev.id===S.id && prev.age===S.age && prev.phase!=='draft') ui.prevRects=captureRects(); else ui.prevRects=null;
   const vs=viewSeat(), os=E.opp(vs);
   const top=`<header class="top"><button class="iconbtn" data-act="menu" aria-label="Menu">${ic('menu')}</button>
@@ -1804,8 +1888,8 @@ function render(prev){
   if(S.phase==='draft') mid=draftHTML();
   else mid=`<div class="boardhead"><h2 class="cin">Age ${ROM[S.age]}</h2><span class="mini">${S.slots.filter(s=>!s.t).length} cards left · ${S.built}/7 wonders</span>
       <button data-act="discards">Discards (${S.discard.length})</button></div><div id="pyr">${S.slots.map((s,i)=>s.t?'':cardHTML(s,i)).join('')}</div>`;
-  if(G.table) app.innerHTML = top + bannersHTML() + `<div class="tduel"><div class="tcA">${cityHTML('A',true)}</div><div class="tcM">${trackHTML('A')}${tokensHTML()}${mid}</div><div class="tcB">${cityHTML('B',true)}</div>${ui.tlast?`<div class="tcL ${ui.tlast.by||''}">${recapHTML(ui.tlast,true)}</div>`:''}</div>`;
-  else app.innerHTML = top + bannersHTML() + cityHTML(os,false) + trackHTML(vs) + tokensHTML() + coachHTML() + mid + cityHTML(vs,true) + `<div class="meander" style="margin-top:12px"></div>`;
+  if(G.table) app.innerHTML = top + bannersHTML() + `<div class="tduel"><div class="tcA">${cityHTML('A',true)}</div><div class="tcM">${trackHTML('A')}${tokensHTML()}${xStrips('A')}${mid}</div><div class="tcB">${cityHTML('B',true)}</div>${ui.tlast?`<div class="tcL ${ui.tlast.by||''}">${recapHTML(ui.tlast,true)}</div>`:''}</div>`;
+  else app.innerHTML = top + bannersHTML() + cityHTML(os,false) + trackHTML(vs) + tokensHTML() + xStrips(vs) + coachHTML() + mid + cityHTML(vs,true) + `<div class="meander" style="margin-top:12px"></div>`;
   layoutPyr(); keepStill(app);
   renderLayer();
   runFx(prev);
@@ -1831,22 +1915,22 @@ function syncBtn(){
 function bannersHTML(){
   const bar=(txt,act,label,cls='')=>`<div class="bar2 ${cls}"><div>${txt}</div>${act?`<button class="pill" data-act="${act}">${label}</button>`:''}</div>`;
   let h='';
-  if(isNet() && G.role==='host' && !G.joined && S.phase!=='over') h+=bar(NEAR.has(G.gid)?'Waiting for a player nearby: on their device, open Marvels and tap <b>Join nearby</b>':`Code <span class="code">${G.gid}</span> \u00b7 waiting for the other phone to join`,'link','How');
+  if(isNet() && G.role==='host' && !G.joined && S.phase!=='over') h+=bar(NEAR.has(G.gid)?'Waiting for a player nearby: on their device, open Marvels and tap <b>Join nearby</b>':`Code <span class="code">${G.gid}</span> \u00b7 waiting for the other phone to join${G.x?`. It needs the newest copy of Marvels too: this game has ${xNames(G.x)}`:''}`,'link','How');
   if(G.warn) h+=bar(`<b>Out of step.</b> ${esc(G.warn)}`,'resend','Resend','bad');
   if(isNet() && G.net.sound && !SND.started) h+=bar('Sound is off','soundon','Turn on');
   return h+SYNC.banner(gBanner);
 }
 // the table device has room to show every building
-function builtHTML(p){ return ['raw','man','civ','sci','com','mil','gld'].map(t=>p.cards.filter(id=>CARDS[id].t===t).map(id=>`<span class="tb t-${t}" title="${CARDS[id].n}"><b>${CARDS[id].n}</b><i>${effHTML(CARDS[id])}</i></span>`).join('')).join(''); }
+function builtHTML(p,who){ return ['raw','man','civ','sci','com','mil','gld'].map(t=>p.cards.filter(id=>CARDS[id].t===t).map(id=>`<span class="tb t-${t}" title="${CARDS[id].n}"><b>${CARDS[id].n}</b><i>${effHTML(CARDS[id])}</i></span>`).join('')).join('')+(S.x?['env','sct'].map(k=>S.X[who][k].map(id=>`<span class="tb t-${k}" title="${CARDS[id].n}"><b>${CARDS[id].n}</b><i>${effHTML(CARDS[id])}</i></span>`).join('')).join(''):''); }
 function cityHTML(who, isMe){
-  const p=S.P[who], pr=E.prod(p), fl=E.flexes(p), sy=[...E.symbols(p)], sc=E.scoreOf(S,who), act=actorNow()===who;
+  const p=S.P[who], pr=E.prod(p), fl=E.flexes(p), sy=[...E.symbols(p,S)], sc=E.scoreOf(S,who), act=actorNow()===who;
   return `<section class="city ${isMe?'me':'opp'} ${act?'active':''}" id="city-${who}" data-act="city" data-who="${who}" aria-label="${nm(who)}'s city">
-   <div class="crow1"><span class="pname">${nm(who)}</span>${act?'<span class="turnpip">'+(S.phase==='play'?'turn':'choosing')+'</span>':''}
+   <div class="crow1"><span class="pname">${xOn(XC)?dot(who):''}${nm(who)}</span>${S.x&&!G.table?xCityHTML(who):''}${act?'<span class="turnpip">'+(S.phase==='play'?'turn':'choosing')+'</span>':''}
     <span class="stat" id="coin-${who}" title="Coins">${coinIc(p.coins)}</span><span class="stat" title="Points so far">${vpIc(sc.total)}</span></div>
    <div class="crow2"><span style="font-size:12px;color:var(--dim)">Makes</span>${RES.map(r=>`<span class="res ${pr[r]?'':'zero'}" title="${RN[r]}">${ic(r)}${pr[r]}</span>`).join('')}${fl.map(f=>`<span class="res flex" title="one of">${[...f].map(r=>ic(r)).join('')}</span>`).join('')}</div>
    <div class="crow3"><span>${['raw','man','civ','sci','com','mil','gld'].map(t=>{const n=E.ofType(p,t);return n?`<i class="cc t-${t}">${n}</i>`:''}).join('')||'<span style="color:var(--dim);font-size:13px">No buildings yet</span>'}</span>
-    <span class="syms">${sy.map(sciIc).join('')}</span><span>${p.tok.map(tokIc).join(' ')}</span></div>
-   <div class="wrow">${p.won.map(w=>wonderMini(w)).join('')}${'<div class="wmini" style="opacity:.25"></div>'.repeat(Math.max(0,4-p.won.length))}</div>${G.table&&p.cards.length?`<div class="tbs">${builtHTML(p)}</div>`:''}</section>`;
+    <span class="syms">${sy.map(sciIc).join('')}</span><span>${p.tok.map(tokIc).join(' ')}</span>${S.x&&G.table?xCityHTML(who):''}</div>
+   <div class="wrow">${p.won.map(w=>wonderMini(w)).join('')}${'<div class="wmini" style="opacity:.25"></div>'.repeat(Math.max(0,4-p.won.length))}</div>${G.table&&p.cards.length?`<div class="tbs">${builtHTML(p,who)}</div>`:''}</section>`;
 }
 function wonderMini(w){ const W=WONDERS[w.id];
   return `<div class="wmini ${w.b?'built':''} ${w.gone?'gone':''}" data-act="winfo" data-w="${w.id}"><b>${W.n.replace(/^The /,'')}</b><div class="wc">${w.b?effHTML(W):costHTML(W)}</div></div>`; }
@@ -1855,8 +1939,8 @@ function trackHTML(vs){
   let cells='';
   for(let k=-9;k<=9;k++){ const a=Math.abs(k); const z=a===9?'cap':a===0?'mid':a>=6?'z3':a>=3?'z2':'z1';
     let loot=''; const side=k<0?vs:os;
-    if(a===4 && !S.loot[side+'2']) loot=`<span class="loot">${coinIc(2,true)}</span>`;
-    if(a===7 && !S.loot[side+'5']) loot=`<span class="loot">${coinIc(5,true)}</span>`;
+    if(a===4 && !S.loot[side+'2']) loot=`<span class="loot">${xOn(XC)?`<span class="xlm">${ic('xmark')}1</span>`:coinIc(2,true)}</span>`;
+    if(a===7 && !S.loot[side+'5']) loot=`<span class="loot">${xOn(XC)?`<span class="xlm">${ic('xmark')}2</span>`:coinIc(5,true)}</span>`;
     cells+=`<div class="cell ${z}">${loot}</div>`; }
   const vp=[]; for(let k=-9;k<=9;k++){ const a=Math.abs(k); vp.push(a===0||a===9?'':a===1?'2':a===3?'5':a===6?'10':''); }
   return `<section class="track" data-act="trackinfo" aria-label="Conflict track"><div class="tlabels"><span><b>${nm(vs)}</b>’s capital</span><span>Conflict</span><span><b>${nm(os)}</b>’s capital</span></div>
@@ -1871,12 +1955,14 @@ function coachHTML(){
   if(!prefs.coach) return '';
   const c=coachContent(); if(!c) return '';
   let sg='';
-  if(c.sg){ const card=CARDS[S.slots[c.sg.i].c]; sg=`<button class="sug" data-act="open" data-i="${c.sg.i}"><b>Try: ${card.n}</b> — ${esc(c.sg.why.slice(0,2).join(', ')||(c.sg.q.ok?'solid value for its cost':'sell it for coins'))}${c.sg.q.ok?'':' (sell it)'}</button>`; }
+  if(c.sg && c.sg.x) sg=`<button class="sug" data-act="${c.sg.act}" ${c.sg.k?`data-k="${c.sg.k}" data-n="${c.sg.n}"`:`data-i="${c.sg.i}"`}><b>Try: ${c.sg.t}</b> — ${esc(c.sg.p)}</button>`;
+  else if(c.sg){ const card=CARDS[S.slots[c.sg.i].c]; sg=`<button class="sug" data-act="open" data-i="${c.sg.i}"><b>Try: ${card.n}</b> — ${esc(c.sg.why.slice(0,2).join(', ')||(c.sg.q.ok?'solid value for its cost':'sell it for coins'))}${c.sg.q.ok?'':' (sell it)'}</button>`; }
+  if(S.x && S.phase!=='draft') return `<section class="coach" aria-live="polite">${OWL}<div>${c.p?`<p>${c.p}</p>`:sg?'':`<h3 class="cin">${c.t}</h3>`}${sg}</div><button class="x" data-act="coachoff" aria-label="Hide coach">hide</button></section>`;
   return `<section class="coach" aria-live="polite">${OWL}<div><h3 class="cin">${c.t}</h3><p>${c.p}</p>${sg}</div><button class="x" data-act="coachoff" aria-label="Hide coach">hide</button></section>`;
 }
 function cardHTML(s,i){
   const c=CARDS[s.c], acc=E.access(S,i);
-  if(!s.up) return `<div class="card back ${c.a===4?'bg':'b'+S.age}" data-act="open" data-i="${i}"><span>${c.a===4?'':ROM[S.age]}</span></div>`;
+  if(!s.up) return `<div class="card back ${c.t==='sct'?'bs':c.a===4?'bg':'b'+S.age}" data-act="open" data-i="${i}"><span>${c.a===4?'':ROM[S.age]}</span>${S.x?xBackToken(i):''}</div>`;
   let tag='';
   if(acc && S.phase==='play'){ const q=E.cardQuote(S,pricer(),s.c);
     tag = q.chain?`<i class="tag free">${ic('link')}</i>` : !q.ok?'<i class="tag no">✕</i>' : q.total===0?'<i class="tag free">Free</i>':`<i class="tag pay">${q.total}</i>`; }
@@ -1916,6 +2002,7 @@ function homeHTML(){
   const snd=SND.available();
   return `<div class="home">${NEAR.on?'<div class="approw"><button class="apphome" data-act="apphome">\u2039 All games</button></div>':''}<div class="meander"></div>${hero}<h1 class="cin">Marvels of the Ancients</h1><p class="tag2">A duel of two civilizations across three ages.</p>
    <div class="panel"><label for="myname" style="margin-top:0">Your name</label><input type="text" id="myname" maxlength="8" value="${esc(myName)}" placeholder="Up to 8 letters" autocomplete="off">
+    ${xPanel()}
     <div class="grid2"><button class="btn main" data-act="hostnet">Host online</button><button class="btn main" data-act="joinnet">Join online</button>
      ${snd?'<button class="btn alt" data-act="hostsnd">Host by sound</button><button class="btn alt" data-act="joinsnd">Join by sound</button>':''}
      ${NEAR.on?'<button class="btn alt" data-act="hostnear">Host nearby</button><button class="btn alt" data-act="joinnear">Join nearby</button>':''}</div>
@@ -1933,6 +2020,261 @@ function homeHTML(){
    ${list.length?`<div class="panel" style="margin-top:14px"><h3 class="cin" style="margin-top:0">Your games</h3>${list.map(g=>`<div class="grow"><div class="gi"><b>${g.kind==='g'?gTitle(g):esc(g.names.A)+' vs '+esc(g.names.B)}</b><span>${esc(g.sum||'')}</span><span class="sub">${g.role==='local'?'One phone':g.table?'Table \u00b7 '+NEAR.word(g.gid):(g.net.internet?NEAR.word(g.gid):'')+(g.net.internet&&g.net.sound?' + ':'')+(g.net.sound?'Sound':'')+(!g.net.internet&&!g.net.sound?'Not linked':'')} \u00b7 code <span class="code">${g.gid}</span></span></div><button class="pill" data-act="gopen" data-g="${g.gid}">Open</button><button class="pill ghost" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">\u2715</button></div>`).join('')}</div>`:''}
   </div>`;
 }
+
+// ---------- the duel's add-ons: Oracle and Council (rules: EX, src/duel.addons.js) ----------
+// Everything here draws from EX.view(S, eye()): eye() is the seat whose secrets may be on this screen right now, or null.
+// On a shared phone that's nobody until the player to move taps "Show me", and it ends with the move, or when the sheet closes.
+const xOn = b => !!(S && S.x && EX.has(S,b)), XO = 1, XC = 2;
+const XPICK = {omen:1,free:1,raise:1,forge:1,ruin:1,speak:1,oust:1,swap:1,scheme:1,plot:1,deed:1};
+function eye(){
+  if(!S || !G || G.kind==='g' || G.table) return null;
+  if(!bothHere()) return G.mySeat||null;
+  const l=ui.look; return l && l.v===S.v && l.id===S.id && l.w===actorNow() && !ui.gate ? l.w : null;
+}
+const xView = () => EX.view(S, eye());
+const xCoins = n => n+' coin'+(n===1?'':'s');
+const dot = w => `<i class="wdot w${w}"></i>`;
+const pips = (w,n) => `<span class="xpip w${w}" title="${nm(w)}: ${n}">${ic('xmark')}${n}</span>`;
+const lookBtn = what => bothHere() && canAct() && !eye() ? `<button class="btn won" data-act="xlook" style="flex-direction:column;gap:0;width:100%"><span>Show me ${what}</span><small>only ${nm(actorNow())} should look</small></button>` : '';
+const xgo = (code,label,cls='main',more='') => `<button class="btn ${cls}" data-act="xgo" data-m="${code}" ${more}>${label}</button>`;
+const PAIR_T = {C:'civ',T:'com',W:'mil'};
+const godPic = g => { const m=godPic.m||(godPic.m={}); return m[g]||(m[g]=ART.god(g)); };
+
+// ---- cards of the add-ons
+function xEff(c){
+  if(c.t==='sct') return `${ic('xsanct')} ${ic('xgod'+c.o)}`;
+  if(c.role==='schemer') return ic('xschemer');
+  return ic('xspeaker')+(c.p?`<span class="xb2 t-${PAIR_T[c.p]}">${ic('xmark')}2</span>`:`<span class="xb2 t-any">${ic('xmark')}1+1</span>`);
+}
+function xDescribe(c){
+  if(c.t==='sct') return [`1, 2 or 3 sanctuaries are worth ${EX.SCT_VP.slice(1).join(', ').replace(/, (\d+)$/,' or $1')} points at the end.`, `Free if you found the omen of ${EX.ORDERS[c.o]}.`];
+  const L=[];
+  if(c.role==='schemer') L.push('Move one of your rival’s markers to a chamber next to it, <b>or</b> look at 2 plots and keep 1, face down.');
+  else if(c.p){ const h=EX.HALLS.filter(h=>h.p===c.p).map(h=>h.n).join(' or '); L.push(`Add 2 markers to a ${EX.PAIRS[c.p]} chamber (${h}), <b>or</b> 1 marker to any other chamber.`); }
+  else L.push('Add 1 marker to each of 2 different chambers.');
+  L.push('Costs 1 coin, and 1 more for each envoy you already have.');
+  return L;
+}
+function xCostBox(c,who,q){
+  const have=S.P[who].coins;
+  if(q.omen) return `<div class="box good">${ic('xomen')} <b>Free for ${nm(who)}</b>, who found the omen of ${EX.ORDERS[c.o]}.</div>`;
+  if(c.t==='env'){ const n=S.X[who].env.length; return `<div class="box ${q.ok?'good':'bad'}"><b>${nm(who)} pays ${xCoins(q.total)}</b> (has ${have})<ul class="lines"><li>1 coin${n?`, and ${n} more for the ${n} envoy${n>1?'s':''} ${nm(who)} already has`:''}.</li></ul></div>`; }
+  return '';
+}
+// why does a resource cost this? (the plain rule is written out where it's used)
+function xPriceWhy(who,p){ if(EX.godOf(S,who,'njord')) return 'Njord’s price'; return EX.holds(S,who,'weights') ? 'with the Law of Weights' : ''; }
+const xSaved = (who) => [E.hasTok(S.P[who],'mason')?'Masonry':'', EX.holds(S,who,'works')?'Builders’ Law':''].filter(Boolean).join(' and ')||'Masonry';
+// the card sheet's extra way to use a card: prepare a plot with it
+function xTuckBtns(i,who){
+  if(!xOn(XC) || G.table) return '';
+  const V=xView().plots[who].filter(p=>!p.p); if(!V.length) return '';
+  const dv=E.discardValue(S,who);
+  return `<h3 class="cin" style="margin:6px 0 0">Or prepare a plot with it</h3><div class="box" style="margin:2px 0">You give up the card, take the ${dv} coins it sells for, and the plot is ready: spring it at the start of a later turn, on top of your move.</div>`+
+    V.map(p=>{ const T=p.id&&EX.PLOTS[p.id]; return `<button class="btn alt" data-act="xgo" data-m="${P.encode(S,{type:'tuck',i,j:p.j})}">${ic('xplot')}<span>Prepare ${T?T.n:'plot '+(p.j+1)}${T?`<small style="display:block">${T.d}</small>`:''}</span></button>`; }).join('')+(V.some(p=>!p.id)?lookBtn(V.length>1?'my plots':'my plot'):'');
+}
+function xToken(i){ const t=xOn(XO) && S.X.on[i]; return t===undefined||t===false ? null : typeof t==='number' ? {off:t} : {om:t}; }
+function xBackToken(i){ const t=xToken(i); return !t ? '' : t.om ? `<i class="xbk">${ic('xgod'+t.om)}</i>` : `<i class="xbk">${ic('xoffer')}<b>${t.off}</b></i>`; }
+function xBackLine(i){ const t=xToken(i); if(!t) return '';
+  return t.om ? `<div class="box">${ic('xgod'+t.om)} <b>An omen of ${EX.ORDERS[t.om]} lies on it.</b> Whoever turns this card up takes the omen, looks at two gods of ${EX.ORDERS[t.om]}, and puts one of them in the shrine.</div>`
+    : `<div class="box">${ic('xoffer')} <b>An offering worth ${t.off} coins lies on it.</b> Whoever turns this card up takes it, and may spend it on one call to a god.</div>`; }
+
+// ---- on the board: a strip each, tap for the sheet
+function xStrips(vs){
+  if(!S.x || S.phase==='draft') return '';
+  const V=xView(), os=E.opp(vs); let h='';
+  if(V.sh){
+    const me=S.X[vs], off=me.off.reduce((a,b)=>a+b,0);
+    h+=`<section class="xs xsh" aria-label="The shrine">${V.sh.map(p=>{
+      if(p.empty) return `<button class="xc" data-act="xopen" data-k="shrine"><span class="xe">?</span><span class="xn">empty</span>${xPrices(vs,p.n)}</button>`;
+      return `<button class="xc ${p.used?'used w'+p.used:''}" data-act="xopen" data-k="shrine" data-n="${p.n}" data-xn="${p.n}">${ic('xgod'+p.o)}<span class="xn">${p.g?EX.GODS[p.g].n:'hidden'}</span>${p.used?`<span class="xp">${dot(p.used)}</span>`:xPrices(vs,p.n)}</button>`; }).join('')}
+     <button class="xc xq" data-act="xopen" data-k="shrine" aria-label="Offerings of ${nm(vs)}">${ic(S.age<2||G.table?'xoracle':'xoffer')}${S.age<2||G.table?'':`<b>${off}</b>`}</button></section>`;
+  }
+  if(V.ch){
+    const pl=V.plots[vs], ready=pl.filter(p=>p.p).length;
+    h+=`<section class="xs xco" aria-label="The council">${V.ch.map(c=>`<button class="xc p${EX.HALLS[c.n].p} ${c.h?'held w'+c.h:''}" data-act="xopen" data-k="council" data-n="${c.n}" data-hall="${c.n}"><span class="xn">${EX.HALLS[c.n].n}</span><span class="xm"><b class="w${vs}">${c[vs]}</b>${ic('xlaw',c.l?'':'shut')}<b class="w${os}">${c[os]}</b></span></button>`).join('')}
+     <button class="xc xq ${ready&&!G.table?'rdy':''}" data-act="xopen" data-k="council" data-n="plots" aria-label="Plots of ${nm(vs)}">${ic(G.table?'xcouncil':'xplot')}${G.table?'':`<b>${ready?'ready':pl.length}</b>`}</button></section>`;
+  }
+  return h;
+}
+const xPrices = (vs,n) => G.table ? `<span class="xp xpt">${dot('A')}${EX.placeCost('A',n)} ${dot('B')}${EX.placeCost('B',n)}</span>` : `<span class="xp">${coinIc(EX.placeCost(vs,n))}<s>${EX.placeCost(E.opp(vs),n)}</s></span>`;
+// the city panel's row of what a player has gathered
+function xCityHTML(who){
+  const X=S.X[who], L=[];
+  if(X.om.length) L.push(`<span class="xk" title="Omens: ${X.om.map(o=>EX.ORDERS[o]).join(', ')}">${ic('xomen')}${X.om.length}</span>`);
+  if(X.off.length) L.push(`<span class="xk" title="Offerings: ${X.off.join(', ')}">${ic('xoffer')}${X.off.reduce((a,b)=>a+b,0)}</span>`);
+  X.gods.forEach(g=>L.push(`<span class="xk" title="${EX.GODS[g].n}">${ic('xgod'+EX.GODS[g].o)}</span>`));
+  if(X.sct.length) L.push(`<span class="xk" title="Sanctuaries">${ic('xsanct')}${X.sct.length}</span>`);
+  if(X.env.length) L.push(`<span class="xk" title="Envoys">${ic('xspeaker')}${X.env.length}</span>`);
+  if(X.plots.length) L.push(`<span class="xk" title="Plots">${ic('xplot')}${X.plots.length}</span>`);
+  return L.length?`<span class="xks">${L.join('')}</span>`:'';
+}
+
+// ---- sheets
+const xLawLine = c => c.l ? `<b>${EX.LAWS[c.l].n}.</b> ${EX.LAWS[c.l].d}` : 'Its law is face down until a player holds this chamber.';
+function shrineSheet(){
+  const V=xView(), a=actorNow(), who=pricer(), o=E.opp(who), me=S.X[who], play=S.phase==='play' && S.age>1, mine=play && canAct(), mask=mine?(ui.offm||0)&((1<<me.off.length)-1):0;
+  const head=S.age<2 ? 'Each omen you find lets you put a god in a place here, face down. When Age II begins, all six turn up.'
+    : 'On your turn, <b>instead of taking a card</b>, you may call on one god. Each god answers once in the whole game.';
+  return `<h2 class="cin">The shrine</h2><p class="sub">${head}</p>
+   ${mine&&me.off.length?`<div class="box"><b>Your offerings</b> <span class="sub">Tap the ones to spend on this call. No change is given.</span><div class="xoffs">${me.off.map((n,k)=>`<button class="xoff ${mask>>k&1?'on':''}" data-act="xoffm" data-k="${k}" aria-pressed="${!!(mask>>k&1)}">${ic('xoffer')} ${n} off</button>`).join('')}</div></div>`:''}
+   <div class="xlist">${V.sh.map(p=>{
+     const pr=`<span class="xpr">${coinIc(EX.placeCost(who,p.n))} for ${nm(who)} · ${coinIc(EX.placeCost(o,p.n))} for ${nm(o)}</span>`;
+     if(p.empty) return `<div class="xg" data-xg="${p.n}"><div class="xgi none">${p.n+1}</div><div class="xgt"><b>Place ${p.n+1}: empty</b>${pr}</div></div>`;
+     if(!p.g) return `<div class="xg t-g${p.o}" data-xg="${p.n}"><div class="xgi">${ic('xgod'+p.o)}</div><div class="xgt"><b>Place ${p.n+1}: a god of ${EX.ORDERS[p.o]}</b><p>Face down. ${G.table||bothHere()?`Only ${nm(p.by)} knows which.`:'Your rival put it here.'}</p>${pr}</div></div>`;
+     const g=EX.GODS[p.g], q=EX.callQuote(S,who,p.n,mask), stop=play&&!p.used?EX.callStop(S,who,p.n,mask):'';
+     return `<div class="xg t-g${p.o} ${p.used?'used':''}" data-xg="${p.n}"><button class="xgi" data-act="xopen" data-k="god" data-g="${g.id}" aria-label="About ${g.n}">${godPic(g.id)}</button><div class="xgt"><b>${g.n}</b> <span class="sub">${EX.ORDERS[g.o]}${p.up?'':' · face down, only you know'}</span><p>${g.d}</p>${p.used?`<span class="xpr">${dot(p.used)} Answered ${nm(p.used)}</span>`:pr}
+       ${mine&&!p.used?(stop?`<p class="sub xstop">${stop}</p>`:xgo(P.encode(S,{type:'call',n:p.n,m:mask}),`Call on ${g.n} · ${q.total?xCoins(q.total):'free'}`,'main')):''}</div></div>`; }).join('')}</div>
+   ${!mine&&play&&a?`<p class="sub">It’s ${nm(a)}’s turn.</p>`:''}<div class="actions"><button class="btn alt" data-act="xopen" data-k="xrules" data-n="1">How the Oracle works</button></div>`;
+}
+function godSheet(id){
+  const g=EX.GODS[id], at=xView().sh.find(p=>p.g===id), who=pricer(), o=E.opp(who);
+  return `<div class="xpic">${godPic(id)}</div><h2 class="cin">${g.n}</h2><p class="sub">A god of ${EX.ORDERS[g.o]}${at?at.used?` · answered ${nm(at.used)}`:` · place ${at.n+1}: ${xCoins(EX.placeCost(who,at.n))} for ${nm(who)}, ${EX.placeCost(o,at.n)} for ${nm(o)}`:''}</p><p style="font-size:17px">${g.d}</p>
+   <p class="sub">${g.last?'This lasts for the rest of the game.':'This happens once, at the moment of the call.'}</p>`;
+}
+function councilSheet(){
+  const V=xView(), who=pricer(), o=E.opp(who), play=S.phase==='play' && canAct(), pl=V.plots[who], ol=V.plots[o].length, oready=V.plots[o].filter(p=>p.p).length, n=EX.held(S,who), m=EX.held(S,o);
+  const plots=pl.map(p=>{ const T=p.id&&EX.PLOTS[p.id], stop=p.p&&p.id&&play?EX.plotStop(S,who,p.id):'';
+    return `<div class="xg pl ${p.p?'rdy':''}"><div class="xgi">${ic('xplot')}</div><div class="xgt"><b>${T?T.n:'Plot '+(p.j+1)}</b> <span class="sub">${p.p?'prepared':'not prepared yet'}</span>${T?`<p>${T.d}</p>`:''}
+      ${p.p&&play&&T&&!G.table?(stop?`<p class="sub xstop">${stop}</p>`:xgo(P.encode(S,{type:'spring',j:p.j}),`Spring ${T.n} now`,'won')):!p.p&&T?'<p class="sub">To prepare it: on your turn, tap an open card and choose “Prepare”.</p>':''}</div></div>`; }).join('');
+  return `<h2 class="cin">The council</h2><p class="sub">Most markers in a chamber: you hold it, and its law works for you. A tie: nobody does. At the end each chamber you hold is worth ${EX.HALL_VP} points. Hold <b>all six</b> and you win at once.</p>
+   <p>${dot(who)}<b>${nm(who)}</b> holds ${n} · ${dot(o)}<b>${nm(o)}</b> holds ${m}</p>
+   ${['C','T','W'].map(p=>`<h3 class="cin">${EX.PAIRS[p]}</h3>${V.ch.filter(c=>EX.HALLS[c.n].p===p).map(c=>`<div class="xg t-${PAIR_T[p]} ${c.h?'held w'+c.h:''}" data-xg="${c.n}"><div class="xgt"><div class="xh"><b>${EX.HALLS[c.n].n}</b>${pips(who,c[who])}${pips(o,c[o])}<span class="sub">${c.h?'held by '+nm(c.h):c.A?'tied':'empty'}</span></div><p>${ic('xlaw',c.l?'':'shut')} ${xLawLine(c)}</p></div></div>`).join('')}`).join('')}
+   <h3 class="cin" data-xg="plots">Plots</h3>${pl.length?plots:`<p class="sub">${nm(who)} has no plots. Schemers bring them.</p>`}${pl.some(p=>!p.id)&&!G.table?lookBtn(pl.length>1?'my plots':'my plot'):''}
+   ${G.table&&pl.length?'<p class="sub">Plots are prepared and sprung on that player’s own device.</p>':''}${ol?`<p class="sub">${nm(o)} has ${ol} plot${ol>1?'s':''}, face down${oready?`, ${oready} of them prepared`:''}.</p>`:''}${S.X.sprung.length?`<p class="sub">Sprung so far: ${S.X.sprung.map(p=>`${EX.PLOTS[p.id].n} (${nm(p.w)})`).join(', ')}.</p>`:''}
+   <div class="actions"><button class="btn alt" data-act="xopen" data-k="xrules" data-n="2">How the Council works</button></div>`;
+}
+// one card of an add-on in a city (from the city sheet)
+function xOwnedSheet(id){ const c=EX.CARDS[id];
+  return `<div class="shead t-${c.t}"><span class="sw"></span><div><h2 class="cin">${c.n}</h2><div class="sub">${TYPES[c.t]}</div></div></div><div class="big-eff">${xEff(c)}</div><ul class="lines">${xDescribe(c).map(l=>`<li>${l}</li>`).join('')}</ul>`; }
+function xCitySheet(who){
+  const X=S.X[who], L=[], item=(id,c)=>`<div class="citem t-${c.t}" data-act="xopen" data-k="xown" data-c="${id}" role="button" tabindex="0" style="cursor:pointer"><b>${c.n}</b><span class="e">${xEff(c)}</span></div>`;
+  if(xOn(XO)) L.push(`<h3 class="cin">Oracle</h3><p>${X.om.length?`Omens: ${X.om.map(o=>EX.ORDERS[o]).join(', ')}.`:'No omens.'}${X.off.length?` Offerings: ${X.off.join(', ')}.`:''}</p>`, X.gods.length?`<div class="clist">${X.gods.map(g=>`<div class="citem t-g${EX.GODS[g].o}" data-act="xopen" data-k="god" data-g="${g}" role="button" tabindex="0" style="cursor:pointer"><b>${EX.GODS[g].n}</b><span class="e">${ic('xgod'+EX.GODS[g].o)}</span></div>`).join('')}</div>`:'', X.sct.length?`<div class="clist" style="margin-top:6px">${X.sct.map(id=>item(id,EX.CARDS[id])).join('')}</div>`:'');
+  if(xOn(XC)) L.push(`<h3 class="cin">Council</h3><p>Holds ${EX.held(S,who)} chamber${EX.held(S,who)===1?'':'s'}. ${X.plots.length?`${X.plots.length} plot${X.plots.length>1?'s':''}, face down.`:'No plots.'}</p>`, X.env.length?`<div class="clist">${X.env.map(id=>item(id,EX.CARDS[id])).join('')}</div>`:'');
+  return L.join('');
+}
+const xRows = () => [].concat(xOn(XO)?[['sct','Sanctuaries'],['god','Gods']]:[], xOn(XC)?[['cou','Council']]:[]);
+
+// ---- choices. {title, body}, for choiceHTML
+function xVerb(pd,a){ const n=nm(a);
+  return {omen:`${n} chooses a god for the shrine`,free:`${n} takes a free card`,raise:`${n} chooses a wonder to build`,forge:`${n} uses a wonder again`,ruin:`${n} brings down a wonder`,speak:`${n} adds markers`,oust:`${n} removes markers`,swap:`${n} swaps markers`,scheme:`${n} is scheming`,plot:`${n} chooses a plot`,deed:`${n} takes a card`}[pd.k]||'';
+}
+function chamberGrid(pd,a){
+  const o=E.opp(a), V=xView();
+  return `<div class="xhalls">${V.ch.map(c=>{ const h=EX.HALLS[c.n]; let ok=true, A=c.A, B=c.B, act='';
+    if(pd.k==='speak'){ ok=!pd.not.includes(c.n); const v=pd.p&&h.p===pd.p?2:1; if(a==='A') A+=v; else B+=v; act='+'+v; }
+    else if(pd.k==='oust'){ ok=c[o]>0; if(o==='A') A--; else B--; act='−1'; }
+    else { ok=A!==B; [A,B]=[B,A]; act='swap'; }
+    const nh=A>B?'A':B>A?'B':null, now={A,B};
+    return `<button class="xhall t-${PAIR_T[h.p]} ${c.h?'held w'+c.h:''}" data-act="xgo" data-m="c${c.n}" ${ok?'':'disabled'}><span class="xh"><b>${h.n}</b><em>${ok?act:''}</em></span><span class="xh">${pips(a,c[a])}${pips(o,c[o])}${ok?`<span class="xto">→ ${now[a]} : ${now[o]}</span>`:''}</span>
+      <small>${!ok?(pd.k==='speak'?'Already chosen':pd.k==='oust'?'No marker there':'Nothing to swap'):nh===c.h?(nh?nm(nh)+' still holds it':'Still nobody’s'):nh?`<u>${nm(nh)} takes it</u>`:`<u>Nobody holds it</u>`}. ${xLawLine(c)}</small></button>`; }).join('')}</div>`;
+}
+function xWonders(list,who,act,quote){
+  return `<div class="clist">${list.map(([w,n])=>{ const W=WONDERS[w.id], q=quote?quote(w.id):null, ok=!q||q.ok;
+    return `<button class="citem t-won" data-act="xgo" data-m="${P.encode(S,{type:act,n})}" ${ok?'':'disabled style="opacity:.5"'}><b>${W.n}${q?`<small style="display:block;font-weight:500">${q.ok?(q.total?xCoins(q.total):'free'):'needs '+(q.total-S.P[who].coins)+' more coins'}</small>`:''}</b><span class="e">${effHTML(W)}</span></button>`; }).join('')}</div>`;
+}
+function xChoice(pd,a,mine){
+  const o=E.opp(a), me=S.P[a], V=xView();
+  if(!mine) return {title:xVerb(pd,a), body:''};
+  switch(pd.k){
+    case 'omen': { const pk=ui.pk||{}; if(!V.opts) return {title:`The omen of ${EX.ORDERS[pd.o]}`, body:`<p>Two gods of ${EX.ORDERS[pd.o]} are waiting. Put one of them in the shrine, face down. The other goes back.</p><div class="actions">${lookBtn('the two gods')}</div>`};
+      const free=S.X.sh.map((p,n)=>p?-1:n).filter(n=>n>=0);
+      return {title:`The omen of ${EX.ORDERS[pd.o]}`, body:`<p class="sub">Choose one god, then a place. It stays face down until Age II${bothHere()?'':'; your rival only sees its order'}. Either of you can call on it then.</p>
+       <div class="xgods">${V.opts.map((g,k)=>`<button class="xgod ${pk.g===k?'on':''}" data-act="xpk" data-g="${k}" aria-pressed="${pk.g===k}">${godPic(g)}<b>${EX.GODS[g].n}</b><span>${EX.GODS[g].d}</span></button>`).join('')}</div>
+       <p class="sub" style="margin-top:10px">Its price depends on the place: ${coinIc(3)} yours, small: ${nm(o)}’s.</p>
+       <div class="xplaces">${[0,1,2,3,4,5].map(n=>`<button class="${pk.n===n?'on':''}" data-act="xpk" data-n="${n}" ${free.includes(n)?'':'disabled'} aria-label="Place ${n+1}">${free.includes(n)?xPrices(a,n):ic('xgod'+S.X.sh[n].o)}</button>`).join('')}</div>
+       <div class="actions">${pk.g!=null&&pk.n!=null?xgo('o'+pk.g+pk.n,`Put ${EX.GODS[V.opts[pk.g]].n} in place ${pk.n+1}`):`<button class="btn main" disabled>${pk.g==null?'Choose a god':'Choose a place'}</button>`}</div>`}; }
+    case 'plot': if(!V.opts) return {title:'Two plots', body:`<p>Look at two plots and keep one, face down.</p><div class="actions">${lookBtn('the two plots')}</div>`};
+      return {title:'Keep one of these plots', body:`<p class="sub">The other goes back. To use yours, prepare it with an open card on one of your turns, and spring it on a later one.</p><div class="pickgrid">${V.opts.map((id,g)=>`<button class="pick" data-act="xgo" data-m="n${g}">${ic('xplot')}<b>${EX.PLOTS[id].n}</b><span>${EX.PLOTS[id].d}</span></button>`).join('')}</div>`};
+    case 'free': return {title:'Janus: build an open card for free', body:pickOpen()};
+    case 'raise': return {title:pd.by==='ptah'?'Ptah: build one of your wonders':'Stolen Plans: build a wonder for free', body:`<p class="sub">${pd.by==='ptah'?'It needs 2 fewer resources, and no card is used up.':'No cost, and no card is used up.'}</p>`+xWonders(me.won.map((w,n)=>[w,n]).filter(([w])=>!w.b&&!w.gone),a,'raise',pd.by==='ptah'?id=>EX.ptahQuote(S,a,id):null)};
+    case 'forge': return {title:'Hephaestus: use a wonder’s powers again', body:'<p class="sub">Coins, shields, tear-downs, tokens, rebuilding or an extra turn. Not the points.</p>'+xWonders(me.won.map((w,n)=>[w,n]).filter(([w])=>w.b&&EX.forgeable(S,a,w.id)),a,'forge')};
+    case 'ruin': return {title:`Poseidon: which of ${nm(o)}’s wonders falls?`, body:'<p class="sub">It can never be built, and you take 4 coins. The other wonders stay possible.</p>'+xWonders(S.P[o].won.map((w,n)=>[w,n]).filter(([w])=>!w.b&&!w.gone),a,'ruin')};
+    case 'speak': return {title:pd.p?`Add markers: a ${EX.PAIRS[pd.p]} speaker`:`Add 1 marker (${pd.left} chamber${pd.left>1?'s':''} to go)`, body:`<p class="sub">${pd.p?`2 markers in a ${EX.PAIRS[pd.p]} chamber, or 1 anywhere else.`:'Each one goes to a different chamber.'}</p>`+chamberGrid(pd,a)};
+    case 'oust': return {title:`Remove ${pd.left} of ${nm(o)}’s markers`, body:chamberGrid(pd,a)};
+    case 'swap': return {title:'Double Agent: swap one chamber', body:chamberGrid(pd,a)};
+    case 'scheme': { const from=S.X.mk[o].map((c,n)=>c?n:-1).filter(n=>n>=0), H=EX.HALLS;
+      return {title:'What will your schemer do?', body:`${S.X.pk.length?xgo('l',`${ic('xplot')}<span>Look at 2 plots, keep 1<small style="display:block">face down, for a later turn</small></span>`,'won','style="width:100%"'):''}
+       ${from.length?`<h3 class="cin">Or move one of ${nm(o)}’s markers</h3><div class="xlist">${from.map(n=>`<div class="xmv"><button class="btn alt" data-act="xgo" data-m="v${n}l" ${n?'':'disabled'} aria-label="Move from ${H[n].n} to ${n?H[n-1].n:''}">← ${n?H[n-1].n:''}</button><span><b>${H[n].n}</b><br>${pips(a,S.X.mk[a][n])}${pips(o,S.X.mk[o][n])}</span><button class="btn alt" data-act="xgo" data-m="v${n}r" ${n<5?'':'disabled'} aria-label="Move from ${H[n].n} to ${n<5?H[n+1].n:''}">${n<5?H[n+1].n:''} →</button></div>`).join('')}</div>`:`<p class="sub">${nm(o)} has no markers to move.</p>`}`}; }
+    case 'deed': return {title:`Take one of ${nm(o)}’s cards`, body:`<p class="sub">It moves into your city, with everything it makes.</p><div class="clist">${S.P[o].cards.map((c,n)=>[CARDS[c],n]).filter(([c])=>['raw','man'].includes(c.t)).map(([c,n])=>`<button class="citem t-${c.t}" data-act="xgo" data-m="${P.encode(S,{type:'deed',n})}"><b>${c.n}</b><span class="e">${effHTML(c)}</span></button>`).join('')}</div>`};
+  }
+  return {title:'Make a choice', body:''};
+}
+// Janus: the open cards of the pyramid, read before they're taken
+function pickOpen(){
+  return `<p class="sub">Tap a card to read it, then confirm.</p><div class="clist">${E.accessibleList(S).map(i=>{ const id=S.slots[i].c, C=CARDS[id], open=ui.csel==='i'+i;
+    return `<div><button class="citem t-${C.t}" data-act="csel" data-c="i${i}" aria-expanded="${open}" style="width:100%;text-align:left${open?';box-shadow:inset 4px 0 0 var(--c),inset 0 0 0 2px var(--c)':''}"><b>${C.n}</b><span class="e">${effHTML(C)}</span></button>${open?`<div class="box" style="margin:4px 0 8px"><ul class="lines">${describe(C).map(l=>`<li>${l}</li>`).join('')}</ul>${xgo(P.encode(S,{type:'free',i}),`Build ${C.n} for free`,'main','style="width:100%"')}</div>`:''}</div>`; }).join('')}</div>`;
+}
+
+// ---- the coach, in a game with add-ons: the best of all the moves there are, by EX.rate (which sees what the player sees)
+function xSuggest(who){
+  const b=EX.best(S); if(!b) return null; const a=b.a, card=a.i!==undefined?CARDS[S.slots[a.i].c]:null, out={x:1,act:'open',i:a.i};
+  const ev=card && E.CARDS[card.id] ? evalCard(a.i,who).why.slice(0,2).join(', ') : '';
+  if(a.type==='build') Object.assign(out,{t:card.n, p:card.t==='env'?(card.role==='schemer'?'a schemer for the council':'markers for the council'):card.t==='sct'?`${EX.SCT_VP[S.X[who].sct.length+1]-EX.SCT_VP[S.X[who].sct.length]} more points at the end`:ev||'solid value for its cost'});
+  else if(a.type==='discard') Object.assign(out,{t:card.n, p:'sell it for coins'});
+  else if(a.type==='wonder') Object.assign(out,{t:WONDERS[a.w].n, p:`build it with ${card.n}`});
+  else if(a.type==='tuck') Object.assign(out,{t:card.n, p:'prepare a plot with it'});
+  else if(a.type==='spring') Object.assign(out,{act:'xopen', k:'council', n:'plots', t:'Spring your plot', p:'then take your turn as usual'});
+  else { const g=EX.GODS[S.X.sh[a.n].g]; Object.assign(out,{act:'xopen', k:'shrine', n:a.n, t:'Call on '+g.n, p:g.d}); }
+  return out;
+}
+const XTIP = {omen:'You may be the one who calls on this god, or your rival may. Put a god you want where it’s cheap for you, and one your rival wants where it’s dear for them.',
+  free:'Take the card that would have cost you most, unless a cheap one opens something good for your rival.', raise:'Its powers work as always. No card is used up.', forge:'The points of the wonder aren’t counted again.', ruin:'Take down the wonder your rival is closest to building.',
+  speak:'Laws work only for the player who holds the chamber. Look for one you can take with these markers.', oust:'Break a tie, or take away the law that helps your rival most.', swap:'Look for a chamber where your rival is far ahead.',
+  scheme:'Moving a marker can cost your rival a chamber now. A plot is slower, but stronger.', plot:'You need an open card to prepare it, and a later turn to spring it.', deed:'Take what your rival needs, or what you keep paying for.'};
+function xWarn(who){ const o=E.opp(who), w=[]; if(xOn(XC)){ const h=EX.held(S,o); if(h>=4) w.push(`${nm(o)} holds ${h} of the six chambers. All six win the game.`); } return w; }
+
+// ---- end of a turn: what the recap says about it
+function xChips(Pv,N,w){
+  const a=Pv.X[w], b=N.X[w], L=[], chip=(c,t)=>L.push(`<span class="rc ${c}">${t}</span>`);
+  b.om.filter(o=>!a.om.includes(o)).forEach(o=>chip('good',`${ic('xomen')} Omen of ${EX.ORDERS[o]}`));
+  if(b.off.length>a.off.length) chip('good',`${ic('xoffer')} Offering worth ${b.off[b.off.length-1]}`);
+  b.gods.filter(g=>!a.gods.includes(g)).forEach(g=>chip('gold',`${ic('xgod'+EX.GODS[g].o)} ${EX.GODS[g].n}`));
+  b.env.concat(b.sct).filter(id=>!a.env.concat(a.sct).includes(id)).forEach(id=>chip('t-'+EX.CARDS[id].t,`<i class="cc t-${EX.CARDS[id].t}"></i>${EX.CARDS[id].n}`));
+  if(b.plots.length>a.plots.length) chip('gold',`${ic('xplot')} A plot, face down`);
+  if(b.plots.filter(p=>p.p).length>a.plots.filter(p=>p.p).length) chip('gold',`${ic('xplot')} A plot is prepared`);
+  N.X.sprung.slice(Pv.X.sprung?Pv.X.sprung.length:0).filter(p=>p.w===w).forEach(p=>chip('gold',`${ic('xplot')} ${EX.PLOTS[p.id].n}`));
+  if(N.X.ch) N.X.ch.forEach((c,n)=>{ const d=N.X.mk[w][n]-Pv.X.mk[w][n], H=EX.HALLS[n].n; if(d) chip(d>0?'good':'bad',`<span class="w${w}" style="color:var(--wd)">${ic('xmark')}</span>${d>0?'+':'−'}${Math.abs(d)} ${H}`); if(c.h===w && Pv.X.ch[n].h!==w) chip('good',`Takes ${H}`); else if(c.h!==w && Pv.X.ch[n].h===w) chip('bad',`Loses ${H}`); });
+  return L;
+}
+function xFx(f){
+  const cell=q=>document.querySelector(q);
+  if(f.k==='god'){ splash(EX.GODS[f.g].n, 'answers '+nm(f.who)); sparks(cell(`.xsh [data-xn="${f.n}"]`)); tip('xgod'); }
+  if(f.k==='enshrine') sparks(cell(`.xsh [data-xn="${f.n}"]`));
+  if(f.k==='mark') floatAt(cell(`.xco [data-hall="${f.n}"]`), (f.d>0?'+':'−')+Math.abs(f.d), f.who==='A'?'#f2c14e':'#6fe0dd');
+  if(f.k==='hall'){ sparks(cell(`.xco [data-hall="${f.n}"]`)); if(f.h) tip('xhall'); }
+  if(f.k==='spring') splash(EX.PLOTS[f.p].n, nm(f.who)+' springs a plot');
+  if(f.k==='omen') tip('xomen'); if(f.k==='offer') tip('xoffer'); if(f.k==='breakin') tip('xbreak');
+  if(f.k==='age'){ if(f.age===1){ if(xOn(XO)) tip('xoracle'); if(xOn(XC)) tip('xcouncil'); } if(f.age===2 && xOn(XO)) tip('xshrine'); }
+}
+
+// ---- rules, and the choice of add-ons where a duel is set up
+const XINFO = [[1,'Oracle','xoracle','Turn up omens, fill a shrine with gods, and call on them for a price.'],[2,'Council','xcouncil','Send envoys, win chambers and their laws. A fourth way to win.']];
+const xWanted = () => { const x=LS.get('duelx',0); return Number.isInteger(x) && x>0 && !(x & ~P.XKNOWN) ? x : 0; };
+const xNames = x => XINFO.filter(([b])=>x&b).map(([,n])=>n).join(' and ');
+function xPanel(){ const x=xWanted();
+  return `<div class="xadd"><label style="margin-bottom:0">Add-ons for the games you start <span style="font-weight:500">(optional)</span></label>${XINFO.map(([b,n,s,d])=>`<div class="xrow"><button class="xsw" role="switch" aria-checked="${!!(x&b)}" data-act="xadd" data-b="${b}">${ic(s)}<span><b>${n}</b><small>${d}</small></span><i class="switch ${x&b?'on':''}"></i></button><button class="xhow" data-act="xopen" data-k="xrules" data-n="${b}" aria-label="How ${n} works">Rules</button></div>`).join('')}</div>`;
+}
+function xRules(b){
+  if(b===1) return `<p>Fifteen gods in five orders: ${Object.values(EX.ORDERS).join(', ')}. Six of them come to the shrine in each game, and answer whoever calls first.</p><ul class="lines">
+    <li><b>Age I, omens.</b> Five omens lie on face-down cards. Turn such a card up, by taking what covers it, and the omen is yours: look at two gods of its order and put one in the shrine, face down. Your rival sees the order, not the god.</li>
+    <li><b>Places.</b> The six places cost 3 to 8 coins, and the row runs the other way for your rival: 3 for you is 8 for them.</li>
+    <li><b>Age II, the shrine opens.</b> One more god fills the last place, and all six turn up. From now on you can call on a god <b>instead of taking a card</b>: pay the price of its place. Each god answers once.</li>
+    <li><b>Offerings.</b> In Age II three offerings (${EX.OFFERS.join(', ')}) lie on face-down cards. Spend them on a call, each for that many coins off. No change.</li>
+    <li><b>Age III, sanctuaries.</b> Three of five sanctuaries take the place of the guilds. 1, 2 or 3 of them are worth ${EX.SCT_VP.slice(1).join(', ')} points, and a sanctuary is free if you found the omen of its order.</li></ul>
+    ${Object.keys(EX.ORDERS).map(o=>`<h3 class="cin">${ic('xgod'+o)} ${EX.ORDERS[o]}</h3>${Object.values(EX.GODS).filter(g=>g.o===o).map(g=>`<p><b>${g.n}:</b> ${g.d}</p>`).join('')}`).join('')}`;
+  return `<p>Six chambers in a row, in three pairs: ${Object.keys(EX.PAIRS).map(p=>`${EX.PAIRS[p]} (${EX.HALLS.filter(h=>h.p===p).map(h=>h.n).join(', ')})`).join(', ')}. The player with more markers in a chamber holds it. A tie: nobody does.</p><ul class="lines">
+    <li><b>Envoys.</b> Thirteen envoy cards are shuffled into the three ages. One costs 1 coin, and 1 more for each envoy you already have. A <b>speaker</b> of a pair adds 2 markers to a chamber of that pair, or 1 anywhere else. Two speakers belong to no pair: 1 marker in each of 2 chambers.</li>
+    <li><b>Schemers</b> move one of your rival’s markers to a chamber next to it, or look at 2 plots and keep 1.</li>
+    <li><b>Laws.</b> Each chamber has one, and it works for whoever holds the chamber, for as long as they do. Two of the six start face down and turn up when their chamber is first held.</li>
+    <li><b>Plots.</b> A plot takes three steps: keep it (from a schemer), prepare it (instead of your move, give up an open card for its selling price), and spring it at the start of a later turn. Springing is free, and then you take your turn as usual.</li>
+    <li><b>War.</b> The marks on the conflict track cost your rival markers instead of coins: 1, then 2, and you choose which. With no markers left they lose coins, as in the plain game.</li>
+    <li><b>The end.</b> Each chamber you hold is worth ${EX.HALL_VP} points. If you ever hold <b>all six</b>, you win at once.</li></ul>
+    <h3 class="cin">${ic('xlaw')} Laws</h3><p class="sub">Two of each pair are in the game, one per chamber.</p>${['C','T','W'].map(p=>`<p><b><u>${EX.PAIRS[p]}</u></b></p>`+Object.values(EX.LAWS).filter(l=>l.p===p).map(l=>`<p><b>${l.n}:</b> ${l.d}</p>`).join('')).join('')}
+    <h3 class="cin">${ic('xplot')} Plots</h3>${Object.values(EX.PLOTS).map(l=>`<p><b>${l.n}:</b> ${l.d}</p>`).join('')}`;
+}
+function xRulesSheet(b){ const I=XINFO.find(i=>i[0]===b)||XINFO[0]; return `<h2 class="cin">${ic(I[2])} ${I[1]}</h2><p class="sub">An add-on for the duel. ${I[3]}</p>${xRules(I[0])}`; }
+// A game set up with an add-on this copy doesn't have.
+const newerHTML = () => `<div class="home"><div class="meander"></div><h1 class="cin">Update needed</h1><div class="panel"><p>Game <span class="code">${G.gid}</span> was set up with a newer copy of Marvels than this one, so it can’t be played here yet.</p><p class="sub">${GNEWER}</p><div class="actions"><button class="btn alt" data-act="home">Back</button></div></div></div>`;
 
 // ---------- overlays (modal layer) ----------
 function toastHTML(){ return ui.toastQ.length ? `<div class="toast" role="status"><div class="tx">${OWL.replace('class="owl"','style="width:34px;height:34px;flex:none"')}<div><b>${ui.toastQ[0].t}</b><div>${ui.toastQ[0].p}</div></div><button class="pill" data-act="toastok">Got it</button></div></div>` : ''; }
@@ -1956,13 +2298,13 @@ function renderLayer(){
 function drawLayer(L){
   let h='';
   if(G && G.kind==='g' && !ui.home){ L.innerHTML=gLayer()+toastHTML(); return; }   // grand table: its own bars, sheets and overlays
-  if(S && !ui.home){
+  if(S && !ui.home && !G.newer){
     h+=turnbarHTML();
     const a=actorNow();
     if(S.phase==='over' && ui.overSeen!==S.v && !voteOK()) h+=overHTML();
     else if(isNet() && !G.mySeat && !(G.table && G.hostSeat)){ if(!(ui.sheet && ui.sheet.k==='seat')) h+=waitJoinHTML(); }
     else if(ui.gate) h+=`<div class="gate"><div>${ui.recap&&prefs.recap?recapHTML(ui.recap,true):''}${OWL.replace('class="owl"','style="width:90px;height:90px"')}<h2 class="cin">Pass to ${nm(ui.gate)}</h2><p style="color:var(--dim)">It’s ${nm(ui.gate)}’s turn. Board flips to their side.</p><button class="btn won" data-act="gateok" style="margin:16px auto 0;min-width:220px">I’m ${nm(ui.gate)}, let’s go</button></div></div>`;
-    else if((S.phase==='pending'||S.phase==='choose') && !ui.peek) h+=choiceHTML();
+    else if((S.phase==='pending'||S.phase==='choose') && !ui.peek && (S.phase==='choose' || canAct() || !XPICK[S.pending[0].k])) h+=choiceHTML();
   }
   if(ui.sheet) h+=sheetHTML();
   if(ui.invite && !ui.home) h+=`<div class="toast" style="bottom:150px"><div class="tx"><div><b>New game invite</b><div>${esc(ui.invite.name)} started a new game (code <span class="code">${ui.invite.gid}</span>).</div></div></div><div class="actions" style="grid-template-columns:1fr 1fr"><button class="btn won" data-act="invjoin">${G&&G.table?'Show it here':'Join it'}</button><button class="btn alt" data-act="invno">Not now</button></div></div>`;
@@ -1973,9 +2315,10 @@ function drawLayer(L){
 function turnbarHTML(){
   const a=actorNow(), mine=canAct();
   let msg='', small='';
-  if(S.phase==='over'){ msg=S.winner.who==='tie'?'Shared victory':`${nm(S.winner.who)} wins`; small={military:'Military supremacy',science:'Scientific supremacy',civil:'Civilian victory'}[S.winner.how]; }
+  if(S.phase==='over'){ msg=S.winner.who==='tie'?'Shared victory':`${nm(S.winner.who)} wins`; small={military:'Military supremacy',science:'Scientific supremacy',civil:'Civilian victory',council:'Victory by council'}[S.winner.how]; }
   else if(S.phase==='draft'){ msg=mine?`${nm(a)}: pick a wonder`:`Waiting for ${nm(a)}`; small=mine?'Tap a wonder, then confirm':'They’re drafting'; }
-  else if(S.phase==='play'){ msg=mine?`${nm(a)}’s turn`:`Waiting for ${nm(a)}`; small=mine?(G.table?'Here, or on their own device':'Tap a glowing card'):(isNet()?'Their move appears here as soon as it arrives':''); }
+  else if(S.phase==='play'){ msg=mine?`${nm(a)}’s turn`:`Waiting for ${nm(a)}`; small=mine?(G.table?'Here, or on their own device':xOn(XO)&&S.age>1?'Tap a glowing card, or a god':'Tap a glowing card'):(isNet()?'Their move appears here as soon as it arrives':''); }
+  else if(S.phase==='pending' && XPICK[S.pending[0].k]){ msg=mine&&!G.table?`${nm(a)}: make a choice`:xVerb(S.pending[0],a); if(G.table) small=mine?'Here, or on their own device':'On their own device'; }
   else { msg=mine?`${nm(a)}: make a choice`:`${nm(a)} is choosing`; if(G.table){ const k=S.phase==='choose'?'':S.pending[0].k; if(mine) small='Here, or on their own device';
     msg=k===''?`${nm(a)} chooses who starts Age ${ROM[S.age+1]}`:`${nm(a)} ${k==='token'?'takes a progress token':k==='library'?'keeps a Great Library token':k==='destroy'?'tears down a card':'rebuilds a discarded card'}`; } }
   if(watching() && S.phase!=='over'){ msg='Watching live'; small=`${nm(G.oneSeat)}\u2019s phone is playing both sides`; }
@@ -1983,14 +2326,14 @@ function turnbarHTML(){
   let btn='';
   if(S.phase==='over') btn=`<button class="pill" data-act="showover">Scores</button>`;
   else if(S.phase==='draft' && mine && ui.sel && E.draftOptions(S).includes(ui.sel)) btn=`<button class="pill" data-act="dpick">Take ${WONDERS[ui.sel].n.replace(/^The /,'')}</button>`;
-  else if((S.phase==='pending'||S.phase==='choose') && ui.peek) btn=`<button class="pill" data-act="unpeek">${G.table?'Choose here':'Back to choice'}</button>`;
+  else if((S.phase==='pending'||S.phase==='choose') && ui.peek && (mine || S.phase==='choose' || !XPICK[S.pending[0].k])) btn=`<button class="pill" data-act="unpeek">${G.table?'Choose here':'Back to choice'}</button>`;
   return `<div class="turnbar"><div class="in"><div class="msg">${msg}${small?`<small>${small}</small>`:''}</div>
    ${undoOK?`<button class="pill ghost" data-act="undo" aria-label="Go back a turn">${ic('undo')}</button>`:''}<button class="pill ghost" data-act="log">Log</button>${btn}</div></div>`;
 }
 function canUndo(){
   if(!S || !S.hist || !S.hist.length || G.moved) return false;
   if(G.table){ // only a turn that was played on this device, while it's the last one (its follow-up choices go with it)
-    const n=G.moves.length; let k=n-1; while(k>=0 && 'txmk'.includes(G.moves[k][0])) k--;
+    const n=G.moves.length; let k=n-1; while(k>=0 && ('txmk'+(S.x?EX.FOLLOW:'')).includes(G.moves[k][0])) k--;
     return n>0 && G.mineAt===n-1 && k>=G.mineFrom; }
   return S.mode==='two' ? !!seat() : !watching();
 }
@@ -2027,10 +2370,11 @@ function choiceHTML(){
   if(S.phase==='choose'){ title=`Who starts Age ${ROM[S.age+1]}?`;
     body = mine?`<p class="sub">${nm(a)} decides (weaker army${S.mil===0?', or played last':''}).</p><div class="actions"><button class="btn won" data-act="start" data-s="${a}">${nm(a)} goes first</button><button class="btn alt" data-act="start" data-s="${o}">${nm(o)} goes first</button></div>` : '';
   } else { const pd=S.pending[0];
-    if(pd.k==='token'||pd.k==='library'){ title=pd.k==='token'?'Science pair! Take a progress token':'The Great Library: keep one';
+    if(pd.k==='token'||pd.k==='library'){ title=pd.k==='token'?(S.x&&S.fx.some(f=>f.k==='god')?'Thoth: take a progress token':'Science pair! Take a progress token'):pd.opts.length<3&&S.x&&S.X.stay?'Secret Pupil: keep one':'The Great Library: keep one';
       const list=pd.k==='token'?S.board:pd.opts;
       body=`<div class="pickgrid">${list.map(t=>`<button class="pick" ${mine?`data-act="pickt" data-t="${t}"`:'disabled'}>${tokIc(t)}<b>${TOKENS[t].n}</b><span>${TOKENS[t].d}</span></button>`).join('')}</div>`; }
-    else if(pd.k==='destroy'){ title=`Tear down one of ${nm(o)}’s ${pd.t==='raw'?'brown':'grey'} cards`;
+    else if(XPICK[pd.k]) ({title,body}=xChoice(pd,a,mine));
+    else if(pd.k==='destroy'){ title=pd.t==='sci'?`Lethe: discard one of ${nm(o)}’s green cards`:`Tear down one of ${nm(o)}’s ${pd.t==='raw'?'brown':'grey'} cards`;
       body=pickList(S.P[o].cards.filter(c=>CARDS[c].t===pd.t),'destroy',c=>`Tear down ${CARDS[c].n}`,mine); }
     else if(pd.k==='maus'){ title='The Mausoleum: rebuild a discarded card free';
       body=pickList([...new Set(S.discard)],'maus',c=>`Rebuild ${CARDS[c].n} for free`,mine); }
@@ -2046,8 +2390,8 @@ function pickList(list, actName, label, mine){
 }
 function overHTML(){
   const w=S.winner, sc=S.score||{A:E.scoreOf(S,'A'),B:E.scoreOf(S,'B')};
-  const rows=[['civ','Civic (blue)'],['sci','Science (green)'],['com','Commerce (yellow)'],['gld','Guilds'],['won','Wonders'],['tok','Progress tokens'],['mil','Military'],['coin','Treasury (coins ÷3)']];
-  const how={military:'conquered the enemy capital',science:'collected six different science symbols',civil:'built the greatest civilization'}[w.how];
+  const rows=[['civ','Civic (blue)'],['sci','Science (green)'],['com','Commerce (yellow)'],...(xOn(XO)?[]:[['gld','Guilds']]),['won','Wonders'],['tok','Progress tokens'],['mil','Military'],...xRows(),['coin',S.x&&['A','B'].some(w=>EX.holds(S,w,'mint'))?'Treasury (coins)':'Treasury (coins ÷3)']];
+  const how={military:'conquered the enemy capital',science:'collected six different science symbols',civil:'built the greatest civilization',council:'held all six chambers of the council'}[w.how];
   return `<div class="scrim center"><div class="sheet"><div class="sx"><button class="close" data-act="closeover" aria-label="Close">✕</button></div><div class="banner"><svg viewBox="0 0 120 80"><g transform="translate(24 2) scale(3)" >${LAUREL.replace('fill="#2f6fb5"','fill="#e5b44f"')}</g></svg>
    <h2 class="cin">${w.who==='tie'?'A shared victory!':nm(w.who)+' wins!'}</h2><p class="sub">${w.who==='tie'?'Points and blue cards are tied.':nm(w.who)+' '+how+'.'}</p></div>
    ${w.how==='civil'?'':'<p class="sub">Supremacy ends the game instantly; points are shown just for fun.</p>'}
@@ -2064,13 +2408,18 @@ function sheetHTML(){
   else if(s.k==='cinfo') h=ownedSheet(s.c, s.who);
   else if(s.k==='winfo') h=wonderSheet(s.w);
   else if(s.k==='tinfo'){ const T=TOKENS[s.t]; h=`<div class="shead">${tokIc(s.t).replace('class="tk"','class="tk" style="width:52px;height:52px;font-size:18px"')}<div><h2 class="cin">${T.n}</h2><div class="sub">Progress token</div></div></div><p>${T.d}</p><p class="sub">Earn one by owning two cards with the same science symbol. Each symbol pair only earns one token.</p>`; }
+  else if(s.k==='shrine') h=shrineSheet();
+  else if(s.k==='god') h=godSheet(s.g);
+  else if(s.k==='council') h=councilSheet();
+  else if(s.k==='xown') h=xOwnedSheet(s.c);
+  else if(s.k==='xrules') h=xRulesSheet(s.n);
   else if(s.k==='city') h=citySheet(s.who);
   else if(s.k==='menu') h=menuHTML();
   else if(s.k==='rules') h=rulesHTML();
   else if(s.k==='primer') h=primerHTML(s.n||0);
   else if(s.k==='log') h=`<h2 class="cin">Game log</h2><div>${S.log.slice().reverse().map(l=>`<p style="border-bottom:1px solid #e6d5b0;padding-bottom:6px">${l.w?'<b>'+nm(l.w)+'</b> ':''}${esc(l.t)}</p>`).join('')}</div>`;
   else if(s.k==='discards') h=`<h2 class="cin">Discard pile</h2><p class="sub">Sold cards land here. The Mausoleum can rebuild one.</p><div class="clist">${S.discard.map(c=>`<div class="citem t-${CARDS[c].t}" data-act="cinfo" data-c="${c}" role="button" tabindex="0" style="cursor:pointer"><b>${CARDS[c].n}</b><span class="e">${effHTML(CARDS[c])}</span></div>`).join('')||'<p>Empty.</p>'}</div>`;
-  else if(s.k==='trackinfo') h=`<h2 class="cin">Conflict track</h2><p>Every shield you build pushes the pawn toward your rival’s capital.</p><ul class="lines"><li>Entering the red zones loots your rival: they lose 2 coins, then 5 coins (each once).</li><li>Reaching their capital (9 spaces) wins the game on the spot.</li><li>Otherwise, at game end the pawn’s position is worth 2, 5 or 10 points to whoever it favours.</li></ul><p class="sub">Right now: ${S.mil===0?'the pawn is centred':nm(S.mil>0?'A':'B')+' leads by '+Math.abs(S.mil)}.</p>`;
+  else if(s.k==='trackinfo') h=`<h2 class="cin">Conflict track</h2><p>Every shield you build pushes the pawn toward your rival’s capital.</p><ul class="lines"><li>${xOn(XC)?'Reaching the marks costs your rival markers in the council: 1, then 2 (each once), and you choose which. With no markers left they lose 2, then 5 coins.':'Entering the red zones loots your rival: they lose 2 coins, then 5 coins (each once).'}</li><li>Reaching their capital (9 spaces) wins the game on the spot.</li><li>Otherwise, at game end the pawn’s position is worth 2, 5 or 10 points to whoever it favours.</li></ul><p class="sub">Right now: ${S.mil===0?'the pawn is centred':nm(S.mil>0?'A':'B')+' leads by '+Math.abs(S.mil)}.</p>`;
   else if(s.k==='link') h=linkSheet();
   else if(s.k==='listen') h=listenSheet();
   else if(s.k==='upgrade') h=upgradeSheet();
@@ -2082,10 +2431,11 @@ function sheetHTML(){
 }
 function cardSheet(i){
   const s=S.slots[i], c=CARDS[s.c];
-  if(!s.up) return `<h2 class="cin">Face-down card</h2><p>${c.a===4?'A purple <b>guild</b> card. Guilds only appear in Age III (3 of the 7 are mixed in) and reward whichever city is strongest in one area. Open the rules for the full list.':'An Age '+ROM[S.age]+' card.'} It flips face-up as soon as no card overlaps it.</p>`;
+  if(!s.up) return `<h2 class="cin">Face-down card</h2><p>${c.t==='sct'?'A <b>sanctuary</b>. Three of the five are mixed into Age III, and each is free for whoever found the omen of its order.':c.a===4?'A purple <b>guild</b> card. Guilds only appear in Age III (3 of the 7 are mixed in) and reward whichever city is strongest in one area. Open the rules for the full list.':'An Age '+ROM[S.age]+' card.'} It flips face-up as soon as no card overlaps it.</p>${S.x?xBackLine(i):''}`;
   const acc=E.access(S,i), who=pricer(), can=canAct()&&S.phase==='play'&&acc, q=E.cardQuote(S,who,s.c), me=S.P[who];
   let costBox='';
   if(q.chain){ const src=me.cards.find(id=>CARDS[id].chain===c.free); costBox=`<div class="box good">${ic('link')} <b>Free for ${nm(who)}</b>: you own ${CARDS[src].n}, which chains into this card.${E.hasTok(me,'urban')?' Urbanism pays you 4 coins too.':''}</div>`; }
+  else if(c.t==='env' || q.omen) costBox=xCostBox(c,who,q);
   else if(!c.cc && !c.cr) costBox=`<div class="box good"><b>Costs nothing.</b></div>`;
   else {
     const pr=E.prod(me), lines=[];
@@ -2093,20 +2443,20 @@ function cardSheet(i){
     if(c.cr){ const have=[...c.cr].filter((r,k,a)=>a.slice(0,k+1).filter(x=>x===r).length<=pr[r]);
       if(have.length) lines.push(`✓ Covered free by ${nm(who)}’s production: ${resList(have.join(''))}.`);
       const buy=Object.entries(q.buy||{});
-      if(buy.length) lines.push('Must buy from the bank: '+buy.map(([r,n])=>`${n} ${RN[r]} at ${q.prices[r]} each <span class="sub">(${q.prices[r]===1?'your depot price':'2 + '+(q.prices[r]-2)+' that '+nm(E.opp(who))+' makes'})</span>`).join('; ')+'.');
+      if(buy.length) lines.push('Must buy from the bank: '+buy.map(([r,n])=>`${n} ${RN[r]} at ${q.prices[r]} each <span class="sub">(${S.x&&xPriceWhy(who,q.prices[r])?xPriceWhy(who,q.prices[r]):q.prices[r]===1?'your depot price':'2 + '+(q.prices[r]-2)+' that '+nm(E.opp(who))+' makes'})</span>`).join('; ')+'.');
       else if(!q.saved) lines.push('Your own production (and flexible cards) cover every resource.');
-      if(q.saved) lines.push(`Masonry saves you ${q.saved} resource${q.saved>1?'s':''}.`); }
+      if(q.saved) lines.push(`${S.x?xSaved(who):'Masonry'} saves you ${q.saved} resource${q.saved>1?'s':''}.`); }
     costBox=`<div class="box ${q.ok?'good':'bad'}"><b>${nm(who)} pays ${q.total} coin${q.total===1?'':'s'}</b> (has ${me.coins})<ul class="lines">${lines.map(l=>`<li>${l}</li>`).join('')}</ul></div>`;
   }
   let acts='';
   if(acc && S.phase==='play'){
     const u=E.uncovers(S,i), downs=u.filter(j=>!S.slots[j].up).length;
     acts+=`<p class="sub">${u.length?`Taking it opens ${u.length} card${u.length>1?'s':''} for ${nm(E.opp(who))}${downs?` (${downs} face-down, flipped when opened)`:''}.`:'Taking it opens no new cards.'}</p>`;
-    if(prefs.coach && !G.table){ const ev=evalCard(i,who); if(ev.why.length) acts+=`<p class="sub">${OWL.replace('class="owl"','style="width:22px;height:22px;vertical-align:-6px"')} Coach: ${esc(ev.why.join(', '))}.</p>`; }
+    if(prefs.coach && !G.table && E.CARDS[c.id]){ const ev=evalCard(i,who); if(ev.why.length) acts+=`<p class="sub">${OWL.replace('class="owl"','style="width:22px;height:22px;vertical-align:-6px"')} Coach: ${esc(ev.why.join(', '))}.</p>`; }
     if(can){
       const dv=E.discardValue(S,who);
-      acts+=`<div class="actions"><button class="btn main" data-act="build" data-i="${i}" ${q.ok?'':'disabled'}>Build${q.ok?` · ${q.total?q.total+(q.total===1?' coin':' coins'):'free'}`:`<small>need ${q.total-me.coins} more coins</small>`}</button>
-       <button class="btn alt" data-act="discard" data-i="${i}">Sell for ${dv} coins <small>(2 + 1 per yellow card)</small></button>`;
+      acts+=`<div class="actions"><button class="btn main" data-act="build" data-i="${i}" ${q.ok?'':'disabled'}>${c.t==='env'?'Welcome':'Build'}${q.ok?` · ${q.total?q.total+(q.total===1?' coin':' coins'):'free'}`:`<small>need ${q.total-me.coins} more coins</small>`}</button>
+       <button class="btn alt" data-act="discard" data-i="${i}">Sell for ${dv} coins <small>(2 + 1 per yellow card${S.x&&EX.sale(S,who)?' + 2 by the Grain Law':''})</small></button>`+(S.x?xTuckBtns(i,who):'');
       if(E.canWonder(S,who)){
         acts+=`<h3 class="cin" style="margin:6px 0 0">Or spend it to build a wonder</h3><div class="box" style="margin:2px 0"><b>How this works:</b> you give up this card and get <u>none</u> of its effect. Instead it becomes the \u201cbuilding permit\u201d for one of your wonders. You pay the <b>wonder\u2019s</b> cost (not the card\u2019s), the wonder\u2019s powers kick in right away, and the card is slid face-down under the wonder, out of the game.<br><span class="sub">Good when this card is useless to you, or when you want to keep it away from ${nm(E.opp(who))}.</span></div>`+me.won.filter(w=>!w.b&&!w.gone).map(w=>{ const wq=E.wonderQuote(S,who,w.id), W=WONDERS[w.id];
           return `<button class="btn won" data-act="wonder" data-i="${i}" data-w="${w.id}" ${wq.ok?'':'disabled'} style="flex-direction:column;gap:2px"><span>Build ${W.n} \u00b7 ${wq.ok?(wq.total?wq.total+(wq.total===1?' coin':' coins'):'free'):'need '+(wq.total-me.coins)+' more coin'+(wq.total-me.coins===1?'':'s')}</span><small style="display:flex;gap:4px;align-items:center;flex-wrap:wrap;justify-content:center">Gives: ${effHTML(W)}</small></button>`; }).join('');
@@ -2114,9 +2464,9 @@ function cardSheet(i){
       acts+='</div>';
     }
   } else if(S.phase==='play') acts=`<p class="sub">Covered by another card. Take the cards overlapping it first.</p>`;
-  return `<div class="shead t-${c.t}"><span class="sw"></span><div><h2 class="cin">${c.n}</h2><div class="sub">${TYPES[c.t]} · Age ${ROM[Math.min(3,c.a)]}</div></div></div>
+  return `<div class="shead t-${c.t}"><span class="sw"></span><div><h2 class="cin">${c.n}</h2><div class="sub">${TYPES[c.t]} · Age ${ROM[Math.min(3,c.a||S.age)]}</div></div></div>
     <div class="big-eff">${effHTML(c)}</div><ul class="lines">${describe(c).map(l=>`<li>${l}</li>`).join('')}</ul>
-    ${c.t==='gld'?guildNow(c,who):''}<p><span class="sub">Cost:</span> ${costHTML(c)||'free'}</p>${costBox}${acts}`;
+    ${c.t==='gld'?guildNow(c,who):''}${c.t==='env'?'':`<p><span class="sub">Cost:</span> ${costHTML(c)||'free'}</p>`}${costBox}${acts}`;
 }
 function guildNow(c,who){
   const f=p=>c.g==='rawman'?E.ofType(p,'raw')+E.ofType(p,'man'):c.g==='wonder'?E.builtW(p):c.g==='money'?p.coins:E.ofType(p,c.g);
@@ -2137,7 +2487,7 @@ function wonderSheet(wid){
   const W=WONDERS[wid]; let owner=null, st=null;
   for(const p of ['A','B']){ const w=S.P[p].won.find(x=>x.id===wid); if(w){ owner=p; st=w; } }
   let extra='';
-  if(owner && !st.b && !st.gone){ const q=E.wonderQuote(S,owner,wid); extra=`<div class="box ${q.ok?'good':'bad'}">${nm(owner)} would pay <b>${q.total} coin${q.total===1?'':'s'}</b> right now (has ${S.P[owner].coins}).${E.hasTok(S.P[owner],'archi')?' Architecture saves 2 resources.':''}</div><p class="sub"><b>How to build it:</b> on your turn, tap any open card in the pyramid and choose \u201cBuild ${W.n}\u201d. You pay this wonder\u2019s cost; the card you picked is used up as its building permit (you don\u2019t get the card\u2019s effect). Any card works, so a card you don\u2019t need is perfect for it.</p>`; }
+  if(owner && !st.b && !st.gone){ const q=E.wonderQuote(S,owner,wid); extra=`<div class="box ${q.ok?'good':'bad'}">${nm(owner)} would pay <b>${q.total} coin${q.total===1?'':'s'}</b> right now (has ${S.P[owner].coins}).${E.hasTok(S.P[owner],'archi')?' Architecture saves 2 resources.':''}${S.x&&EX.fewer(S,owner)?' Builders’ Law saves 1 resource.':''}</div><p class="sub"><b>How to build it:</b> on your turn, tap any open card in the pyramid and choose \u201cBuild ${W.n}\u201d. You pay this wonder\u2019s cost; the card you picked is used up as its building permit (you don\u2019t get the card\u2019s effect). Any card works, so a card you don\u2019t need is perfect for it.</p>`; }
   return `<div class="shead t-won"><span class="sw"></span><div><h2 class="cin">${W.n}</h2><div class="sub">Wonder${owner?' · '+nm(owner)+(st.b?' · built':st.gone?' · lost':''):''}</div></div></div>
    <div class="big-eff">${effHTML(W)}</div><ul class="lines">${describe(W).map(l=>`<li>${l}</li>`).join('')}</ul><p><span class="sub">Cost:</span> ${costHTML(W)}</p>${extra}
    <p class="sub">Only 7 of the 8 drafted wonders can ever be built. When the 7th goes up, the last one is lost.</p>`;
@@ -2146,7 +2496,7 @@ function citySheet(who){
   const p=S.P[who], sc=E.scoreOf(S,who), order=['raw','man','civ','sci','com','mil','gld'];
   const groups=order.map(t=>{ const cs=p.cards.filter(id=>CARDS[id].t===t); return cs.length?`<h3 class="cin">${TYPES[t]}s</h3><div class="clist">${cs.map(id=>`<div class="citem t-${t}" data-act="cinfo" data-c="${id}" data-who="${who}" role="button" tabindex="0" style="cursor:pointer"><b>${CARDS[id].n}</b><span class="e">${effHTML(CARDS[id])}</span></div>`).join('')}</div>`:''; }).join('');
   return `<h2 class="cin">${nm(who)}’s city</h2><p class="sub" style="margin-top:0">Tap any card or wonder to read it.</p><div class="box"><b>How resources work:</b> brown and grey cards don’t hand you items each turn. Each one is a permanent supply: whenever you build, every resource you produce is used for free, then it’s all available again for the next build. ${nm(who)}’s production: ${RES.map(r=>`<span class="res" style="color:var(--pink)">${ic(r)}${E.prod(p)[r]}</span>`).join(' ')}</div><p class="sub">${p.coins} coins · ${sc.total} points so far · chains: ${[...E.chains(p)].length}</p>
-   <table class="score"><tr><td>Blue</td><td>${sc.civ}</td><td>Green</td><td>${sc.sci}</td><td>Yellow</td><td>${sc.com}</td></tr><tr><td>Guilds</td><td>${sc.gld}</td><td>Wonders</td><td>${sc.won}</td><td>Tokens</td><td>${sc.tok}</td></tr><tr><td>Military</td><td>${sc.mil}</td><td>Coins</td><td>${sc.coin}</td><td></td><td></td></tr></table>
+   <table class="score"><tr><td>Blue</td><td>${sc.civ}</td><td>Green</td><td>${sc.sci}</td><td>Yellow</td><td>${sc.com}</td></tr><tr><td>Guilds</td><td>${sc.gld}</td><td>Wonders</td><td>${sc.won}</td><td>Tokens</td><td>${sc.tok}</td></tr><tr><td>Military</td><td>${sc.mil}</td><td>Coins</td><td>${sc.coin}</td><td></td><td></td></tr>${xRows().length?`<tr>${xRows().map(([k,l])=>`<td>${l}</td><td>${sc[k]}</td>`).join('')}</tr>`:''}</table>${S.x?xCitySheet(who):''}
    ${p.tok.length?`<h3 class="cin">Progress tokens</h3>${p.tok.map(t=>`<p>${tokIc(t)} <b>${TOKENS[t].n}</b>: ${TOKENS[t].d}</p>`).join('')}`:''}
    <h3 class="cin">Wonders</h3><div class="clist">${p.won.map(w=>`<div class="citem t-won" data-act="winfo" data-w="${w.id}" role="button" tabindex="0" style="cursor:pointer"><b>${WONDERS[w.id].n}${w.b?' ✓':w.gone?' (lost)':''}</b><span class="e">${effHTML(WONDERS[w.id])}</span></div>`).join('')||'<p>None yet.</p>'}</div>
    ${groups||'<p>No buildings yet.</p>'}`;
@@ -2220,16 +2570,17 @@ function upgradeSheet(){
 function rulesHTML(){
   const g=(a,b)=>`<span>${a}</span><span>${b}</span>`;
   return `<h2 class="cin">How to play</h2><p class="sub">Two rivals, three ages, 20 cards per age.</p>
-  <details open><summary>Three ways to win</summary><ul class="lines"><li><b>Military:</b> push the conflict pawn into your rival’s capital. Instant win.</li><li><b>Science:</b> own 6 of the 7 different science symbols. Instant win.</li><li><b>Civilian:</b> otherwise, most points after Age III wins (tie: most blue points).</li></ul></details>
+  <details open><summary>${G&&G.kind!=='g'&&G.x&2?'Four':'Three'} ways to win</summary><ul class="lines"><li><b>Military:</b> push the conflict pawn into your rival’s capital. Instant win.</li><li><b>Science:</b> own 6 of the 7 different science symbols. Instant win.</li><li><b>Civilian:</b> otherwise, most points after Age III wins (tie: most blue points).</li>${G&&G.kind!=='g'&&G.x&2?'<li><b>Council:</b> hold all six chambers. Instant win.</li>':''}</ul></details>
   <details><summary>Your turn</summary><p>Take one <b>open</b> card (nothing overlapping it) and do one thing with it:</p><ul class="lines"><li><b>Build it</b> into your city by paying its cost.</li><li><b>Sell it</b> for 2 coins + 1 per yellow card you own.</li><li><b>Build a wonder</b>: the card you took becomes a building permit. Pay the <i>wonder’s</i> cost (the card’s own cost and effect don’t matter), get the wonder’s powers, and slide the card face-down under it. Any card works, so this is a great use for a card you don’t need.</li></ul><p>Face-down cards flip as soon as they’re uncovered. Then it’s your rival’s turn, unless you earned <b>Play again</b>.</p></details>
   <details><summary>Paying: resources, trading, chains</summary><ul class="lines"><li>Your brown and grey cards produce resources every turn. They’re never spent.</li><li>Missing a resource? Buy it from the bank: <b>2 coins + 1 for each of that resource your rival produces</b> (brown/grey cards only). Yellow depots fix a price at 1.</li><li><b>Chains:</b> some cards show a link. If you own the earlier card, the later one is free. Card details tell you which.</li></ul></details>
   <details><summary>Card colours</summary><div class="glossary">${g('<i class="cc t-raw">&nbsp;</i>','Brown: raw materials (Wood, Clay, Stone)')}${g('<i class="cc t-man">&nbsp;</i>','Grey: manufactured goods (Glass, Papyrus)')}${g('<i class="cc t-civ">&nbsp;</i>','Blue: civic buildings, points')}${g('<i class="cc t-sci">&nbsp;</i>','Green: science symbols, some points')}${g('<i class="cc t-com">&nbsp;</i>','Yellow: coins, trade discounts, flexible resources')}${g('<i class="cc t-mil">&nbsp;</i>','Red: shields for the conflict track')}${g('<i class="cc t-gld">&nbsp;</i>','Purple: guilds (Age III), points for the city strongest in something')}</div></details>
   <details><summary>Military</summary><p>Each shield moves the pawn one space toward your rival. Entering their red zones loots 2, then 5 of their coins. Reach the capital (9) to win. At game end the pawn is worth 2, 5 or 10 points.</p></details>
-  <details><summary>Science & progress tokens</summary><p>Each green card has one of 7 symbols. Own <b>two of the same</b> and you take a progress token from the board (a permanent power). Own <b>six different</b> and you win instantly.</p>${Object.values(TOKENS).map(t=>`<p>${tokIc(t.id)} <b>${t.n}:</b> ${t.d}</p>`).join('')}</details>
-  <details><summary>Wonders</summary><p>Before Age I you draft 4 wonders each (order: 1-2-1, then the reverse). To build one, take any open card on your turn and spend it as the wonder’s building permit: you pay the wonder’s cost, get its powers, and the card is used up (its own effect is ignored). Only 7 can ever be built, so the last one unbuilt is lost.</p>${Object.values(WONDERS).map(w=>`<p><b>${w.n}</b> ${costHTML(w)}: ${describe(w).join(' ')}</p>`).join('')}</details>
-  <details><summary>Guilds (purple, Age III only)</summary><p>Three of the seven guilds are shuffled into Age III. Each one looks at <b>both</b> cities and rewards you based on whichever has the most of one thing, so a guild can cash in on your rival\u2019s strength. Most also pay coins the moment you build them. Points are counted at game end.</p>${Object.values(CARDS).filter(c=>c.t==='gld').map(c=>`<p><b>${c.n}</b> ${costHTML(c)}: ${describe(c).join(' ')}</p>`).join('')}<p class="sub">Tip: guilds are pricey (4\u20135 resources). Taking one also denies it to your rival.</p></details>
+  <details><summary>Science & progress tokens</summary><p>Each green card has one of 7 symbols. Own <b>two of the same</b> and you take a progress token from the board (a permanent power). Own <b>six different</b> and you win instantly.</p>${Object.values(E.TOKENS).map(t=>`<p>${tokIc(t.id)} <b>${t.n}:</b> ${t.d}</p>`).join('')}</details>
+  <details><summary>Wonders</summary><p>Before Age I you draft 4 wonders each (order: 1-2-1, then the reverse). To build one, take any open card on your turn and spend it as the wonder’s building permit: you pay the wonder’s cost, get its powers, and the card is used up (its own effect is ignored). Only 7 can ever be built, so the last one unbuilt is lost.</p>${Object.values(E.WONDERS).map(w=>`<p><b>${w.n}</b> ${costHTML(w)}: ${describe(w).join(' ')}</p>`).join('')}</details>
+  <details><summary>Guilds (purple, Age III only)</summary>${G&&G.kind!=='g'&&G.x&1?'<p><b>Not in this game:</b> with the Oracle, sanctuaries take the place of the guilds.</p>':''}<p>Three of the seven guilds are shuffled into Age III. Each one looks at <b>both</b> cities and rewards you based on whichever has the most of one thing, so a guild can cash in on your rival\u2019s strength. Most also pay coins the moment you build them. Points are counted at game end.</p>${Object.values(E.CARDS).filter(c=>c.t==='gld').map(c=>`<p><b>${c.n}</b> ${costHTML(c)}: ${describe(c).join(' ')}</p>`).join('')}<p class="sub">Tip: guilds are pricey (4\u20135 resources). Taking one also denies it to your rival.</p></details>
   <details><summary>Ages & final scoring</summary><p>When the pyramid is empty, the age ends. The player with the weaker army chooses who starts the next one (if armies are level, whoever took the last card chooses). After Age III, add up blue, green, yellow, guild and wonder points, progress tokens, military, and 1 point per 3 coins.</p></details>
-  <details><summary>Icon guide</summary><div class="glossary">${RES.map(r=>g(ic(r),RN[r])).join('')}${g(coinIc(3),'Coins')}${g(vpIc(4),'Victory points')}${g(ic('shield'),'Shield')}${g(ic('link'),'Free through a chain')}${g(ic('again'),'Play again')}${g(ic('break'),'Tear down a rival card')}${g(ic('grave'),'Build from discard pile')}${g(ic('token'),'Take a progress token')}${Object.keys(SCN).map(s=>g(sciIc(s),'Science: '+SCN[s])).join('')}</div></details>`;
+  ${G&&G.kind!=='g'&&G.x?XINFO.filter(([b])=>G.x&b).map(([b,n,s])=>`<details><summary>${ic(s)}\u00a0${n} (add-on)</summary>${xRules(b)}</details>`).join(''):''}
+  <details><summary>Icon guide</summary><div class="glossary">${RES.map(r=>g(ic(r),RN[r])).join('')}${g(coinIc(3),'Coins')}${g(vpIc(4),'Victory points')}${g(ic('shield'),'Shield')}${g(ic('link'),'Free through a chain')}${g(ic('again'),'Play again')}${g(ic('break'),'Tear down a rival card')}${g(ic('grave'),'Build from discard pile')}${g(ic('token'),'Take a progress token')}${G&&G.x&1?g(ic('xomen'),'An omen')+g(ic('xoffer'),'An offering: coins off one call')+g(ic('xsanct'),'Sanctuary'):''}${G&&G.x&2?g(ic('xmark'),'Markers in a chamber')+g(ic('xlaw'),'A law')+g(ic('xspeaker'),'Speaker')+g(ic('xschemer'),'Schemer')+g(ic('xplot'),'A plot'):''}${Object.keys(SCN).map(s=>g(sciIc(s),'Science: '+SCN[s])).join('')}</div></details>`;
 }
 const PRIMER=[
  ['Your goal','Build a civilization over three ages. Win by <b>conquest</b>, by <b>science</b> (6 different symbols), or by having the most <b>points</b> at the end.'],
@@ -2252,12 +2603,20 @@ const TIPS = {
   pair:['Science pair','Two matching science symbols earn a progress token. Collecting 6 different symbols wins instantly.'],
   again:['Play again','That wonder grants an extra turn right now.'],
   wonder:['Wonder built','Only 7 of the 8 wonders can be built. Once the 7th goes up, the last one is lost for good.'],
-  age:['A new age','New pyramid, pricier cards. The player behind on the conflict track chose who starts.']
+  age:['A new age','New pyramid, pricier cards. The player behind on the conflict track chose who starts.'],
+  xoracle:['The Oracle','Five omens lie on face-down cards. Turn one up and you look at two gods, and put one in the shrine. You can call on them from Age II.'],
+  xshrine:['The shrine is open','All six gods are face up. On your turn you may call on one instead of taking a card. Tap the shrine to read them.'],
+  xomen:['An omen','You turned up an omen. It lets its finder choose a god for the shrine now, and makes one sanctuary free in Age III.'],
+  xoffer:['An offering','Spend it when you call on a god: that many coins off the price.'],
+  xgod:['A god answers','Calling on a god takes the whole turn, and each god answers only once.'],
+  xcouncil:['The council','Envoys bring markers to six chambers. Hold a chamber and its law works for you. Hold all six and you win. Tap the council to read the laws.'],
+  xhall:['A chamber is held','The player with more markers holds the chamber. Its law works until that changes.'],
+  xbreak:['Into the council','The conflict pawn reached a mark: the loser gives up markers instead of coins.']
 };
 let recapTimer=null;
 function computeRecap(P,N){
   if(!P || P.id!==N.id || N.v<=P.v || (N.fx||[]).some(f=>f.k==='undo')) return null;
-  if(!(N.fx||[]).some(f=>['take','token','maus','destroy'].includes(f.k))) return null;
+  if(!(N.fx||[]).some(f=>['take','token','maus','destroy','god','spring','mark','enshrine','raise','ruin','deed','plot'].includes(f.k))) return null;
   const head=N.log.filter(l=>l.v>P.v && l.v<=N.v).slice(0,3);
   const players=['A','B'].map(w=>{
     const a=P.P[w], b=N.P[w], chips=[], pa=E.prod(a), pb=E.prod(b);
@@ -2268,7 +2627,8 @@ function computeRecap(P,N){
     const dc=b.coins-a.coins; if(dc) chips.push(`<span class="rc ${dc>0?'good':'bad'}">${coinIc(Math.abs(dc),dc<0)} coins</span>`);
     b.won.forEach(x=>{ const y=a.won.find(z=>z.id===x.id); if(x.b&&y&&!y.b) chips.push(`<span class="rc gold">${ic('pyramid')} ${WONDERS[x.id].n}</span>`); });
     b.tok.filter(t=>!a.tok.includes(t)).forEach(t=>chips.push(`<span class="rc good">${tokIc(t)} ${TOKENS[t].n}</span>`));
-    const sa=E.symbols(a), sb=[...E.symbols(b)].filter(s=>!sa.has(s)); sb.forEach(s=>chips.push(`<span class="rc good">${sciIc(s)} new symbol</span>`));
+    if(N.x) chips.push(...xChips(P,N,w));
+    const sa=E.symbols(a,P), sb=[...E.symbols(b,N)].filter(s=>!sa.has(s)); sb.forEach(s=>chips.push(`<span class="rc good">${sciIc(s)} new symbol</span>`));
     const dv=E.scoreOf(N,w).total-E.scoreOf(P,w).total; if(dv) chips.push(`<span class="rc ${dv>0?'good':'bad'}">${vpIc(Math.abs(dv))} ${dv>0?'points':'points lost'}</span>`);
     return {w, chips, prod:pb, changed:RES.filter(r=>pb[r]!==pa[r])};
   });
@@ -2302,6 +2662,7 @@ function runFx(prev){
     if(f.k==='loot'){ tip('loot'); }
     if(f.k==='wonder'){ const n=document.querySelector(`#city-${f.who} .wmini[data-w="${f.w}"]`); if(n) n.classList.add('glow'); sparks(n); tip('wonder'); }
     if(f.k==='pair'||f.k==='token'){ sparks($('.tokens')||document.getElementById('city-'+f.who)); if(f.k==='pair') tip('pair'); }
+    if(S.x) xFx(f);
     if(f.k==='chain') tip('chain');
     if(f.k==='trade') tip('trade');
     if(f.k==='again'){ splash('Play again!', nm(f.who)); tip('again'); }
@@ -2313,10 +2674,10 @@ function runFx(prev){
 }
 function flyCard(f, r){
   if(RM) return; const c=CARDS[f.c];
-  let dest = f.how==='wonder'? document.querySelector(`#city-${f.who} .wmini[data-w="${f.w}"]`) : f.how==='discard'? document.getElementById('coin-'+f.who) : document.getElementById('city-'+f.who);
+  let dest = f.how==='wonder'? document.querySelector(`#city-${f.who} .wmini[data-w="${f.w}"]`) : f.how==='discard'||f.how==='plot'? document.getElementById('coin-'+f.who) : document.getElementById('city-'+f.who);
   if(!dest) return; const d=dest.getBoundingClientRect();
-  const n=document.createElement('div'); n.className='fly'; n.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background:var(--${c.t});`;
-  n.innerHTML=`<div style="font-size:${r.width*.3}px">${f.how==='discard'?coinIc(E.discardValue(S,f.who)):f.how==='wonder'?ic('pyramid'):(c.prod?ic(c.prod[0]):c.flex?ic(c.flex[0]):c.sci?sciIc(c.sci):c.sh?ic('shield'):c.vp?vpIc(c.vp):coinIc(c.coins||1))}</div>`;
+  const n=document.createElement('div'); n.className='fly'; n.style.cssText=`left:${r.left}px;top:${r.top}px;width:${r.width}px;height:${r.height}px;background:${c.t==='env'?'#1c7f86':c.t==='sct'?'#9a6cc0':`var(--${c.t})`};`;
+  n.innerHTML=`<div style="font-size:${r.width*.3}px">${f.how==='discard'?coinIc(E.discardValue(S,f.who)):f.how==='plot'?ic('xplot'):c.t==='env'||c.t==='sct'?ic(c.t==='env'?'x'+c.role:'xsanct'):f.how==='wonder'?ic('pyramid'):(c.prod?ic(c.prod[0]):c.flex?ic(c.flex[0]):c.sci?sciIc(c.sci):c.sh?ic('shield'):c.vp?vpIc(c.vp):coinIc(c.coins||1))}</div>`;
   $('#fx').appendChild(n);
   const dx=d.left+d.width/2-(r.left+r.width/2), dy=d.top+d.height/2-(r.top+r.height/2);
   n.animate([{transform:'translate(0,0) rotate(0) scale(1)',opacity:1},{transform:`translate(${dx*.5}px,${dy*.5-60}px) rotate(${f.who==='A'?-12:12}deg) scale(1.15)`,opacity:1,offset:.45},{transform:`translate(${dx}px,${dy}px) rotate(0) scale(.25)`,opacity:.2}],{duration:850,easing:'cubic-bezier(.4,0,.2,1)'}).onfinish=()=>n.remove();
@@ -2344,11 +2705,11 @@ function setState(N, local){
   if(local && S.mode==='pass' && !G.table && prefs.flip && prefs.gate && pa && na && na!==pa && S.phase!=='over') ui.gate=na;
   if((S.fx||[]).some(f=>f.k==='undo') || !P || P.id!==S.id) ui.recap=ui.tlast=null;
   // the state changed under this device's hands: whatever was half chosen goes
-  if(P && P!==S){ ui.sel=ui.csel=null; if(ui.sheet && ui.sheet.k==='vote') ui.sheet=null; }
+  if(P && P!==S){ ui.sel=ui.csel=ui.pk=ui.look=null; ui.offm=0; if(ui.sheet && ui.sheet.k==='vote') ui.sheet=null; }
   const ownElsewhere = !local && isNet() && G.mySeat && !G.oneSeat && pa===G.mySeat && P.v===S.v-1;      // my own move, played on another device
   if(prefs.recap && !quiet() && !ownElsewhere){ const r=computeRecap(P,S); if(r && r.players.some(p=>p.chips.length)){ r.by=pa; ui.recap=ui.tlast=r; clearTimeout(recapTimer); recapTimer=setTimeout(()=>{ if(ui.recap===r && !ui.gate){ ui.recap=null; renderLayer(); } }, RM?6000:5200); } }
   if(na) ui.lastActor=na;
-  if(S.phase!=='play') ui.sheet = ui.sheet && ['menu','rules','log','city','winfo','tinfo','syncinfo','primer','discards','trackinfo','vote','cinfo','seat','link'].includes(ui.sheet.k)?ui.sheet:null;
+  if(S.phase!=='play') ui.sheet = ui.sheet && ['menu','rules','log','city','winfo','tinfo','syncinfo','primer','discards','trackinfo','vote','cinfo','seat','link','shrine','council','god','xown','xrules'].includes(ui.sheet.k)?ui.sheet:null;
   else if(ui.sheet && ui.sheet.k==='card' && S.slots[ui.sheet.i] && S.slots[ui.sheet.i].t) ui.sheet=null;
   if(ui.sheet && ui.sheet.k==='vote' && P && P.vote && P.vote.v===P.v && !voteOK()) ui.sheet=null;
   if(S.phase!=='pending' && S.phase!=='choose') ui.peek=false;
@@ -2361,7 +2722,7 @@ function summarize(g,s){
   if(g.kind==='g') return gSummary(g,s);
   try{ s=s||P.replay(g); }catch(e){ return; }
   const a=E.actor(s), n=g.names;
-  g.sum = s.phase==='over' ? (s.winner.who==='tie'?'Finished: shared victory':`Finished: ${n[s.winner.who]} won`)
+  g.sum = g.newer ? 'Set up with a newer copy of Marvels' : s.phase==='over' ? (s.winner.who==='tie'?'Finished: shared victory':`Finished: ${n[s.winner.who]} won`)
     : g.table && !g.hostSeat ? 'Looking for the game'
     : !g.mySeat && !g.table && g.role==='join' ? 'Waiting for the host\u2019s invite'
     : s.phase==='draft' ? `Drafting \u00b7 ${n[a]} to pick` : `Age ${ROM[s.age]} \u00b7 ${n[a]}\u2019s turn`;
@@ -2372,7 +2733,9 @@ function makeGame(o){ const gid=o.gid||P.newGid();
   return Object.assign({created:Date.now(),updated:Date.now(),names:{A:'Player 1',B:'Player 2'},moves:[],role:'local',hostSeat:null,mySeat:null,oneSeat:null,xAt:0,hadX:false,
     net:{internet:false,sound:false},joined:false,sentJnet:false,sentJsnd:false,exp:{},buf:{},warn:null,sndLast:[]},o,{gid}); }
 function safeReplay(g){
-  let s=E.newGame({gid:g.gid,a:g.names.A,b:g.names.B,created:g.created});
+  if((g.x||0) & ~P.XKNOWN) g.newer=true;             // kept by a newer copy of the game than this one
+  if(g.newer) return P.start(Object.assign({},g,{x:0}));
+  let s=P.start(g);
   for(let i=0;i<g.moves.length;i++){ try{ s=E.apply(s,P.decode(s,g.moves[i])); }catch(e){ g.moves.length=i; g.warn='Some moves couldn\u2019t be played. Tap Resend on the other phone.'; break; } }
   return s;
 }
@@ -2404,7 +2767,8 @@ function act(a){
   setState(N,true);
   if(isNet()){ sendMove(G.moves.length-1); if(a.type!=='revert') turnAlert(before, N); }
 }
-function alertUrl(seat){ const q=new URLSearchParams({g:G.gid,s:seat,h:G.hostSeat||'A',a:G.names.A,b:G.names.B}); return location.origin+location.pathname+'?'+q.toString(); }
+function alertUrl(seat){ const h=G.hostSeat||'A', q=new URLSearchParams({g:G.gid,s:seat,h:G.x?(h==='A'?'C':'D'):h,a:G.names.A,b:G.names.B}); if(G.x) q.set('x',G.x);      // (C or D with add-ons, as in the invite)
+  return location.origin+location.pathname+'?'+q.toString(); }
 function turnAlert(before, N){   // push to the other player's ntfy topic when the turn passes to them
   const me=G.table?before:G.mySeat;            // a table device plays for the player whose turn it was
   if(!G.net.internet || G.oneSeat || !me) return;
@@ -2429,7 +2793,7 @@ function chirp(lines){           // pack short messages into chirps of up to ~12
   if(cur) out.push(cur);
   out.forEach(p=>SND.send(p)); G.sndLast=(G.sndLast||[]).concat(out).slice(-3); saveStore();
 }
-function checksOf(g){ let s=E.newGame({gid:g.gid,a:g.names.A,b:g.names.B}); return g.moves.map(c=>{ s=E.apply(s,P.decode(s,c)); return P.check(s); }); }
+function checksOf(g){ let s=P.start(g); return g.moves.map(c=>{ s=E.apply(s,P.decode(s,c)); return P.check(s); }); }
 const hello = () => G.role==='join' && !G.table ? (G.hostSeat?P.msgJ(G):null) : G.hostSeat?P.msgN(G):null;
 function alertLine(g, force){   // tell the other phone where to push my turn alerts (only when it changed)
   g=g||G; if(!g || !g.mySeat || g.role==='local') return null;
@@ -2468,14 +2832,18 @@ function onText(text, via, time){
   if(ui.quietUntil>Date.now()) ui.quietUntil=Math.min(ui.quietCap||0, Math.max(ui.quietUntil, Date.now()+1500));
   if(!g){
     if(m.type!=='N') return;
-    if(ui.joining && via==='sound'){ g=games[m.gid]=makeGame({gid:m.gid,role:'join',net:{internet:false,sound:true}}); applyN(g,m); ui.joining=null; openGame(m.gid); toastNow('Joined!', `You\u2019re playing ${esc(m.name)}. Moves will chirp between the phones.`); return; }
+    if(ui.joining && via==='sound'){ g=games[m.gid]=makeGame({gid:m.gid,role:'join',net:{internet:false,sound:true}}); if(!learnX(g,m).newer) applyN(g,m); ui.joining=null; openGame(m.gid); if(!g.newer) toastNow('Joined!', `You\u2019re playing ${esc(m.name)}. Moves will chirp between the phones.`); return; }
     if(G && isNet() && !ui.home){ ui.invite=Object.assign({},m,{via});
       if(tableFollows(time)) joinInvite(); else renderLayer(); }
     return;
   }
   const cur = g===G; let changed=false, rewrite=false, newMoves=false;
+  // the add-ons, from the host's invite: known before any move is looked at
+  if(m.type==='N' && g.role==='join' && !g.hostSeat && learnX(g,m).changed) changed=rewrite=true;
+  if(g.newer && m.type!=='N') return;
   if(looking(g)) noteLook(g,m);
   if(m.type==='N'){ // (a phone joining by code takes its seat in decideJoin(), once it has read the game)
+    if(g.newer){ if(g.names[m.hostSeat]!==m.name){ g.names[m.hostSeat]=m.name; changed=true; } } else
     if(g.table && (g.hostSeat!==m.hostSeat || g.names[m.hostSeat]!==m.name)){ g.hostSeat=m.hostSeat; g.names[m.hostSeat]=m.name; if(!g.joined) g.names[E.opp(m.hostSeat)]='Guest'; changed=true; } }
   else if(m.type==='J'){ if(g.role==='host' || (g.table && g.hostSeat)){ const s=E.opp(g.hostSeat); if(g.names[s]!==m.name||!g.joined){ const first=!g.joined; g.names[s]=m.name; g.joined=true; changed=true; if(first&&cur&&(!g.table||!quiet())) toastNow(`${esc(m.name)} joined`, g.table?'Everyone is here.':'Connected. Moves now appear on both phones.'); } } }
   else if(m.type==='M'){
@@ -2527,7 +2895,7 @@ function noteLook(g,m){
   if(L.read){ clearTimeout(L.t); L.t=setTimeout(()=>decideJoin(g),250); }   // a resend arrives as one batch: decide after it
 }
 function decideJoin(g){
-  const L=LOOK[g.gid]; if(!L || !L.read || !looking(g)) return;
+  const L=LOOK[g.gid]; if(!L || !L.read || !looking(g) || g.newer) return;
   if(L.N && !L.J && !g.moves.length && !g.hadX){        // a fresh invite: join as the guest
     delete LOOK[g.gid]; applyN(g,L.N); summarize(g); LS.set('games',games);
     if(g===G){ openGame(g.gid); toastNow('Connected', `Joined ${esc(L.N.name)}\u2019s game.`); }
@@ -2543,7 +2911,7 @@ function decideJoin(g){
 }
 function pickSeat(s){
   const g=G, L=g&&LOOK[g.gid]; if(!L || !L.N || !/^[AB]$/.test(s)) return;
-  const h=L.N.hostSeat; delete LOOK[g.gid]; ui.sheet=null;
+  const h=L.N.hostSeat; delete LOOK[g.gid]; ui.sheet=null; learnX(g,L.N);
   if(s!==h && !L.J) applyN(g,L.N);           // nobody has joined yet: take the open seat as a new guest
   else { Object.assign(g,{role:s===h?'host':'join',hostSeat:h,mySeat:s,joined:true,sentJnet:true}); g.names[h]=L.N.name; if(L.J) g.names[E.opp(h)]=L.J.name; }
   summarize(g); LS.set('games',games); openGame(g.gid);
@@ -2558,11 +2926,18 @@ function seatSheet(){
    <p class="sub">This device plays that player\u2019s side and catches up on every move. Another one may stay open as the same player: the first move counts.</p>
    <div class="actions"><button class="btn alt" data-act="joincancel">Cancel</button></div>`;
 }
-function applyN(g,m){ g.hostSeat=m.hostSeat; g.mySeat=E.opp(m.hostSeat); g.names[m.hostSeat]=m.name; g.names[g.mySeat]=P.cleanName(myName)||'Guest';
+// The add-ons this game is played with (or that it needs a newer copy of Marvels), from the host's invite. The states worked
+// out before that are worth nothing: SYNC works them out again, and so must the caller (rewrite).
+function learnX(g,m){
+  const x=m.newer?0:m.x||0, newer=!!m.newer, changed=(g.x||0)!==x || !!g.newer!==newer;
+  if(changed){ g.x=x; g.newer=newer; SYNC.reset(g); }
+  return {changed, newer};
+}
+function applyN(g,m){ learnX(g,m); g.hostSeat=m.hostSeat; g.mySeat=E.opp(m.hostSeat); g.names[m.hostSeat]=m.name; g.names[g.mySeat]=P.cleanName(myName)||'Guest';
   if(g.net.internet && !g.sentJnet){ NET.publish(g.gid,[P.msgJ(g),alertLine(g)].filter(Boolean)); g.sentJnet=true; } }
 function syncCurrent(rewrite, newMoves){
   let N=S, start=applied; const own=!!G.mySeat && !G.oneSeat && !rewrite && start===G.moves.length-1 && E.actor(S)===G.mySeat;    // one move, my own: played on another device
-  if(rewrite){ N=E.newGame({gid:G.gid,a:G.names.A,b:G.names.B,created:G.created}); start=0; }
+  if(rewrite){ N=P.start(G); start=0; }
   for(let i=start;i<G.moves.length;i++){
     try{ N=E.apply(N,P.decode(N,G.moves[i])); }
     catch(e){ G.moves.length=i; G.warn=`Move ${i+1} from the other phone couldn\u2019t be played here. Tap Resend on their phone.`; break; }
@@ -2579,7 +2954,7 @@ NET.onText=onText; SND.onText=onText;
 // its own order of picks (gLog in grand.net.js) and uses the rest: switching, versions, banners, the table device.
 const asG=(g,f)=>{ const was=G; G=g; try{ return f(); } finally{ G=was; } };
 SYNC.setup({ games:()=>games, cur:()=>ui.home?null:G, base:g=>g.kind!=='g',
-  start:g=>E.newGame({gid:g.gid,a:g.names.A,b:g.names.B,created:g.created}), step:(s,c)=>E.apply(s,P.decode(s,c)), hash:s=>P.stateHash(s), undo:c=>!!c && c[0]==='u',
+  start:g=>P.start(g), step:(s,c)=>E.apply(s,P.decode(s,c)), hash:s=>P.stateHash(s), undo:c=>!!c && c[0]==='u',
   moves:(g,from)=>{ if(g.kind==='g') return gAllMoves(g,gLog(g).ok); const ch=checksOf(g); return g.moves.slice(from).map((_,k)=>P.msgM(g,from+k,ch[from+k])); },
   full:g=>g.kind==='g' ? gFullSync(g) : asG(g,()=>fullSync()),
   ask:g=>g.kind==='g' ? 'R'+g.gid+gNonce() : P.msgR({gid:g.gid,moves:[]}),
@@ -2591,7 +2966,8 @@ function nearDescribe(gid){ const g=games[gid]; if(!g) return '';
     const seated=EG.SEATS.filter(s=>(g.roster||{})[s]).length;
     return g.started ? `${h}\u2019s Grand table \u00b7 ${g.n} players` : `${h}\u2019s Grand table \u00b7 ${seated} seated, waiting to start`; }
   if(!g.hostSeat) return ''; const h=g.names[g.hostSeat]||'Host';
-  return g.joined ? `${h} vs ${g.names[E.opp(g.hostSeat)]}` : `${h}\u2019s game \u00b7 waiting for a player`; }
+  const w=g.x?` \u00b7 with ${xNames(g.x)}`:'';
+  return (g.joined ? `${h} vs ${g.names[E.opp(g.hostSeat)]}` : `${h}\u2019s game \u00b7 waiting for a player`)+w; }
 NEAR.describe = nearDescribe;
 function nearRelabel(){   // tell the app when this game's label changes (someone joins, a seat fills, the table starts)
   if(!G || !NEAR.has(G.gid) || NET.gid!==G.gid) return;
@@ -2615,7 +2991,7 @@ function refreshSync(){ const el=document.querySelector('.syncw'); if(el) el.out
 
 // ---------- events ----------
 function openSheet(s){ ui.sheet=s; renderLayer(); }
-function closeSheet(){ ui.sheet=null; renderLayer(); }
+function closeSheet(){ ui.sheet=null; ui.look=null; renderLayer(); }
 function saveName(){ const el=$('#myname'); if(el){ myName=P.cleanName(el.value); LS.set('name',myName); } const e2=$('#name2'); if(e2) LS.set('name2',P.cleanName(e2.value)||'Player 2'); }
 // Join a game by its code: as a player, or as the table (a device with no seat).
 function joinGame(code){
@@ -2627,7 +3003,7 @@ function joinGame(code){
 }
 function hostGame(via){
   saveName(); ui.asTable=false;
-  const hs=ui.hseat, g=makeGame({role:'host',hostSeat:hs,mySeat:hs,net:{internet:via!=='sound',sound:via!=='internet'&&via!=='nearby'}});
+  const hs=ui.hseat, g=makeGame({role:'host',hostSeat:hs,mySeat:hs,x:xWanted(),net:{internet:via!=='sound',sound:via!=='internet'&&via!=='nearby'}});
   g.names[hs]=myName||'Host'; g.names[E.opp(hs)]='Guest';
   if(via==='nearby') NEAR.mark(g.gid, true);
   games[g.gid]=g; openGame(g.gid);
@@ -2661,8 +3037,17 @@ document.addEventListener('click', ev=>{
     case 'maus': ui.csel=null; act({type:'maus',c:d.c}); break;
     case 'csel': ui.csel = ui.csel===d.c ? null : d.c; renderLayer(); break;
     case 'start': act({type:'start',who:d.s}); break;
-    case 'peek': ui.peek=true; renderLayer(); break;
+    case 'peek': ui.peek=true; ui.look=null; renderLayer(); break;
     case 'unpeek': ui.peek=false; renderLayer(); break;
+    // ----- add-ons
+    case 'xgo': { const m=d.m; ui.sheet=null; ui.csel=null; let mv=null; try{ mv=P.decode(S,m); }catch(e){} if(mv) act(mv); break; }
+    case 'xopen': { const n=d.n===undefined?null:d.n; if(d.k==='xrules') openSheet({k:'xrules',n:+n,back:ui.sheet&&ui.sheet.k!=='xrules'?ui.sheet:null});
+      else openSheet({k:d.k,n,g:d.g,c:d.c,back:['god','xown'].includes(d.k)&&ui.sheet&&['shrine','city'].includes(ui.sheet.k)?ui.sheet:null});
+      const e=n!=null&&document.querySelector(`#layer [data-xg="${n}"]`); if(e) e.scrollIntoView({block:'center'}); break; }
+    case 'xpk': ui.pk=Object.assign({},ui.pk,d.g!==undefined?{g:+d.g}:{n:+d.n}); renderLayer(); break;
+    case 'xoffm': ui.offm=(ui.offm||0)^(1<<+d.k); renderLayer(); break;
+    case 'xlook': if(bothHere() && canAct()){ ui.look={v:S.v,id:S.id,w:actorNow()}; renderLayer(); } break;
+    case 'xadd': LS.set('duelx', xWanted()^+d.b); saveName(); { const e=document.querySelector('.xadd'); if(e) e.outerHTML=xPanel(); } break;
     case 'undo': openSheet({k:'vote'}); break;
     case 'vote': castVote(); break;
     case 'log': openSheet({k:'log'}); break;
@@ -2704,7 +3089,7 @@ document.addEventListener('click', ev=>{
     case 'seatpick': pickSeat(d.s); break;
     case 'joinsnd': saveName(); soundStartOrWarn().then(ok=>{ if(ok){ ui.joining={any:true}; openSheet({k:'listen'}); } }); break;
     case 'joinsndcancel': ui.joining=null; SND.stop(); closeSheet(); break;
-    case 'local': { saveName(); const g=makeGame({role:'local'}); g.names={A:myName||'Player 1',B:LS.get('name2','Player 2')}; games[g.gid]=g; openGame(g.gid);
+    case 'local': { saveName(); const g=makeGame({role:'local',x:xWanted()}); g.names={A:myName||'Player 1',B:LS.get('name2','Player 2')}; games[g.gid]=g; openGame(g.gid);
       if(prefs.coach && !prefs.seen.primer){ prefs.seen.primer=1; savePrefs(); openSheet({k:'primer',n:0}); } break; }
     case 'gopen': openGame(d.g); break;
     case 'gdel': ui.pending=()=>{ const g=games[d.g]; delete games[d.g]; if(G&&G.gid===d.g) goHome(); else { LS.set('games',games); render(); } };
@@ -2767,13 +3152,13 @@ const tableFollows = time => !!(G && G.table && !ui.home && S && S.phase==='over
 function joinInvite(){
   const m=ui.invite; ui.invite=null; if(!m) return; if(G && NEAR.has(G.gid)) NEAR.mark(m.gid);
   const net={internet:m.via==='internet'||!!(G&&G.net.internet),sound:m.via==='sound'||!!(G&&G.net.sound)};
-  if(!games[m.gid]){ const t=!!(G&&G.table), g=games[m.gid]=makeGame({gid:m.gid,role:'join',net,table:t}); if(!t) applyN(g,m); }
+  if(!games[m.gid]){ const t=!!(G&&G.table), g=games[m.gid]=makeGame({gid:m.gid,role:'join',net,table:t}); if(!learnX(g,m).newer && !t) applyN(g,m); }
   openGame(m.gid);
 }
 function rematch(){
   const old=G, net=isNet(); if(!old || old.table) return;
   if(net && ui.invite){ joinInvite(); return; }        // the other player has just started it
-  const g=makeGame({role:net?'host':'local',hostSeat:net?old.mySeat:null,mySeat:net?old.mySeat:null,names:Object.assign({},old.names),net:Object.assign({},old.net)});
+  const g=makeGame({x:old.x||0,role:net?'host':'local',hostSeat:net?old.mySeat:null,mySeat:net?old.mySeat:null,names:Object.assign({},old.names),net:Object.assign({},old.net)});
   games[g.gid]=g;
   if(NEAR.has(old.gid)) NEAR.mark(g.gid, true);
   const n=net?P.msgN(g):null;
@@ -2790,12 +3175,12 @@ NET.me = () => (G && G.gid === NET.gid && G.net && G.net.internet && !G.oneSeat 
 window.__MD = { get G(){ return G; }, get S(){ return S; }, get games(){ return games; }, onText, NET, SND, P, E, act, canAct, tableMay, prefs, ui, render, get EG(){ return typeof EG!=='undefined'?EG:null; }, gAct:(m,w)=>gAct(m,w), openGame, get gSnd(){ return gSnd; } };
 // ---------- start: alert links (?g=…&s=…&h=…&a=…&b=…) and the older ?open= ----------
 { const q=new URLSearchParams(location.search);
-  const g=q.get('g'), s=q.get('s'), h=q.get('h');
+  const g=q.get('g'), s=q.get('s'), xh=q.get('h'), h={C:'A',D:'B'}[xh]||xh, x=h===xh?0:parseInt(q.get('x'),10)||0, newer=h!==xh && (x<1 || !!(x & ~P.XKNOWN));      // C or D: a game with add-ons
   if(q.has('g')||q.has('open')){ try{ history.replaceState(null,'',location.pathname); }catch(_){} }
   if(q.get('k')==='g' && gFromLink(g,s)){ /* a grand table's alert link */ }
   else if(g && /^[0-9a-z]{5}$/.test(g) && /^[AB]$/.test(s||'') && /^[AB]$/.test(h||'')){
     if(!games[g]){ const role=s===h?'host':'join';
-      games[g]=makeGame({gid:g,role,hostSeat:h,mySeat:s,names:{A:P.cleanName(q.get('a'))||'Player 1',B:P.cleanName(q.get('b'))||'Player 2'},net:{internet:true,sound:false},joined:true,sentJnet:true}); }
+      games[g]=makeGame(Object.assign({gid:g,role,hostSeat:h,mySeat:s,names:{A:P.cleanName(q.get('a'))||'Player 1',B:P.cleanName(q.get('b'))||'Player 2'},net:{internet:true,sound:false},joined:true,sentJnet:true,x:newer?0:x},newer?{newer:true}:{})); }
     else games[g].net.internet=true;
     LS.set('games',games); openGame(g);
   } else { const o=q.get('open'); const cur=(o&&games[o])?o:LS.get('cur',null); if(cur && games[cur]) openGame(cur); else render(); }
