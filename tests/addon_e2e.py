@@ -6,7 +6,7 @@ online: for each mix of add-ons (1 Oracle, 2 Council, 4 Notables, added up) a wh
         joining while people are picked and mid-game, reload, take-back, rematch, and nothing hidden on the wrong screen.
 wire:   old copies stay out, "Update needed" for newer ones, alert links, moves that come before the invite, by sound, one phone.
 Uses tests/e2e.py's phones and stand-in relay."""
-import os, random, sys
+import os, random, sys, time
 ARGS = sys.argv[1:]; sys.argv = ['e2e.py']; sys.dont_write_bytecode = True
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import e2e
@@ -26,12 +26,15 @@ def tap(ph,sel,**k):
     ph.page.locator(sel).first.click(timeout=4000)
 def pick(ph,rnd):
     return ph.page.evaluate("""r=>{ const S=__MD.S; const L=EX.legal(S), b=EX.best(S); let a=b&&r[0]<0.72?b.a:L[Math.floor(r[1]*L.length)]; if(S.phase==='draft'||!a) a=L[0]; const o=Object.assign({},a); o.code=P.encode(S,a); o.phase=S.phase; o.pk=S.phase==='pending'?S.pending[0].k:null; return o; }""",[rnd.random(),rnd.random()])
+CLEAR="document.querySelectorAll('.toast [data-act=toastok],#layer [data-act=recapok],#layer .sheet [data-act=close]').forEach(b=>b.click())"
+DRAWN="""()=>{ const S=__MD.S; if(!S||['draft','meet','hire','over'].includes(S.phase)||__MD.ui.home) return ''; const d=[...document.querySelectorAll('#pyr .card')].map(n=>+n.dataset.i).sort((a,b)=>a-b).join(), w=S.slots.map((s,i)=>s.t?-1:i).filter(i=>i>=0).join(); return d===w?'':'drawn '+d+' / really there '+w; }"""
+undrawn=[]; slow=[]
 def go(ph,a):
     """Make move a by tapping what a person would tap."""
     t=a['type']; X='#layer [data-act=xgo][data-m="%s"]'%a['code']
     for q in ('#layer .sheet [data-act=close]',):
         if ph.page.locator(q).count(): tap(ph,q)
-    ph.ev("document.querySelectorAll('.toast [data-act=toastok]').forEach(b=>b.click())")      # (it may go by itself at any moment)
+    ph.ev(CLEAR)      # (they may go by themselves at any moment)
     if t=='draft': tap(ph,'[data-act=dsel][data-w=%s]'%a['w']); tap(ph,'[data-act=dpick]')
     elif t in ('build','discard','wonder','tuck'):
         tap(ph,'#pyr .card[data-i="%d"]'%a['i'])
@@ -73,15 +76,21 @@ def play(A,B,rnd,until=None,watch=(),log=None,limit=200,seen=None,snap=''):
                 for w in watch: shot(w,snap+'-table-'+c.replace(':','-'))
         m=n(p)
         at=watch[0] if watch and a['type'] in ('meet','hire','send') and watch[0].ev('!!__MD.G.table') and k%3==0 else p      # (nothing is secret there: the table device may choose too)
-        try: go(at,a)
+        try: go(at,a); t0=time.time()
         except Exception as e: shot(p,'FAIL'); print('could not tap',a,str(e)[:300]); raise
         if not wait(p,'__MD.G.moves.length===%d'%(m+1),4): shot(p,'FAIL'); print('move did not count',a); raise SystemExit(1)
         if not same((A,B)+tuple(watch),m+1): shot(p,'FAIL'); shot(q,'FAIL2'); print('out of step',a,[(d.name,n(d),h(d)) for d in (A,B)+tuple(watch)]); raise SystemExit(1)
+        if time.time()-t0>2: slow.append((k,a['code'],'%.1f s'%(time.time()-t0)))       # (4 s: SYNC sent it again because the game hadn't)
+        for d in (A,B)+tuple(watch):
+            w=d.page.evaluate(DRAWN)
+            if w: undrawn.append((k,d.name,a['code'],w))
         if log is not None: log.append(a['code'])
         k+=1
     return leaks
 def settle(ph):
-    ph.ev("__MD.prefs.recap=false; __MD.prefs.coach=__MD.prefs.coach"); quiet(ph)
+    """Every setting stays as a new player has it (the recap after each turn, tips, the coach): a test that switches one off can't
+    see it break. (On 2026-12-25 the recap threw with the Oracle alone, so moves were neither drawn nor sent.)"""
+    ph.ev(CLEAR)
 def setx(ph,x):
     for b in (1,2,4):
         on=ph.page.locator('[data-act=xadd][data-b="%d"]'%b).get_attribute('aria-checked')
@@ -121,6 +130,7 @@ def t_online(b, xs):
         check('x=%d rematch keeps the add-ons'%x, g2!=gid and wait(B,'__MD.G.gid===%r&&__MD.G.mySeat&&__MD.G.x===%d&&__MD.S.x===%d'%(g2,x,x),10) and A.ev('__MD.S.x')==x and wait(T,'__MD.G.gid===%r&&__MD.G.x===%d'%(g2,x),10))
         for p in (A,B,T): settle(p)
         play(A,B,rnd,limit=14,watch=(T,)); check('x=%d and plays on in step'%x, same((A,B,T)))
+        check('x=%d every move is drawn on every device'%x, not undrawn, undrawn[:3]); check('x=%d and arrives at once'%x, not slow, slow[:5]); undrawn.clear(); slow.clear()
         e2e.no_errors('x=%d'%x,A,B,T); [p.close() for p in (A,B,T)]
 
 txt=lambda p: p.page.locator('#app').inner_text()+p.page.locator('#layer').inner_text()
@@ -171,7 +181,7 @@ def t_wire(b):
     SEC="()=>{ const S=__MD.S; const h=document.querySelector('#app').innerHTML+document.querySelector('#layer').innerHTML; return EX.secrets(S,null).filter(x=>h.includes(x.n)).map(x=>x.n); }"
     for k in range(200):
         if p.ev('__MD.S.phase')=='over': break
-        l=p.page.evaluate(SEC); 
+        l=p.page.evaluate(SEC); p.ev(CLEAR)
         if l: leaks.append((k,l))
         a=pick(p,rnd)
         if a['type'] in ('omen','keep','spring','tuck'):

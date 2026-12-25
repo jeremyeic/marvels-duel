@@ -11,7 +11,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Marvels">
-<meta name="build" content="20261224-1537-1a062056">
+<meta name="build" content="20261225-1044-f2b7ff38">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
@@ -4894,7 +4894,7 @@ function render(prev){
   layoutPyr(); keepStill(app);
   renderLayer();
   if(slim){ layoutPyr(); xReveal(); }
-  runFx(prev);
+  safely('effects',()=>runFx(prev));
 }
 // The coach and the table's "last turn" box: redrawn with the same words, they don't make a second entrance.
 function keepStill(app){ const was=ui.stillTxt||{}, now=ui.stillTxt={}; app.querySelectorAll('.coach,.tcL>.recap').forEach(e=>{ const k=e.className, t=e.textContent; now[k]=t; if(was[k]===t) e.classList.add('still'); }); }
@@ -5308,7 +5308,7 @@ function xChips(Pv,N,w){
   b.env.concat(b.sct).filter(id=>!a.env.concat(a.sct).includes(id)).forEach(id=>chip('t-'+EX.CARDS[id].t,`<i class="cc t-${EX.CARDS[id].t}"></i>${EX.CARDS[id].n}`));
   if(b.plots.length>a.plots.length) chip('gold',`${ic('xplot')} A plot, face down`);
   if(b.plots.filter(p=>p.p).length>a.plots.filter(p=>p.p).length) chip('gold',`${ic('xplot')} A plot is prepared`);
-  N.X.sprung.slice(Pv.X.sprung?Pv.X.sprung.length:0).filter(p=>p.w===w).forEach(p=>chip('gold',`${ic('xplot')} ${EX.PLOTS[p.id].n}`));
+  (N.X.sprung||[]).slice((Pv.X.sprung||[]).length).filter(p=>p.w===w).forEach(p=>chip('gold',`${ic('xplot')} ${EX.PLOTS[p.id].n}`));
   if(b.ntb) { b.ntb.filter(id=>!a.ntb.includes(id)).forEach(id=>chip('gold',`${ic('xntb')} ${EX.PEOPLE[id].n}`)); if(N.phase!=='meet') a.hold.filter(id=>!b.hold.includes(id)&&!b.ntb.includes(id)).forEach(id=>chip('',`${ic('xntb')} ${xFirst(id)} goes`)); }
   if(N.X.ch) N.X.ch.forEach((c,n)=>{ const d=N.X.mk[w][n]-Pv.X.mk[w][n], H=EX.HALLS[n].n; if(d) chip(d>0?'good':'bad',`<span class="w${w}" style="color:var(--wd)">${ic('xmark')}</span>${d>0?'+':'−'}${Math.abs(d)} ${H}`); if(c.h===w && Pv.X.ch[n].h!==w) chip('good',`Takes ${H}`); else if(c.h!==w && Pv.X.ch[n].h===w) chip('bad',`Loses ${H}`); });
   return L;
@@ -5789,6 +5789,8 @@ function toastNow(t,p,keep){ ui.toastQ.push({t,p,auto:!keep}); renderLayer(); if
 function toastLater(){ clearTimeout(toastTimer); toastTimer=setTimeout(()=>{ const i=ui.toastQ.findIndex(q=>q.auto); if(i>=0) ui.toastQ.splice(i,1); renderLayer(); if(ui.toastQ.some(q=>q.auto)) toastLater(); },3500); }
 
 // ---------- state changes & sync ----------
+// An extra (the words about the last turn) must never keep a move from being drawn or sent: say what went wrong, and go on.
+function safely(what,f){ try{ return f(); }catch(e){ console.error('Marvels: '+what+': '+(e&&e.stack||e)); return null; } }
 function setState(N, local){
   const P=S; const pa=P&&P.id===N.id?E.actor(P):null;
   S=N; saveStore();
@@ -5799,7 +5801,7 @@ function setState(N, local){
   // the state changed under this device's hands: whatever was half chosen goes
   if(P && P!==S){ ui.sel=ui.csel=ui.pk=ui.look=null; ui.offm=0; if(ui.sheet && ui.sheet.k==='vote') ui.sheet=null; }
   const ownElsewhere = !local && isNet() && G.mySeat && !G.oneSeat && pa===G.mySeat && P.v===S.v-1;      // my own move, played on another device
-  if(prefs.recap && !quiet() && !ownElsewhere){ const r=computeRecap(P,S); if(r && r.players.some(p=>p.chips.length)){ r.by=pa; ui.recap=ui.tlast=r; clearTimeout(recapTimer); recapTimer=setTimeout(()=>{ if(ui.recap===r && !ui.gate){ ui.recap=null; renderLayer(); } }, RM?6000:5200); } }
+  if(prefs.recap && !quiet() && !ownElsewhere){ const r=safely('recap',()=>computeRecap(P,S)); if(r && r.players.some(p=>p.chips.length)){ r.by=pa; ui.recap=ui.tlast=r; clearTimeout(recapTimer); recapTimer=setTimeout(()=>{ if(ui.recap===r && !ui.gate){ ui.recap=null; renderLayer(); } }, RM?6000:5200); } }
   if(na) ui.lastActor=na;
   if(S.phase!=='play') ui.sheet = ui.sheet && ['menu','rules','log','city','winfo','tinfo','syncinfo','primer','discards','trackinfo','vote','cinfo','seat','link','shrine','council','god','person','xown','xrules'].includes(ui.sheet.k)?ui.sheet:null;
   else if(ui.sheet && ui.sheet.k==='card' && S.slots[ui.sheet.i] && S.slots[ui.sheet.i].t) ui.sheet=null;

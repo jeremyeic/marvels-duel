@@ -26,9 +26,10 @@ results = []
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from mock_relay import RELAY, serve_relay
 
-# the live build from git (origin/main, else HEAD) is served under /old/ on the same origin, for the old-save test
+# the last build from before the full rules and the add-ons (a21bddc) is served under /old/ on the same origin: old saves, and
+# copies too old for the new games (Pocket Table before build 11 has this one)
 OLD = tempfile.mkdtemp(prefix='md-old-')
-for ref in ('origin/main', 'HEAD'):
+for ref in ('a21bddc', 'HEAD'):
     r = subprocess.run(['git', '-C', ROOT, 'show', ref + ':index.html'], capture_output=True)
     if r.returncode == 0: open(os.path.join(OLD, 'index.html'), 'wb').write(r.stdout); break
 class Site(SimpleHTTPRequestHandler):
