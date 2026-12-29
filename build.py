@@ -111,7 +111,8 @@ Both have optional add-ons.
   Hands, picks and the Great Library's tokens stay on the players' own devices.
 - In the Pocket Table app a game can move between online and nearby at any time (Connection), and every device follows.
 - On a big screen (an open iPhone Duo, an iPad, a computer) the board takes two columns: the pyramid, or your hand at
-  the Grand table, beside the cities. In the Pocket Table app every game in progress also shows on the app's home page.
+  the Grand table, beside the cities. In the Pocket Table app every game in progress also shows on the app's home page,
+  and can be deleted there.
 - Switch modes anytime from the menu: turn internet or sound on/off, switch to one phone (the other phone watches
   live), switch back, or upgrade a pass-and-play game to two phones.
 

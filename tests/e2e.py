@@ -10,6 +10,7 @@ grand_sound_air runs a room of 4 phones through the game's own sound code (turn-
 on a Mac under heavy load the phones notice a busy room too late and their chirps collide: tests/run_grand_sync.py air
 plays the same room in fake time, and is the one to go by then;
 grand_sound_real feeds real ggwave chirps to a fake microphone (needs the ggwave script from cdn.jsdelivr.net).
+app_delete: Pocket Table's list of games in progress and deleting from it, with stand-ins for the app's bridges.
 """
 import json, os, random, struct, subprocess, sys, tempfile, threading, time, shutil
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -716,6 +717,127 @@ def t_duel_sound_real(pw, proto='GGWAVE_PROTOCOL_ULTRASOUND_FAST'):
     check('duel sound: the host learned the guest’s name by sound', A.ev('__MD.G.names.B') == 'Bo')
     no_errors('duel sound host', A); A.close(); shutil.rmtree(tmp, ignore_errors=True)
 
+# ---------------- Pocket Table: the list of games in progress, and deleting from it (games-ios docs/LAYOUT.md 3 and 4) ----------------
+# The page gets stand-ins for the app's bridges (window.webkit.messageHandlers.app / .nearby) that keep what it tells the app,
+# and spies on what it writes, connects, plays, registers and animates.
+APP_SPY = r"""(() => {
+  try { const p = JSON.parse(localStorage.getItem('marvels.prefs') || '{}'); if (!(p.seen || {}).primer){ p.seen = Object.assign(p.seen || {}, {primer:1}); localStorage.setItem('marvels.prefs', JSON.stringify(p)); } } catch (e){}
+  const spy = window.__spy = {set:[], del:[], ws:0, fetch:[], sw:0, play:0, audio:0, raf:0};
+  const si = Storage.prototype.setItem, ri = Storage.prototype.removeItem, cl = Storage.prototype.clear;
+  Storage.prototype.setItem = function(k, v){ spy.set.push(k); return si.call(this, k, v); };
+  Storage.prototype.removeItem = function(k){ spy.del.push(k); return ri.call(this, k); };
+  Storage.prototype.clear = function(){ spy.del.push('*'); return cl.call(this); };
+  window.WebSocket = new Proxy(window.WebSocket, {construct(t, a){ spy.ws++; return new t(...a); }});
+  const f = window.fetch; window.fetch = function(u, o){ spy.fetch.push(String(u)); return f.call(this, u, o); };
+  if (window.ServiceWorkerContainer){ const r = ServiceWorkerContainer.prototype.register; ServiceWorkerContainer.prototype.register = function(...a){ spy.sw++; return r.apply(this, a); }; }
+  const pl = HTMLMediaElement.prototype.play; HTMLMediaElement.prototype.play = function(){ spy.play++; return pl.call(this); };
+  for (const k of ['AudioContext', 'webkitAudioContext']) if (window[k]) window[k] = new Proxy(window[k], {construct(t, a){ spy.audio++; return new t(...a); }});
+  const raf = window.requestAnimationFrame; window.requestAnimationFrame = function(cb){ spy.raf++; return raf.call(window, cb); };
+})();"""
+APP_BRIDGE = r"""(() => {
+  window.__sent = [];
+  const h = n => ({postMessage: m => { try { window.__sent.push([n, JSON.parse(JSON.stringify(m))]); } catch (_){} }});
+  window.webkit = {messageHandlers: {app: h('app'), nearby: h('nearby')}};
+})();"""
+def app_phone(browser, name, app=True):
+    ctx = browser.new_context(viewport=PHONE, service_workers='block')
+    ctx.add_init_script(INIT); ctx.add_init_script(APP_SPY)
+    if app: ctx.add_init_script(APP_BRIDGE)
+    ph = Phone(ctx, name); ph.pageerrors = []
+    ph.page.on('pageerror', lambda e: ph.pageerrors.append(str(e)))
+    return ph
+
+def t_app_delete(browser):
+    """canDelete on every list; __deleteSaved for a one-device duel, a table device, a hosted nearby duel and a Grand table
+    against the computer (the last two open: home first), an unknown code; ?appdelete for a Grand lobby online and one
+    nearby (the list told once, nothing else written, connected, played or drawn; the same end as the ✕ in Your games);
+    ?applist=1 writes nothing; the website ignores ?appdelete."""
+    PAGE, BLANK = URL + 'index.html', URL + 'manifest.webmanifest'
+    sent = lambda ph, op=None, br=None: [m[1] for m in ph.ev('window.__sent || []') if (op is None or m[1].get('op') == op) and (br is None or m[0] == br)]
+    lists = lambda ph: sent(ph, 'ongoing', 'app')
+    last_ids = lambda ph: [e['id'] for e in lists(ph)[-1]['list']] if lists(ph) else None
+    storage = lambda ph: ph.ev('() => Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)]))')
+    def seed(ph, snap): ph.page.goto(BLANK); ph.ev('s => { localStorage.clear(); for (const k in s) localStorage.setItem(k, s[k]); }', snap)
+    def home(ph): ph.act('home'); check('app: back home', wait(ph, '__MD.ui.home && !__MD.G', 5))
+    A = app_phone(browser, 'A'); A.page.goto(PAGE); wait(A, 'window.__MD'); A.page.fill('#myname', 'Ann')
+    made = {}
+    A.act('local'); made['duel'] = A.ev('__MD.G.gid'); time.sleep(0.2); home(A)
+    A.act('hostnear'); made['near'] = A.ev('__MD.G.gid'); home(A)
+    A.act('hostnet'); made['online'] = A.ev('__MD.G.gid'); home(A)
+    set_opts(A, SHORT); A.act('gtsetup'); A.act('gtgo'); wait(A, '__MD.G && __MD.G.kind==="g" && __MD.S', 5); made['gbot'] = A.ev('__MD.G.gid')
+    check('app: a Grand table against the computer', A.ev('__MD.G.role==="local" && Object.keys(__MD.G.bots||{}).length>0'), A.ev('__MD.G.bots')); home(A)
+    A.act('glhost'); wait(A, '__MD.G && __MD.G.kind==="g"', 5); made['globby'] = A.ev('__MD.G.gid'); home(A)
+    A.act('glhostnear'); wait(A, '__MD.G && __MD.G.kind==="g" && __MD.G.gid!==%s' % json.dumps(made['globby']), 5); made['gnear'] = A.ev('__MD.G.gid'); home(A)
+    A.act('astable'); A.page.fill('#jcode', 'tbl42'); A.act('joingo'); check('app: a table device', wait(A, '__MD.G && __MD.G.table', 5)); made['table'] = 'tbl42'; home(A)
+    time.sleep(1.3)
+    check('app: seven games made', len(set(made.values())) == 7, made)
+    L = lists(A)
+    check('app: every list says canDelete', L and all(m.get('canDelete') is True for m in L), [m.get('canDelete') for m in L])
+    modes = {e['id']: e['mode'] for e in L[-1]['list']}
+    want = {'duel': 'One device', 'near': 'Nearby', 'online': 'Online', 'gbot': 'One device', 'globby': 'Online', 'gnear': 'Nearby', 'table': 'Table'}
+    check('app: the list has each with its mode', all(modes.get(made[k]) == m for k, m in want.items()), modes)
+    s = storage(A); near, hosts = json.loads(s.get('near.gids') or '[]'), json.loads(s.get('near.hosts') or '[]')
+    check('app: the nearby ones are marked', all(made[k] in near and made[k] in hosts for k in ('near', 'gnear')), (near, hosts))
+    # __deleteSaved: an unknown code; then two from home
+    n0, before = len(lists(A)), storage(A)
+    check('app: an unknown code: false', A.ev("() => window.__deleteSaved('zzzzz')") is False)
+    time.sleep(0.4); check('app: an unknown code changes nothing and tells nothing', len(lists(A)) == n0 and storage(A).get('marvels.games') == before.get('marvels.games'))
+    for k in ('duel', 'table'):
+        n0 = len(lists(A))
+        check('app: %s: deleted from home' % k, A.ev('id => window.__deleteSaved(id)', made[k]) is True)
+        ids = last_ids(A)
+        check('app: %s: the new list is told at once' % k, len(lists(A)) == n0 + 1 and made[k] not in ids and len(ids) == 7 - (1 if k == 'duel' else 2), ids)
+        check('app: %s: gone from the saved games and from Your games' % k, made[k] not in json.loads(storage(A)['marvels.games']) and A.ev('id => !__MD.games[id] && !document.querySelector(`[data-act=gopen][data-g="${id}"]`)', made[k]))
+    time.sleep(0.4); check('app: told once, not again 250 ms later', len(lists(A)) == n0 + 1, len(lists(A)) - n0)
+    # __deleteSaved for the game that is open: home first; the hosted nearby duel is closed as its host
+    for k in ('near', 'gbot'):
+        A.act('gopen', g=made[k]); check('app: %s: open' % k, wait(A, '__MD.G && __MD.G.gid===%s && !__MD.ui.home' % json.dumps(made[k]), 5))
+        A.ev('() => { window.__sent.length = 0; }'); A.act('menu'); check('app: %s: a sheet over it' % k, A.ev('!!__MD.ui.sheet'))
+        check('app: %s: deleted while open' % k, A.ev('id => window.__deleteSaved(id)', made[k]) is True)
+        check('app: %s: the page went home' % k, A.ev('__MD.ui.home && !__MD.G && !__MD.S && !__MD.ui.sheet && !!document.querySelector("[data-act=local]")'))
+        s = storage(A)
+        check('app: %s: the new list is told, gone from storage, nothing open' % k, made[k] not in (last_ids(A) or [made[k]]) and made[k] not in json.loads(s['marvels.games']) and json.loads(s['marvels.cur']) is None)
+        if k == 'near':
+            cl = [m for m in sent(A, 'close', 'nearby') if m.get('gid') == made[k]]
+            check('app: near: closed nearby as its host', cl and cl[0].get('host') is True, cl)
+            time.sleep(1.3); s = storage(A)
+            check('app: near: its nearby marks go, the others stay', made[k] not in json.loads(s['near.gids']) and made[k] not in json.loads(s['near.hosts']) and made['gnear'] in json.loads(s['near.gids']), s.get('near.gids'))
+    time.sleep(1.5)
+    check('app: no page errors on the live page', not A.pageerrors and not A.errors, (A.pageerrors + A.errors)[:3])
+    # ?appdelete: that one game out, nothing else touched
+    snap = storage(A); left = sorted(json.loads(snap['marvels.games'])); A.close()
+    check('app: three games left', left == sorted([made['online'], made['globby'], made['gnear']]), left)
+    for k in ('globby', 'gnear'):
+        B = app_phone(browser, 'B'); seed(B, snap)
+        B.page.goto(PAGE + '?appdelete=' + made[k]); time.sleep(1.5)
+        after, spy, L = storage(B), B.ev('window.__spy'), lists(B)
+        check('app: %s: ?appdelete tells the new list once' % k, len(L) == 1 and L[0].get('canDelete') is True and sorted(e['id'] for e in L[0]['list']) == sorted(x for x in left if x != made[k]), [[e['id'] for e in m['list']] for m in L])
+        check('app: %s: and nothing else to the app' % k, len(sent(B)) == 1, sent(B))
+        g0, g1 = json.loads(snap['marvels.games']), json.loads(after['marvels.games'])
+        check('app: %s: that game is gone, the others are as they were' % k, made[k] not in g1 and len(g1) == len(g0) - 1 and all(json.dumps(g0[x]) == json.dumps(g1.get(x)) for x in g0 if x != made[k]))
+        nb = {x: json.loads(snap.get(x) or '[]') for x in ('near.gids', 'near.hosts')}; na = {x: json.loads(after.get(x) or '[]') for x in nb}
+        check('app: %s: only its nearby marks go' % k, all(na[x] == [y for y in nb[x] if y != made[k]] for x in nb), (nb, na))
+        check('app: %s: no other storage changed' % k, {x for x in set(snap) | set(after) if snap.get(x) != after.get(x)} <= {'marvels.games', 'near.gids', 'near.hosts'})
+        check('app: %s: writes only the deletion' % k, set(spy['set']) <= {'marvels.games', 'near.gids', 'near.hosts'} and not spy['del'], spy)
+        check('app: %s: no connection, service worker, sound or animation' % k, spy['ws'] == 0 and not spy['fetch'] and spy['sw'] == 0 and spy['play'] == 0 and spy['audio'] == 0 and spy['raf'] == 0, spy)
+        check('app: %s: nothing drawn, no game opened' % k, B.ev("() => !window.__MD && !document.querySelector('#app').innerHTML.trim()"))
+        check('app: %s: the page stops on purpose and only there' % k, len(B.pageerrors) == 1 and B.pageerrors[0].startswith('appdelete:'), B.pageerrors)
+        C = app_phone(browser, 'C'); seed(C, snap); C.page.goto(PAGE); wait(C, 'window.__MD')
+        C.click('[data-act=gdel][data-g="%s"]' % made[k]); C.click('[data-act=confirmok]'); time.sleep(1.4); c = storage(C)
+        check('app: %s: the saved games end as after the ✕ in Your games' % k, json.loads(c['marvels.games']) == g1)
+        check('app: %s: and so do the nearby marks' % k, all(json.loads(c.get(x) or '[]') == na[x] for x in na), (c.get('near.gids'), c.get('near.hosts')))
+        check('app: %s: no page errors with the ✕' % k, not C.pageerrors and not C.errors, (C.pageerrors + C.errors)[:3])
+        B.close(); C.close()
+    B = app_phone(browser, 'B'); seed(B, snap); B.page.goto(PAGE + '?appdelete=zzzzz'); time.sleep(1.2)
+    check('app: ?appdelete for an unknown code: told once, nothing written', len(lists(B)) == 1 and storage(B) == snap and not B.ev('window.__spy.set')); B.close()
+    B = app_phone(browser, 'B'); seed(B, snap); B.page.goto(PAGE + '?applist=1'); time.sleep(1.2); spy = B.ev('window.__spy')
+    check('app: ?applist=1 tells the list once, with canDelete', len(lists(B)) == 1 and lists(B)[0].get('canDelete') is True and len(lists(B)[0]['list']) == 3)
+    check('app: ?applist=1 writes nothing and connects to nothing', storage(B) == snap and not spy['set'] and not spy['del'] and spy['ws'] == 0 and not spy['fetch'] and spy['sw'] == 0, spy); B.close()
+    W = app_phone(browser, 'W', app=False); seed(W, snap); W.page.goto(PAGE + '?appdelete=' + made['online']); wait(W, 'window.__MD')
+    check('app: website: ?appdelete deletes nothing', W.ev('id => !!__MD.games[id]', made['online']) and made['online'] in json.loads(storage(W)['marvels.games']))
+    check('app: website: the page starts as before (service worker registered: the spy works)', W.ev('window.__spy.sw') == 1)
+    check('app: website: no page errors', not W.pageerrors, W.pageerrors[:3]); W.close()
+
 TESTS = [('duel_online', lambda pw, b: t_duel_online(b)), ('old_save', lambda pw, b: None if LIVE else t_old_save(b)),
          ('grand_onephone', lambda pw, b: t_grand_onephone(b)), ('grand_online', lambda pw, b: t_grand_online(b)), ('grand_alerts', lambda pw, b: t_grand_alerts(b)),
          ('full_online', lambda pw, b: t_full_online(b)), ('full_old_copy', lambda pw, b: None if LIVE else t_full_old_copy(b)),
@@ -724,7 +846,8 @@ TESTS = [('duel_online', lambda pw, b: t_duel_online(b)), ('old_save', lambda pw
          ('grand_sound_air', lambda pw, b: None if LIVE else t_grand_sound_air(b)),
          ('grand_sound_air2', lambda pw, b: None if LIVE else t_grand_sound_air(b, names=('Bo',), bots=2)),
          ('grand_sound_real', lambda pw, b: None if LIVE else t_grand_sound_real(pw)),
-         ('duel_sound_real', lambda pw, b: None if LIVE else t_duel_sound_real(pw))]
+         ('duel_sound_real', lambda pw, b: None if LIVE else t_duel_sound_real(pw)),
+         ('app_delete', lambda pw, b: None if LIVE else t_app_delete(b))]
 if __name__ == '__main__':
     with sync_playwright() as pw:
         browser = launch(pw)
