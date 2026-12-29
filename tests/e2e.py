@@ -749,9 +749,10 @@ def app_phone(browser, name, app=True):
 
 def t_app_delete(browser):
     """canDelete on every list; __deleteSaved for a one-device duel, a table device, a hosted nearby duel and a Grand table
-    against the computer (the last two open: home first), an unknown code; ?appdelete for a Grand lobby online and one
-    nearby (the list told once, nothing else written, connected, played or drawn; the same end as the ✕ in Your games);
-    ?applist=1 writes nothing; the website ignores ?appdelete."""
+    against the computer (the last two open: home first), a game while another one is open (it stays open, untouched), an
+    unknown code; ?appdelete for a Grand lobby online and one nearby (the list told once, nothing else written, connected,
+    played or drawn; the same end as the ✕ in Your games), and for the game open last (the next load goes home); ?applist=1
+    writes nothing; the website ignores ?appdelete."""
     PAGE, BLANK = URL + 'index.html', URL + 'manifest.webmanifest'
     sent = lambda ph, op=None, br=None: [m[1] for m in ph.ev('window.__sent || []') if (op is None or m[1].get('op') == op) and (br is None or m[0] == br)]
     lists = lambda ph: sent(ph, 'ongoing', 'app')
@@ -802,6 +803,17 @@ def t_app_delete(browser):
             check('app: near: closed nearby as its host', cl and cl[0].get('host') is True, cl)
             time.sleep(1.3); s = storage(A)
             check('app: near: its nearby marks go, the others stay', made[k] not in json.loads(s['near.gids']) and made[k] not in json.loads(s['near.hosts']) and made['gnear'] in json.loads(s['near.gids']), s.get('near.gids'))
+    # __deleteSaved while another game is open (the usual case in the app): that one stays as it was
+    A.act('local'); x = A.ev('__MD.G.gid'); time.sleep(0.2); home(A)
+    y = made['gnear']; A.act('gopen', g=y); check('app: another game open (a nearby Grand lobby)', wait(A, '__MD.G && __MD.G.gid===%s && !__MD.ui.home' % json.dumps(y), 5))
+    time.sleep(0.6); A.ev('() => { window.__sent.length = 0; }'); y0 = json.loads(storage(A)['marvels.games'])[y]
+    check('app: deleted while another game is open', A.ev('id => window.__deleteSaved(id)', x) is True)
+    time.sleep(0.4); s = storage(A)
+    check('app: the open game stays open', A.ev('id => !!__MD.G && __MD.G.gid===id && !__MD.ui.home', y) and json.loads(s['marvels.cur']) == y)
+    check('app: the deleted one is gone, the open one is stored as it was', x not in json.loads(s['marvels.games']) and json.dumps(json.loads(s['marvels.games'])[y]) == json.dumps(y0))
+    check('app: the open nearby game is not closed', not sent(A, 'close', 'nearby'), sent(A, 'close'))
+    check('app: the list is told once without it', len(lists(A)) == 1 and x not in last_ids(A) and y in last_ids(A), [[e['id'] for e in m['list']] for m in lists(A)])
+    home(A)
     time.sleep(1.5)
     check('app: no page errors on the live page', not A.pageerrors and not A.errors, (A.pageerrors + A.errors)[:3])
     # ?appdelete: that one game out, nothing else touched
@@ -828,6 +840,12 @@ def t_app_delete(browser):
         check('app: %s: and so do the nearby marks' % k, all(json.loads(c.get(x) or '[]') == na[x] for x in na), (c.get('near.gids'), c.get('near.hosts')))
         check('app: %s: no page errors with the ✕' % k, not C.pageerrors and not C.errors, (C.pageerrors + C.errors)[:3])
         B.close(); C.close()
+    # ?appdelete for the game that was open when the page closed (its code in marvels.cur): the next load goes home
+    B = app_phone(browser, 'B'); seed(B, dict(snap, **{'marvels.cur': json.dumps(made['globby'])}))
+    B.page.goto(PAGE + '?appdelete=' + made['globby']); time.sleep(1.0)
+    check('app: the last open game: deleted', made['globby'] not in json.loads(storage(B)['marvels.games']))
+    B.page.goto(PAGE); wait(B, 'window.__MD')
+    check('app: the next load opens home, without errors', B.ev('id => __MD.ui.home && !__MD.G && !__MD.games[id]', made['globby']) and B.pageerrors == ['appdelete: the list is told, nothing else runs'], B.pageerrors); B.close()
     B = app_phone(browser, 'B'); seed(B, snap); B.page.goto(PAGE + '?appdelete=zzzzz'); time.sleep(1.2)
     check('app: ?appdelete for an unknown code: told once, nothing written', len(lists(B)) == 1 and storage(B) == snap and not B.ev('window.__spy.set')); B.close()
     B = app_phone(browser, 'B'); seed(B, snap); B.page.goto(PAGE + '?applist=1'); time.sleep(1.2); spy = B.ev('window.__spy')
