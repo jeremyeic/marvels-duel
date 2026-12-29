@@ -31,7 +31,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="gx-css">
 .gx-chip .pp{font-size:11px;letter-spacing:1px;color:var(--gold2);font-weight:400;margin-left:5px}
 .gx-chip .nbt{position:absolute;left:7px;top:-8px;font:800 10px "Alegreya Sans";text-transform:uppercase;letter-spacing:.05em;background:#a8401c;color:#fff;border-radius:6px;padding:0 5px;line-height:14px}
 .gx-chip .nbt.you{background:var(--gold);color:#3d2a06}
-.gx-hand{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 12px;--cw:calc((min(100vw,600px) - 44px)/4)}
+.gx-hand{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin:6px 0 12px;--cw:calc((min(100vw,var(--wrapw,600px)) - 44px)/4)}
 .gx-hand .card{position:relative;display:block;width:100%;height:auto;aspect-ratio:1/1.38;padding:0;text-align:center;cursor:pointer;left:auto;top:auto}
 .gx-hand .card:active{transform:scale(.97)}
 .gx-hand .card.pk{box-shadow:0 0 0 3px var(--gold2),0 0 18px rgba(247,217,138,.8);transform:translateY(-3px)}
@@ -299,15 +299,18 @@ function gRender(prev){
   const mode = G.table ? ' \u00b7 table' : '';
   const top = `<header class="top gx-top"><button class="iconbtn" data-act="gtmenu" aria-label="Menu">${ic('menu')}</button>
     <h1>Marvels<small><span class="gx-wide">Grand table \u00b7 </span>${sub}${mode}</small></h1>${syncHTML()}<button class="iconbtn" data-act="gtrules" aria-label="Rules">${ic('book')}</button></header><div class="meander"></div>`;
-  let h = top;
-  if(G.warn) h += `<div class="bar2 bad"><div><b>Out of step.</b> ${esc(G.warn)}</div><button class="pill" data-act="link">Fix</button></div>`;
-  if(!gtLocal() && G.net && G.net.sound && typeof SND !== 'undefined' && !SND.started) h += `<div class="bar2"><div>Sound is off on this phone.</div><button class="pill" data-act="link">Turn on</button></div>`;
-  if(!gtLocal()) h += SYNC.banner(gBanner);
-  if(G.table) h += gtTableHTML();
+  let h = top, hd = '';
+  if(G.warn) hd += `<div class="bar2 bad"><div><b>Out of step.</b> ${esc(G.warn)}</div><button class="pill" data-act="link">Fix</button></div>`;
+  if(!gtLocal() && G.net && G.net.sound && typeof SND !== 'undefined' && !SND.started) hd += `<div class="bar2"><div>Sound is off on this phone.</div><button class="pill" data-act="link">Turn on</button></div>`;
+  if(!gtLocal()) hd += SYNC.banner(gBanner);
+  // the rows under the top bar (.head) keep clear of an iPhone Duo's clock corner; on a big screen the hand and the city side by side
+  if(G.table) h += gtTableHTML(hd);
   else {
-    if(g2()) h += g2TopHTML() + (g2Live(vs) ? g2HandHTML() + gtCoachHTML() + gtStatusHTML() : gtStatusHTML() + g2HandHTML() + gtCoachHTML()) + (vs ? g2CityHTML(vs) + g2TradeHTML(vs) : '');
-    else h += gtStripHTML() + gtStatusHTML() + gtCoachHTML() + gtHandHTML();
-    if(vs && !g2()) h += gtCityHTML(vs) + gtTradeHTML(vs);
+    let mid, city;
+    if(g2()){ const wk = ui.wide && vs;      // a big screen: the Great Work goes above the city, so the whole hand shows
+      h += `<div class="head guard">${hd}${wk ? g2PassHTML() + g2SeatsHTML() : g2TopHTML()}</div>`; mid = g2Live(vs) ? g2HandHTML() + gtCoachHTML() + gtStatusHTML() : gtStatusHTML() + g2HandHTML() + gtCoachHTML(); city = vs ? (wk ? g2WorkHTML() : '') + g2CityHTML(vs) + g2TradeHTML(vs) : ''; }
+    else { h += `<div class="head guard">${hd}${gtStripHTML()}</div>`; mid = gtStatusHTML() + gtCoachHTML() + gtHandHTML(); city = vs ? gtCityHTML(vs) + gtTradeHTML(vs) : ''; }
+    h += ui.wide && city ? `<div class="pg"><div class="pg-a">${mid}</div><div class="pg-b">${city}</div></div>` : mid + city;
     h += '<div class="meander" style="margin-top:12px"></div>';
   }
   $('#app').innerHTML = `<div class="gx-main${g2() ? ' g2' : ''}">${h}</div>`;
@@ -315,13 +318,13 @@ function gRender(prev){
 }
 // The table device: every city side by side, in seat order. Only what is in the open: who has chosen and who hasn't, never
 // what, and no hands (nor anything worked out from them: prices, suggestions).
-function gtTableHTML(){
-  if(g2()) return g2TableHTML();
+function gtTableHTML(hd){
+  if(g2()) return g2TableHTML(hd);
   const over = S.phase === 'over', n = S.seats.length;
   const ord = [S.seats[0]]; while(ord.length < n) ord.push(gtPassTo(ord[ord.length - 1]));
   const pass = over ? '<span>The final count is in.</span>' : `<span class="gx-order">Hands pass to the ${S.age === 2 ? 'right' : 'left'}: ${ord.concat(ord[0]).map(s => `<b>${gtNm(s)}</b>`).join('<i>\u2192</i>')}</span>`;
   const toks = (S.board || []).map(t => `<button class="gx-tk" data-act="gttok" data-t="${t}" aria-label="${TOKENS[t].n}">${tokIc(t)}<span>${TOKENS[t].n}</span></button>`).join('');
-  return `<div class="gx-pass">${ic('gtpass', S.age === 2 ? 'flip' : '')}${pass}</div>
+  return `<div class="head guard">${hd || ''}<div class="gx-pass">${ic('gtpass', S.age === 2 ? 'flip' : '')}${pass}</div></div>
    <div class="gx-tg gx-t${n}">${S.seats.map(gtPanelHTML).join('')}
    <section class="gx-ti" aria-label="In the middle of the table"><div>${toks ? `<h3 class="cin">Progress tokens left</h3><div class="gx-tl">${toks}</div>` : '<h3 class="cin">No progress tokens left</h3>'}</div>
     <div class="gx-chg"><button class="pill ghost" data-act="gtdisc">Discards (${S.discard.length})</button>${S.last && Object.keys(S.last).length ? '<button class="pill ghost" data-act="gtrecap">Last round</button>' : ''}</div></section></div>`;
@@ -914,10 +917,11 @@ function gTitle(g){
 }
 function gSummary(g, s){
   try{
-    if(!g.started){ const n = Object.keys(g.roster || g.names || {}).length; g.sum = `Lobby \u00b7 ${n} seated`; return; }
+    if(!g.started){ const n = Object.keys(g.roster || g.names || {}).length; g.sum = `Lobby \u00b7 ${n} seated`; g.over = false; g.wait = []; return; }
     if(!s && g.rules === 2) s = EG.replay(gRec(g)).S;
     if(!s) s = EG.replay({gid:g.gid, n:g.n, names:g.names || {}, bots:g.bots || {}, created:0, moves:g.moves || {}}).S;
     const nm2 = x => (g.names && g.names[x]) || x;
+    g.over = s.phase === 'over'; g.wait = g.over ? [] : EG.waiting(s).filter(x => !(s.bots || {})[x]);
     if(s.phase === 'over'){ const w = (s.winner && s.winner.who) || []; g.sum = 'Finished: ' + (w.length > 1 ? w.map(nm2).join(' & ') + ' shared the win' : nm2(w[0]) + ' won'); return; }
     const w = EG.waiting(s).filter(x => !(s.bots || {})[x]);
     const wait = w.length ? 'waiting for ' + (w.length > 2 ? w.length + ' players' : w.map(nm2).join(' & ')) : 'playing';
@@ -1055,7 +1059,7 @@ function g2Wide(t, font){                                  // how wide a name ge
 const g2Small = '800 11px "Alegreya Sans"';
 const g2Nm = (s, px, w) => g2Wide(gtNm(s), `700 ${px}px Cinzel`) > w - 2 ? `<span class="g2-sn">${gtNm(s)}</span>` : gtNm(s);   // a name in w pixels, in the narrow letters if it needs them
 function g2SeatsHTML(){
-  const gap = innerWidth < 360 ? 3 : 5, cw = (Math.min(600, innerWidth) - 20 + gap) / S.seats.length - gap, big = `700 ${S.seats.length < 5 ? 14 : 12}px Cinzel`, small = S.seats.some(s => g2Wide(gtNm(s).toUpperCase(), big) > cw - 4);
+  const gap = innerWidth < 360 ? 3 : 5, cw = (($('#app') ? $('#app').clientWidth : Math.min(600, innerWidth)) - 20 - crPx() + gap) / S.seats.length - gap, big = `700 ${S.seats.length < 5 ? 14 : 12}px Cinzel`, small = S.seats.some(s => g2Wide(gtNm(s).toUpperCase(), big) > cw - 4);
   const xs = S.seats.length > 4 && S.seats.some(s => g2Wide(gtNm(s), g2Small) - gtNm(s).length * .2 > cw);
   const vs = gtui.vs, n = S.seats.length, L = vs && EG.left(S, vs), R = vs && EG.right(S, vs);
   const flags = S.seats.some(s => g2Flags(s)), chips = g2Order().map(s => {
@@ -1527,11 +1531,11 @@ function g2DiscSheet(){
 }
 
 // ---------- the table device: every city side by side, only what is in the open ----------
-function g2TableHTML(){
+function g2TableHTML(hd){
   const n = S.seats.length, ord = [S.seats[0]], step = s => S.age === 2 ? EG.right(S, s) : EG.left(S, s); while(ord.length < n) ord.push(step(ord[ord.length - 1]));
   const pass = S.phase === 'over' ? '<span>The final count is in.</span>' : `<span class="gx-order">${S.phase === 'draft' ? 'Notables' : 'Hands'} pass to the ${S.age === 2 ? 'right' : 'left'}: ${ord.concat(ord[0]).map(s => `<b>${gtNm(s)}</b>`).join('<i>\u2192</i>')}</span>`;
-  return `<div class="gx-pass">${ic('gtpass', S.age === 2 ? 'flip' : '')}${pass}<button class="pill ghost" data-act="gtdisc">Discards (${S.discard.length})</button>${S.last && Object.keys(S.last).length ? '<button class="pill ghost" data-act="gtrecap">Last round</button>' : ''}</div>
-   ${g2WorkHTML()}<div class="gx-tg g2-tg gx-t${n} ${n > 4 ? 'g2-t67' : ''}">${S.seats.map(g2PanelHTML).join('')}</div>`;
+  return `<div class="head guard">${hd || ''}<div class="gx-pass">${ic('gtpass', S.age === 2 ? 'flip' : '')}${pass}<button class="pill ghost" data-act="gtdisc">Discards (${S.discard.length})</button>${S.last && Object.keys(S.last).length ? '<button class="pill ghost" data-act="gtrecap">Last round</button>' : ''}</div>
+   ${g2WorkHTML()}</div><div class="gx-tg g2-tg gx-t${n} ${n > 4 ? 'g2-t67' : ''}">${S.seats.map(g2PanelHTML).join('')}</div>`;
 }
 function g2LastText(s){
   const r = S.last && S.last[s], c = r && CARDS[r.c]; if(!r || !r.act) return '';
@@ -1626,7 +1630,7 @@ document.head.insertAdjacentHTML('beforeend', `<style id="g2-css">
 .g2-work.done{box-shadow:inset 0 0 0 1.5px #5fe08a}
 .g2-pips{display:flex;gap:4px;justify-content:center;margin:2px 0 3px}
 .g2 .gx-sec{margin:6px 2px 2px;align-items:center}.g2 .gx-sec h2{font-size:18px}
-.g2-hand{gap:7px;margin:2px 0 8px;--cw:calc((min(100vw,600px) - 41px)/4)}.g2-hand.c3{grid-template-columns:repeat(3,var(--cw));justify-content:center}.g2-hand.c2{grid-template-columns:repeat(2,var(--cw));justify-content:center}.g2-hand.c5{grid-template-columns:repeat(6,calc((var(--cw) - 7px)/2));justify-content:center}.g2-hand.c5>*{grid-column:span 2}.g2-hand.c5>:nth-child(4){grid-column:2/span 2}
+.g2-hand{gap:7px;margin:2px 0 8px;--cw:calc((min(100vw,var(--wrapw,600px)) - 41px)/4)}.g2-hand.c3{grid-template-columns:repeat(3,var(--cw));justify-content:center}.g2-hand.c2{grid-template-columns:repeat(2,var(--cw));justify-content:center}.g2-hand.c5{grid-template-columns:repeat(6,calc((var(--cw) - 7px)/2));justify-content:center}.g2-hand.c5>*{grid-column:span 2}.g2-hand.c5>:nth-child(4){grid-column:2/span 2}
 .g2-hand .card{aspect-ratio:1/1.3;border-radius:9px;background:linear-gradient(180deg,#fdf7e6,#ecdcb6);display:flex;flex-direction:column}
 .g2-hand .card .band{height:21%;flex:none;align-items:center;padding:0 4%;flex-wrap:nowrap;overflow:hidden}
 .g2-hand .card .band .ic{width:.95em;height:.95em}.g2-hand .card .band.many .ic{width:.74em;height:.74em}.g2-hand .card .band.max .ic{width:.62em;height:.62em}
@@ -1724,4 +1728,8 @@ table.g2-sctab th:not(.lb){font-size:13px;letter-spacing:0;text-overflow:clip}ta
 .g2-tp .g2-stages{margin-top:2px;gap:4px}.g2-tp .g2-stages .wmini{min-height:44px;padding:3px 5px}
 @media (max-width:359px){.g2-hand{--cw:calc((100vw - 38px)/4);gap:6px}.g2-seats{gap:9px 3px}.g2-seat .n{font-size:10.5px;padding:3px 1px 0}.g2-seat .v{gap:0}.g2-seat .v .coin{font-size:11px}.g2-seat .v .vp{font-size:12px}.g2-work .g2-pic{width:62px}.g2-pass{font-size:13px}.g2-ntb .g2-pic{height:60px}.g2-ntb p{font-size:13px}.g2-pass .gx-link{white-space:normal;max-width:52px;line-height:1.1}}
 @media (max-width:359px){.g2-ntb .g2-pic{height:48px}.g2-ntb b{font-size:14px}.g2-ntb .p,.g2-ntb p{font-size:12.5px;line-height:1.2}.g2-ntb .tx{padding:4px 7px 6px}.g2-seat .g2-pic{height:18px}.g2-work{min-height:44px;margin-bottom:2px}.g2-work .g2-pic{width:58px}.g2-hand .card{aspect-ratio:1/1.17}.g2-hand .card .ei.two{font-size:.68em;padding-top:14px}.g2 .gx-sec h2{font-size:16px}.g2 .gx-sec .mini{font-size:12px}.g2 .gx-sec{margin:2px 2px 0}.g2-hand{gap:6px}table.g2-sctab .lb{width:33%}table.g2-sctab td:first-child{font-size:13px}table.g2-sctab.many .lb{width:29%}table.g2-sctab.many td:first-child{font-size:12px;letter-spacing:-.2px}table.g2-sctab.many td{font-size:14px}}
+/* Pocket Table on an iPhone Duo: the pass-the-device screen starts below the clock corner when its middle reaches it (games-ios/docs/LAYOUT.md) */
+.gx-gate{padding-top:max(calc(60px + env(safe-area-inset-top)),min(var(--sbox-h,0px),calc(max(0px,var(--sbox-r,0px) - max(14px,(100vw - 520px) / 2)) * 999)))}
+/* big screens: the hand beside the city (.pg, from 900px), its cards sized by their column */
+@media (min-width:900px){.pg-a .gx-hand{--cw:calc((100cqw - 24px)/4)}.pg-a .g2-hand{--cw:calc((100cqw - 21px)/4)}}
 </style>`);

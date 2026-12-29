@@ -25,6 +25,8 @@ IDEA: an inlaid game table of Egyptian-blue faience with gilded meander borders;
 PICTURE: the card pyramid itself, glowing where you can play, with the conflict track and cities around it.
 COLOUR and TYPE: Egyptian blue ground, gold inlay, terracotta accent; classic card colours. Cinzel titles, Alegreya Sans body.
 LAYOUT: one phone-first column (max 600px): rival city, conflict track, tokens, coach, pyramid, your city, turn bar.
+  From 900px wide (an open iPhone Duo, iPads, computers) two columns: the pyramid (or the Grand table's hand) beside the cities.
+  In Pocket Table on an iPhone Duo nothing tappable goes under the clock in the top right corner (--sbox-*, --cr).
 */
 :root{color-scheme:light dark;
 --bg:light-dark(#1f4b7c,#0f2643);--bg2:light-dark(#173c66,#0a1b31);--deep:light-dark(#122f52,#07142a);
@@ -41,7 +43,11 @@ body{color:var(--ink);font:16px/1.45 "Alegreya Sans",system-ui,sans-serif;overfl
 html,body,*{touch-action:manipulation}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
 button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--gold2);outline-offset:2px}
-.wrap{max-width:600px;margin:0 auto;padding:0 10px 96px;position:relative}
+.wrap{max-width:var(--wrapw);margin:0 auto;padding:0 10px 96px;position:relative}
+/* Pocket Table on an iPhone Duo: the clock and wifi sit in the top right corner, --sbox-r wide and --sbox-h tall (0 everywhere
+   else; games-ios/docs/LAYOUT.md). --cr is how far the right edge of the page's column reaches into it. On body, so that a
+   wider column (the table device, big screens) counts. */
+body{--wrapw:600px;--cr:max(0px,calc(var(--sbox-r,0px) - max(0px,(100vw - var(--wrapw)) / 2) - 10px))}
 .meander{height:12px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='24' height='12'%3E%3Cpath d='M0 11h4V3h12v6h-6V6h-2v5h16' fill='none' stroke='%23e5b44f' stroke-width='1.6'/%3E%3C/svg%3E") repeat-x center/24px 12px;opacity:.75}
 h1,h2,h3,.cin{font-family:Cinzel,serif;letter-spacing:.02em}
 .ic{width:1.15em;height:1.15em;vertical-align:-.22em;flex:none}
@@ -53,6 +59,8 @@ h1,h2,h3,.cin{font-family:Cinzel,serif;letter-spacing:.02em}
 .sci svg{width:85%;height:85%}
 /* top bar */
 .top{display:flex;align-items:center;gap:8px;padding:10px 0 6px;position:sticky;top:0;z-index:30;background:linear-gradient(var(--bg2) calc(100% - 8px),transparent)}
+/* the top bar and the rows under it keep clear of the corner; .guard also makes what follows start below it (72px: the bar and its border) */
+.top,.head,.rv{padding-right:var(--cr)}.head.guard{min-height:min(max(0px,calc(var(--sbox-h,0px) - 72px)),calc(var(--cr) * 999))}
 .top h1{font-size:17px;margin:0;flex:1;min-width:0;line-height:1.1}.top h1 small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:500 13px "Alegreya Sans";color:var(--dim);letter-spacing:0}
 .iconbtn{width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:rgba(255,255,255,.07);box-shadow:inset 0 0 0 1px var(--line)}
 .iconbtn svg{width:22px;height:22px}
@@ -168,11 +176,14 @@ h1,h2,h3,.cin{font-family:Cinzel,serif;letter-spacing:.02em}
 /* sheets & modals */
 .scrim{position:fixed;inset:0;z-index:60;background:rgba(5,12,25,.55);display:flex;align-items:flex-end;justify-content:center;animation:fade .2s}
 .scrim.center{align-items:center;padding:16px}
+/* a pop-up that reaches the corner starts below it (--scr: how far its sheet reaches into the corner) */
+.scrim{--scr:max(0px,calc(var(--sbox-r,0px) - max(0px,(100vw - 600px) / 2)));--sct:min(var(--sbox-h,0px),calc(var(--scr) * 999));padding-top:var(--sct)}
+.scrim.center{--scr:max(0px,calc(var(--sbox-r,0px) - max(16px,(100vw - 440px) / 2)));padding-top:max(16px,var(--sct))}
 @keyframes fade{from{opacity:0}}
-.sheet{width:100%;max-width:600px;max-height:88vh;overflow:auto;background:var(--paper);color:var(--pink);border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.9,.3,1.1);box-shadow:0 -10px 30px rgba(0,0,0,.4)}
-.scrim.center .sheet{border-radius:20px;max-width:440px}
+.sheet{width:100%;max-width:600px;max-height:min(88vh,calc(100vh - var(--sct,0px)));overflow:auto;background:var(--paper);color:var(--pink);border-radius:20px 20px 0 0;padding:16px 16px calc(20px + env(safe-area-inset-bottom));animation:up .28s cubic-bezier(.2,.9,.3,1.1);box-shadow:0 -10px 30px rgba(0,0,0,.4)}
+.scrim.center .sheet{border-radius:20px;max-width:440px;max-height:min(88vh,calc(100vh - 16px - max(16px,var(--sct,0px))))}
 @keyframes up{from{transform:translateY(40px);opacity:.4}}@keyframes tup{from{transform:translate(-50%,40px);opacity:.4}}
-.scrim ~ .toast{bottom:auto;top:calc(10px + env(safe-area-inset-top));animation:tdn .3s}@keyframes tdn{from{transform:translate(-50%,-40px);opacity:.4}}   /* a sheet is open: keep its buttons clear */
+.scrim ~ .toast{bottom:auto;top:calc(10px + env(safe-area-inset-top));animation:tdn .3s;left:calc(50% - var(--sbox-r,0px) / 2);width:min(560px,calc(100% - 24px - var(--sbox-r,0px)))}@keyframes tdn{from{transform:translate(-50%,-40px);opacity:.4}}   /* a sheet is open: keep its buttons clear */
 .sheet h2{margin:0 0 4px;font-size:22px;line-height:1.1}
 .sheet h3{margin:16px 0 6px;font-size:15px;color:#7a4a00}
 .sheet p{margin:6px 0}
@@ -218,6 +229,8 @@ table.score tr.tot td{font-weight:800;font-size:18px;border-bottom:0}
 .banner h2{font-size:26px}
 /* home */
 .home{text-align:center;padding:10px 0 40px}
+/* the screens with no top bar (a lobby, Update needed): as wide as on a phone, and clear of an iPhone Duo's clock corner */
+.home:not(.homew){--wrapw:600px;--cr:max(0px,calc(var(--sbox-r,0px) - max(0px,(100vw - var(--wrapw)) / 2) - 10px));max-width:var(--wrapw);margin-left:auto;margin-right:auto;padding-right:var(--cr)}
 .approw{text-align:left;margin:0 0 8px}
 .apphome{padding:6px 14px;min-height:34px;border-radius:999px;background:rgba(255,255,255,.08);color:var(--gold2);font-weight:700;font-size:14px;box-shadow:inset 0 0 0 1px var(--line)}
 .home svg.hero{width:100%;max-width:440px;height:auto;display:block;margin:0 auto}
@@ -241,9 +254,9 @@ table.score tr.tot td{font-weight:800;font-size:18px;border-bottom:0}
 .toast{position:fixed;left:50%;transform:translateX(-50%);bottom:84px;z-index:70;width:min(560px,calc(100% - 24px));background:#2b2014;color:var(--ink);border-radius:16px;padding:12px 14px;box-shadow:0 10px 30px rgba(0,0,0,.5);animation:tup .3s;font-size:15px;box-shadow:inset 0 0 0 1.5px var(--gold),0 10px 30px rgba(0,0,0,.5)}
 .toast b{color:var(--gold2);font-family:Cinzel,serif}
 .toast .tx{display:flex;gap:10px;align-items:flex-start}.toast button{margin-left:auto;flex:none}
-.gate{position:fixed;inset:0;z-index:75;background:radial-gradient(circle at 50% 40%,var(--bg),var(--deep));display:grid;place-items:center;text-align:center;padding:20px}
+.gate{position:fixed;inset:0;z-index:75;background:radial-gradient(circle at 50% 40%,var(--bg),var(--deep));display:grid;place-items:center;text-align:center;padding:20px;padding-top:max(20px,min(var(--sbox-h,0px),calc(max(0px,var(--sbox-r,0px) - 20px) * 999)))}
 .gate h2{font-size:30px;color:var(--gold2);margin:10px 0}
-.recap{position:fixed;left:50%;transform:translateX(-50%);top:70px;z-index:72;width:min(560px,calc(100% - 20px));background:var(--paper);color:var(--pink);border-radius:18px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.55),inset 0 0 0 2px var(--gold);animation:recapIn .45s cubic-bezier(.2,1.2,.4,1);cursor:pointer;text-align:left;max-height:70vh;overflow:auto}
+.recap{position:fixed;left:50%;transform:translateX(-50%);top:max(70px,calc(min(var(--sbox-h,0px),calc(max(0px,var(--sbox-r,0px) - max(10px,(100vw - 560px) / 2)) * 999)) + 6px));z-index:72;width:min(560px,calc(100% - 20px));background:var(--paper);color:var(--pink);border-radius:18px;padding:12px 14px;box-shadow:0 14px 40px rgba(0,0,0,.55),inset 0 0 0 2px var(--gold);animation:recapIn .45s cubic-bezier(.2,1.2,.4,1);cursor:pointer;text-align:left;max-height:70vh;overflow:auto}
 .recap.ingate{position:relative;left:auto;top:auto;transform:none;margin:0 auto 18px;cursor:default;width:min(520px,100%)}
 @keyframes recapIn{from{transform:translate(-50%,-30px) scale(.9);opacity:0}}
 .recap.ingate{animation:pop .45s ease-out}
@@ -335,7 +348,7 @@ body.table .xs{max-width:680px;margin-left:auto;margin-right:auto}
 body.table .home{max-width:600px;margin:0 auto}
 body.table .city.me{cursor:pointer}
 body.table .tcL .recap{margin:8px 0;width:100%;z-index:0;box-shadow:inset 0 0 0 1.5px var(--gold)}
-@media (min-width:700px){body.table .wrap{max-width:1000px}body.table .turnbar .in{max-width:760px}
+@media (min-width:700px){body.table{--wrapw:1000px}body.table .turnbar .in{max-width:760px}
 body.table .tduel{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 12px;align-items:start}
 body.table .tcA{grid-area:1/1}body.table .tcB{grid-area:1/2}body.table .tcM{grid-area:2/1/3/3}body.table .tcL{grid-area:3/1/4/3}
 body.table .tduel .tbs{display:grid;grid-template-columns:repeat(auto-fill,minmax(116px,1fr));gap:4px;margin-top:8px}
@@ -343,10 +356,20 @@ body.table .tduel .crow3>span:first-child{display:none}body.table .tokens{justif
 body.table .track{max-width:680px;margin-left:auto;margin-right:auto}}
 @media (min-width:700px) and (max-width:979px),(min-width:980px) and (orientation:portrait){body.table .tcL .recap{display:flex;flex-wrap:wrap;gap:4px 14px;align-items:center;padding:8px 14px}
 body.table .tcL .rrow{display:flex;flex-wrap:wrap;gap:4px 8px;align-items:center;margin:0;padding:0;border:0}body.table .tcL .rname{margin:0}body.table .tcL .rprod{display:none}}
-@media (min-width:980px) and (orientation:landscape){body.table .wrap{max-width:1360px}
+@media (min-width:980px) and (orientation:landscape){body.table{--wrapw:1360px}
 body.table .tduel{grid-template-columns:minmax(250px,1fr) minmax(0,2.1fr) minmax(250px,1fr);grid-template-rows:auto 1fr}
 body.table .tcA{grid-area:1/1}body.table .tcM{grid-area:1/2/3/3}body.table .tcB{grid-area:1/3}body.table .tcL{grid-area:2/1}body.table .tcL.B{grid-area:2/3}
 body.table .tduel .wrow,body.table .tduel .xpps{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* the table device's first city in the corner: one above the other below 700px, side by side above */
+@media (max-width:699px){body.table .tcA{padding-right:var(--cr)}}@media (min-width:700px){body.table .tcB{padding-right:var(--cr)}}
+/* big screens (an open iPhone Duo, iPads, computers): wider; from 900px the board in two columns (body.pgw, drawn by render),
+   the home screen in two */
+@media (min-width:760px){body{--wrapw:720px}}
+@media (min-width:900px){body{--wrapw:1180px}
+ .pg{display:grid;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr);gap:0 24px;align-items:start}.pg-a{container-type:inline-size}
+ body.pgw .turnbar .in{max-width:920px}
+ .homew{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:auto 1fr;grid-template-areas:"l r" "g r";gap:0 32px;align-items:start;padding-top:14px}
+ .homew .hl{grid-area:l}.homew .hr{grid-area:r;padding-right:var(--cr)}.homew .hg{grid-area:g}.homew .hr>.panel:first-child{margin-top:0}.homew .hg>.panel{margin-top:4px!important}}
 </style>
 </head>
 <body>
@@ -1695,7 +1718,13 @@ const RM = matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // ---------- prefs (this device only) ----------
 const LS = {get(k,d){ try{ const v=localStorage.getItem('marvels.'+k); return v==null?d:JSON.parse(v); }catch(e){ return d; } },
-            set(k,v){ try{ localStorage.setItem('marvels.'+k, JSON.stringify(v)); }catch(e){} }};
+            set(k,v){ try{ localStorage.setItem('marvels.'+k, JSON.stringify(v)); }catch(e){} if(k==='games') soonTell(); }};
+// Pocket Table lists every game in progress on its home page: ?applist=1 only tells it, then stops (no writes, no
+// connecting, sound or drawing). So this comes before anything else the page sets up.
+if (/[?&]applist=1/.test(location.search)) {
+  tellOngoing(LS.get('games', {}) || {});
+  throw new Error('applist: the list is told, nothing else runs');
+}
 const prefs = Object.assign({coach:true, flip:true, gate:true, recap:true, flash:true, alerts:false, seats:{}, seen:{}}, LS.get('prefs',{}));
 function alertId(){ let id=LS.get('alertId',null); if(!/^[0-9a-z]{8}$/.test(id||'')){ const r=crypto.getRandomValues(new Uint8Array(8)); id=[...r].map(x=>(x%36).toString(36)).join(''); LS.set('alertId',id); } return id; }
 const myAlert = () => prefs.alerts ? alertId() : null;
@@ -1896,11 +1925,12 @@ function coachContent(){
 // ---------- rendering ----------
 function render(prev){
   const app=$('#app'); nearRelabel(); document.body.classList.toggle('table', !!(G && G.table && !ui.home)); document.body.classList.toggle('xgame', !!(S && S.x && S.phase!=='draft' && !ui.home));
+  ui.wide=wideNow(); document.body.classList.toggle('pgw', !!(ui.wide && G && S && !ui.home && !G.table && !G.newer));
   if(G && G.kind==='g' && !ui.home){ if(!G.started || !S) app.innerHTML=gLobbyHTML(); else gRender(prev); keepStill(app); renderLayer(); return; }   // grand table
   if(!S || ui.home){ app.innerHTML=homeHTML(); renderLayer(); return; }
   if(G.newer){ app.innerHTML=newerHTML(); renderLayer(); return; }
   if(prev && prev.id===S.id && prev.age===S.age && prev.phase!=='draft') ui.prevRects=captureRects(); else ui.prevRects=null;
-  const vs=viewSeat(), os=E.opp(vs), slim=ui.slim=xSlim(); document.body.classList.toggle('slim', slim);
+  const vs=viewSeat(), os=E.opp(vs), slim=ui.slim=xSlim(), wf=ui.wf=wideFold(); document.body.classList.toggle('slim', slim);
   const top=`<header class="top"><button class="iconbtn" data-act="menu" aria-label="Menu">${ic('menu')}</button>
     <h1>Marvels<small>${S.phase==='draft'?'Wonder draft':S.phase==='over'?'Game over':S.phase==='meet'?'Notables':S.phase==='hire'?'Before Age '+ROM[S.X.hire.age]:'Age '+ROM[S.age]} · ${modeLabel()}</small></h1>
     ${syncHTML()}<button class="iconbtn" data-act="rules" aria-label="Rules">${ic('book')}</button></header><div class="meander"></div>`;
@@ -1910,11 +1940,14 @@ function render(prev){
   else if(S.phase==='hire') mid=xHireHTML();
   else mid=`<div class="boardhead"><h2 class="cin">Age ${ROM[S.age]}</h2><span class="mini">${S.slots.filter(s=>!s.t).length} cards left · ${S.built}/7 wonders</span>
       <button data-act="discards">Discards (${S.discard.length})</button></div><div id="pyr">${S.slots.map((s,i)=>s.t?'':cardHTML(s,i)).join('')}</div>`;
-  if(G.table) app.innerHTML = top + bannersHTML() + `<div class="tduel"><div class="tcA">${cityHTML('A',true)}</div><div class="tcM">${trackHTML('A')}${tokensHTML()}${xStrips('A')}${mid}</div><div class="tcB">${cityHTML('B',true)}</div>${ui.tlast?`<div class="tcL ${ui.tlast.by||''}">${recapHTML(ui.tlast,true)}</div>`:''}</div>`;
-  else app.innerHTML = top + bannersHTML() + (slim?xFoldHTML(os):cityHTML(os,false)) + trackHTML(vs) + tokensHTML() + xStrips(vs) + coachHTML() + mid + cityHTML(vs,true) + `<div class="meander" style="margin-top:12px"></div>`;
+  if(G.table) app.innerHTML = top + `<div class="head">${bannersHTML()}</div><div class="tduel"><div class="tcA">${cityHTML('A',true)}</div><div class="tcM">${trackHTML('A')}${tokensHTML()}${xStrips('A')}${mid}</div><div class="tcB">${cityHTML('B',true)}</div>${ui.tlast?`<div class="tcL ${ui.tlast.by||''}">${recapHTML(ui.tlast,true)}</div>`:''}</div>`;
+  // a big screen: the pyramid on the left, both cities and everything else on the right (the rival's city clear of the corner)
+  else if(ui.wide) app.innerHTML = top + `<div class="head">${bannersHTML()}</div><div class="pg"><div class="pg-a">${mid}</div><div class="pg-b"><div class="rv">${wf?xFoldHTML(os):cityHTML(os,false)}</div>${trackHTML(vs) + tokensHTML() + xStrips(vs) + cityHTML(vs,true) + coachHTML()}</div></div><div class="meander" style="margin-top:12px"></div>`;
+  else app.innerHTML = top + `<div class="head guard">${bannersHTML()}${slim?xFoldHTML(os)+trackHTML(vs):cityHTML(os,false)}</div>` + (slim?'':trackHTML(vs)) + tokensHTML() + xStrips(vs) + coachHTML() + mid + cityHTML(vs,true) + `<div class="meander" style="margin-top:12px"></div>`;
   layoutPyr(); keepStill(app);
   renderLayer();
   if(slim){ layoutPyr(); xReveal(); }
+  else if(ui.wide) layoutPyr();          // (now that the turn bar is there to measure against)
   safely('effects',()=>runFx(prev));
 }
 // The coach and the table's "last turn" box: redrawn with the same words, they don't make a second entrance.
@@ -1996,14 +2029,20 @@ function layoutPyr(){
   const el=$('#pyr'); if(!el||!S||!S.slots.length) return;
   const rows=Math.max(...S.slots.map(s=>s.r))+1, W=el.clientWidth, u=W/12.3;
   // on the table device: as big as the screen has room for, "last turn" box included when that's below
-  const room=G && G.table && innerWidth>=700 ? Math.min(116, Math.max(58, (innerHeight-el.getBoundingClientRect().top-scrollY-(innerWidth>=980 && innerWidth>innerHeight?92:212))/(1.38+.787*(rows-1)))) : 92;
+  const room=G && G.table && innerWidth>=700 ? Math.min(116, Math.max(58, (innerHeight-el.getBoundingClientRect().top-scrollY-(innerWidth>=980 && innerWidth>innerHeight?92:212))/(1.38+.787*(rows-1))))
+    : ui.wide && !(G && G.table) ? Math.min(112, Math.max(58, (barTop()-14-el.getBoundingClientRect().top-scrollY)/(1.38+.787*(rows-1))))   // big screen: down to the turn bar
+    : 92;
   const cw=Math.min(2*u-4, room), ch=Math.round(cw*1.38), rh=S.x&&ui.slim?xStep(el,rows,ch):Math.round(ch*.57);
   el.style.height=(ch+(rows-1)*rh+8)+'px'; el.style.setProperty('--cw',cw+'px');
   const uu=(cw+4)/2;
   el.querySelectorAll('.card').forEach(n=>{ const s=S.slots[+n.dataset.i];
     Object.assign(n.style,{width:cw+'px',height:ch+'px',left:(W/2+(s.x-1)*uu+2)+'px',top:(s.r*rh+4)+'px',zIndex:s.r+1}); });
 }
-new ResizeObserver(()=>{ if(S && S.x && G && G.kind!=='g' && !ui.home && !!ui.slim!==xSlim()) render(); else layoutPyr(); }).observe(document.body);
+// a layout of its own for this width (or height): drawn again, just after (inside the observer it would be a loop)
+const reflow = () => !!(S && G && !ui.home && ((S.x && G.kind!=='g' && !!ui.slim!==xSlim()) || !!ui.wide!==wideNow() || (G.kind!=='g' && !!ui.wf!==wideFold())));
+new ResizeObserver(()=>{ if(reflow()) setTimeout(()=>{ if(reflow()) render(); }); else layoutPyr(); }).observe(document.body);
+// The Duo opened or shut (the clock corner moved): lay the page out again
+addEventListener('sbox', ()=>{ if(G && !ui.home) render(); else layoutPyr(); });
 function draftHTML(){
   const opts=E.draftOptions(S), a=actorNow(), mine=canAct(), step=S.draft.step, round=step<4?0:1;
   const pool=S.draft.pool.slice(round*4,round*4+4);
@@ -2023,8 +2062,8 @@ function homeHTML(){
    <rect y="186" width="440" height="24" fill="#122f52"/><path d="M0 186h440" stroke="#e5b44f" stroke-width="2"/></svg>`;
   const list=Object.values(games).sort((a,b)=>(b.updated||0)-(a.updated||0));
   const snd=SND.available();
-  return `<div class="home">${NEAR.on?'<div class="approw"><button class="apphome" data-act="apphome">\u2039 All games</button></div>':''}<div class="meander"></div>${hero}<h1 class="cin">Marvels of the Ancients</h1><p class="tag2">A duel of two civilizations across three ages.</p>
-   <div class="panel"><label for="myname" style="margin-top:0">Your name</label><input type="text" id="myname" maxlength="8" value="${esc(myName)}" placeholder="Up to 8 letters" autocomplete="off">
+  return `<div class="home homew"><div class="hl">${NEAR.on?'<div class="approw"><button class="apphome" data-act="apphome">\u2039 All games</button></div>':''}<div class="meander"></div>${hero}<h1 class="cin">Marvels of the Ancients</h1><p class="tag2">A duel of two civilizations across three ages.</p></div>
+   <div class="hr"><div class="panel"><label for="myname" style="margin-top:0">Your name</label><input type="text" id="myname" maxlength="8" value="${esc(myName)}" placeholder="Up to 8 letters" autocomplete="off">
     ${xPanel()}
     <div class="grid2"><button class="btn main" data-act="hostnet">Host online</button><button class="btn main" data-act="joinnet">Join online</button>
      ${snd?'<button class="btn alt" data-act="hostsnd">Host by sound</button><button class="btn alt" data-act="joinsnd">Join by sound</button>':''}
@@ -2039,8 +2078,8 @@ function homeHTML(){
      ${alertsHTML(true)}
     </details>
     <p class="sub" style="text-align:center;margin-bottom:0"><button data-act="primer" style="text-decoration:underline;color:#7a4a00;min-height:40px">How to play</button></p></div>
-   ${gHomePanel()}
-   ${list.length?`<div class="panel" style="margin-top:14px"><h3 class="cin" style="margin-top:0">Your games</h3>${list.map(g=>`<div class="grow"><div class="gi"><b>${g.kind==='g'?gTitle(g):esc(g.names.A)+' vs '+esc(g.names.B)}</b><span>${esc(g.sum||'')}</span><span class="sub">${g.role==='local'?'One phone':g.table?'Table \u00b7 '+NEAR.word(g.gid):(g.net.internet?NEAR.word(g.gid):'')+(g.net.internet&&g.net.sound?' + ':'')+(g.net.sound?'Sound':'')+(!g.net.internet&&!g.net.sound?'Not linked':'')} \u00b7 code <span class="code">${g.gid}</span></span></div><button class="pill" data-act="gopen" data-g="${g.gid}">Open</button><button class="pill ghost" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">\u2715</button></div>`).join('')}</div>`:''}
+   ${gHomePanel()}</div>
+   <div class="hg">${list.length?`<div class="panel" style="margin-top:14px"><h3 class="cin" style="margin-top:0">Your games</h3>${list.map(g=>`<div class="grow"><div class="gi"><b>${g.kind==='g'?gTitle(g):esc(g.names.A)+' vs '+esc(g.names.B)}</b><span>${esc(g.sum||'')}</span><span class="sub">${g.role==='local'?'One phone':g.table?'Table \u00b7 '+NEAR.word(g.gid):(g.net.internet?NEAR.word(g.gid):'')+(g.net.internet&&g.net.sound?' + ':'')+(g.net.sound?'Sound':'')+(!g.net.internet&&!g.net.sound?'Not linked':'')} \u00b7 code <span class="code">${g.gid}</span></span></div><button class="pill" data-act="gopen" data-g="${g.gid}">Open</button><button class="pill ghost" data-act="gdel" data-g="${g.gid}" aria-label="Delete game">\u2715</button></div>`).join('')}</div>`:''}</div>
   </div>`;
 }
 
@@ -2137,11 +2176,17 @@ function xCityHTML(who){
   if(X.sct.length) L.push(`<span class="xk" title="Sanctuaries">${ic('xsanct')}${X.sct.length}</span>`);
   if(X.env.length) L.push(`<span class="xk" title="Envoys">${ic('xspeaker')}${X.env.length}</span>`);
   if(X.plots.length) L.push(`<span class="xk" title="Plots">${ic('xplot')}${X.plots.length}</span>`);
-  if(ui.slim && xOn(XN) && X.ntb.length) L.push(`<span class="xk" title="Notables hired">${ic('xntb')}${X.ntb.length}</span>`);
+  if((ui.slim || ui.wf) && xOn(XN) && X.ntb.length) L.push(`<span class="xk" title="Notables hired">${ic('xntb')}${X.ntb.length}</span>`);
   return L.length?`<span class="xks">${L.join('')}</span>`:'';
 }
 
+// Big screens (an open iPhone Duo, iPads, computers) get the board in two columns (CSS: body.pgw, .pg); the table device has its own.
+const wideNow = () => innerWidth >= 900;
+// How far the page's column reaches into the iPhone Duo's clock corner, in px (the CSS's --cr; 0 everywhere else)
+function crPx(){ const b=window.__sbox||{}, a=$('#app'); if(!(+b.r) || !a) return 0; return Math.max(0, +b.r - (innerWidth - a.getBoundingClientRect().right) - 10); }
 // ---- a phone: the rival's city in one line (tap for the sheet), and the pyramid where it can be seen
+// (on a big screen too, when it is too short for everything the add-ons add: an open iPhone Duo)
+const wideFold = () => !!(wideNow() && S && S.x && G && !G.table && G.kind!=='g' && S.phase!=='draft' && innerHeight<800);
 const xSlim = () => !!(S && S.x && G && !G.table && G.kind!=='g' && S.phase!=='draft' && innerWidth<560);
 function xFoldHTML(who){
   const p=S.P[who], act=actorNow()===who, sy=E.symbols(p,S).size;
@@ -2837,12 +2882,55 @@ function summarize(g,s){
   if(g.kind==='g') return gSummary(g,s);
   try{ s=s||P.replay(g); }catch(e){ return; }
   const a=E.actor(s), n=g.names;
+  g.over = s.phase==='over'; g.act = a;
   g.sum = g.newer ? 'Set up with a newer copy of Marvels' : s.phase==='over' ? (s.winner.who==='tie'?'Finished: shared victory':`Finished: ${n[s.winner.who]} won`)
     : g.table && !g.hostSeat ? 'Looking for the game'
     : !g.mySeat && !g.table && g.role==='join' ? 'Waiting for the host\u2019s invite'
     : s.phase==='draft' ? `Drafting \u00b7 ${n[a]} to pick` : s.phase==='meet'||s.phase==='hire' ? `Notables \u00b7 ${n[a]} to choose` : `Age ${ROM[s.age]} \u00b7 ${n[a]}\u2019s turn`;
 }
 function saveStore(){ if(G && S){ G.updated=Date.now(); summarize(G,S); } LS.set('games',games); LS.set('cur', G && !ui.home ? G.gid : null); }
+// ---------- the games in progress, for the Pocket Table app's home page (op 'ongoing'; games-ios/docs/LAYOUT.md) ----------
+// Each game keeps over, and who is to move (act: a duel's seat; wait: the Grand table's people still to choose), set by
+// summarize. A game saved before those were kept is replayed once here. Only the rules (P, E, EG) and what each game keeps:
+// ?applist=1 runs this before the rest of the page is set up.
+function ongoingFacts(g){
+  if(!('over' in g)) try{
+    if(g.kind!=='g'){ const s=P.replay(g); g.over=s.phase==='over'; g.act=E.actor(s); }
+    else if(!g.started){ g.over=false; g.wait=[]; }
+    else { const s=EG.replay(Object.assign({gid:g.gid, n:g.n, names:g.names||{}, bots:g.bots||{}, created:0, moves:g.moves||{}}, g.rules===2?{rules:2, x:g.x||0, side:g.side||'r'}:{})).S;
+      g.over=s.phase==='over'; g.wait=EG.waiting(s).filter(x=>!(s.bots||{})[x]); }
+  }catch(e){ g.over=/^Finished/.test(g.sum||''); }
+  return g;
+}
+function ongoingTitle(g){
+  if(g.kind!=='g') return `${(g.names||{}).A||'Player 1'} vs ${(g.names||{}).B||'Player 2'}`;
+  const names=g.names||{}, bots=g.bots||{}, R=g.roster||{}, bot=x=>bots[x] || (R[x] && R[x].bot);
+  const seats=g.started && g.n ? EG.SEATS.slice(0,g.n) : EG.SEATS.filter(x=>names[x] || R[x]);
+  const hum=seats.filter(x=>!bot(x)).map(x=>names[x] || (R[x]||{}).n).filter(Boolean), nb=seats.filter(bot).length;
+  const t=(hum.length ? hum.join(', ') : 'Grand table') + (nb ? ` + ${nb} computer${nb>1?'s':''}` : '');
+  return g.started ? t : 'Grand table: ' + t;
+}
+function ongoingList(gs){
+  return Object.values(gs||{}).map(g=>{ try{
+    if(!g || !g.gid || g.newer) return null;
+    ongoingFacts(g);
+    if(g.over || /^Finished/.test(g.sum||'')) return null;
+    const mode = g.role==='local' ? 'One device' : g.table ? 'Table' : NEAR.has(g.gid) ? 'Nearby' : 'Online';
+    const e = {id:g.gid, title:ongoingTitle(g), detail:g.sum || (g.kind==='g' ? 'Grand table' : 'Duel'), mode, at:g.updated || g.created || 0};
+    if(mode!=='One device' && mode!=='Table' && g.mySeat && !g.oneSeat && (g.kind!=='g' || g.started)) e.turn = g.kind==='g' ? (g.wait||[]).includes(g.mySeat) : g.act===g.mySeat;
+    return e;
+  }catch(e){ return null; } }).filter(Boolean).sort((a,b)=>b.at-a.at).slice(0,20);
+}
+function tellOngoing(gs){ try{ const a = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.app; if(a) a.postMessage({op:'ongoing', list:ongoingList(gs)}); }catch(_){} }
+function soonTell(){ clearTimeout(soonTell.t); soonTell.t = setTimeout(() => tellOngoing(games), 250); }
+// The app opens one of them: as its Open button in Your games does, from whatever is showing.
+window.__openSaved = id => {
+  if(!games[id]) return false;
+  ui.sheet = null; try{ gtui.setup = null; }catch(_){}
+  if(G && G.gid===id && !ui.home){ render(); return true; }
+  if(G && !ui.home) goHome();
+  openGame(id); return true;
+};
 function decorate(N){ N.mode=(G.role==='local'||G.oneSeat)?'pass':'two'; N.names=Object.assign({},G.names); return N; }
 function makeGame(o){ const gid=o.gid||P.newGid();
   return Object.assign({created:Date.now(),updated:Date.now(),names:{A:'Player 1',B:'Player 2'},moves:[],role:'local',hostSeat:null,mySeat:null,oneSeat:null,xAt:0,hadX:false,
@@ -3300,6 +3388,7 @@ window.__MD = { get G(){ return G; }, get S(){ return S; }, get games(){ return 
     else games[g].net.internet=true;
     LS.set('games',games); openGame(g);
   } else { const o=q.get('open'); const cur=(o&&games[o])?o:LS.get('cur',null); if(cur && games[cur]) openGame(cur); else render(); }
+  tellOngoing(games);
 }
 }
 /*@@UI-END@@*/
