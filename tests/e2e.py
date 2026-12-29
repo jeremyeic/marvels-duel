@@ -739,10 +739,12 @@ APP_BRIDGE = r"""(() => {
   const h = n => ({postMessage: m => { try { window.__sent.push([n, JSON.parse(JSON.stringify(m))]); } catch (_){} }});
   window.webkit = {messageHandlers: {app: h('app'), nearby: h('nearby')}};
 })();"""
-def app_phone(browser, name, app=True):
+def app_phone(browser, name, app=True, player=''):
+    """app: with the app's bridges; player: the app's name for every game (window.__appPlayer), None for none."""
     ctx = browser.new_context(viewport=PHONE, service_workers='block')
     ctx.add_init_script(INIT); ctx.add_init_script(APP_SPY)
     if app: ctx.add_init_script(APP_BRIDGE)
+    if player is not None: ctx.add_init_script('window.__appPlayer = {name: %s};' % json.dumps(player))
     ph = Phone(ctx, name); ph.pageerrors = []
     ph.page.on('pageerror', lambda e: ph.pageerrors.append(str(e)))
     return ph
@@ -752,10 +754,13 @@ def t_app_delete(browser):
     against the computer (the last two open: home first), a game while another one is open (it stays open, untouched), an
     unknown code; ?appdelete for a Grand lobby online and one nearby (the list told once, nothing else written, connected,
     played or drawn; the same end as the ✕ in Your games), and for the game open last (the next load goes home); ?applist=1
-    writes nothing; the website ignores ?appdelete."""
+    writes nothing and tells no name; one name for every game (window.__appPlayer cleaned as the name box does, used by a
+    duel and Grand tables, the appplayer event, {op:'name'} for a typed name and once for a saved one while the app has
+    none); the website ignores ?appdelete and __appPlayer."""
     PAGE, BLANK = URL + 'index.html', URL + 'manifest.webmanifest'
     sent = lambda ph, op=None, br=None: [m[1] for m in ph.ev('window.__sent || []') if (op is None or m[1].get('op') == op) and (br is None or m[0] == br)]
     lists = lambda ph: sent(ph, 'ongoing', 'app')
+    names = lambda ph: [m.get('name') for m in sent(ph, 'name', 'app')]
     last_ids = lambda ph: [e['id'] for e in lists(ph)[-1]['list']] if lists(ph) else None
     storage = lambda ph: ph.ev('() => Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)]))')
     def seed(ph, snap): ph.page.goto(BLANK); ph.ev('s => { localStorage.clear(); for (const k in s) localStorage.setItem(k, s[k]); }', snap)
@@ -850,10 +855,33 @@ def t_app_delete(browser):
     check('app: ?appdelete for an unknown code: told once, nothing written', len(lists(B)) == 1 and storage(B) == snap and not B.ev('window.__spy.set')); B.close()
     B = app_phone(browser, 'B'); seed(B, snap); B.page.goto(PAGE + '?applist=1'); time.sleep(1.2); spy = B.ev('window.__spy')
     check('app: ?applist=1 tells the list once, with canDelete', len(lists(B)) == 1 and lists(B)[0].get('canDelete') is True and len(lists(B)[0]['list']) == 3)
-    check('app: ?applist=1 writes nothing and connects to nothing', storage(B) == snap and not spy['set'] and not spy['del'] and spy['ws'] == 0 and not spy['fetch'] and spy['sw'] == 0, spy); B.close()
-    W = app_phone(browser, 'W', app=False); seed(W, snap); W.page.goto(PAGE + '?appdelete=' + made['online']); wait(W, 'window.__MD')
+    check('app: ?applist=1 writes nothing and connects to nothing', storage(B) == snap and not spy['set'] and not spy['del'] and spy['ws'] == 0 and not spy['fetch'] and spy['sw'] == 0, spy)
+    check('app: ?applist=1 doesn\'t tell the saved name', not names(B) and json.loads(snap['marvels.name']) == 'Ann', names(B)); B.close()
+    # one name for every game (games-ios docs/LAYOUT.md section 6)
+    N = app_phone(browser, 'N', player=''); seed(N, snap); N.page.goto(PAGE); wait(N, 'window.__MD'); time.sleep(0.3)
+    check('app: the app has no name: the saved one goes to it once', names(N) == ['Ann'], names(N)); N.close()
+    N = app_phone(browser, 'N', player='Jos\u00e9 Luis'); seed(N, snap); N.page.goto(PAGE); wait(N, 'window.__MD')
+    check('app: the app\'s name, cleaned and shortened as the box does it, is the name here and saved', N.page.input_value('#myname') == 'Jose Lui' and json.loads(storage(N)['marvels.name']) == 'Jose Lui', N.page.input_value('#myname'))
+    check('app: nothing told back', not names(N), names(N))
+    N.act('hostnet'); check('app: a duel hosted now has it', N.ev('__MD.G.names[__MD.G.mySeat]') == 'Jose Lui')
+    N.ev("() => { window.__appPlayer = {name:'Bo'}; dispatchEvent(new Event('appplayer')); }")
+    check('app: appplayer during a game: saved at once, the game keeps its names', N.ev('__MD.G.names[__MD.G.mySeat]') == 'Jose Lui' and json.loads(storage(N)['marvels.name']) == 'Bo')
+    home(N); check('app: and the box shows it at home', N.page.input_value('#myname') == 'Bo')
+    N.ev("() => { window.__appPlayer = {name:'Cyd'}; dispatchEvent(new Event('appplayer')); }")
+    check('app: appplayer at home: the box changes', N.page.input_value('#myname') == 'Cyd' and json.loads(storage(N)['marvels.name']) == 'Cyd')
+    N.act('glhost'); wait(N, '__MD.G && __MD.G.kind==="g"', 5); check('app: a Grand table hosted now has it', N.ev('__MD.G.me') == 'Cyd' and N.ev('__MD.G.names.A') == 'Cyd'); home(N)
+    N.act('gtsetup'); check('app: a Grand table on one device starts with it in the first seat', N.page.input_value('[data-gtname="0"]') == 'Cyd')
+    check('app: still nothing told back', not names(N), names(N))
+    N.page.fill('#myname', 'Zo\u00eb'); N.page.locator('#myname').blur(); time.sleep(0.2)
+    check('app: a name typed in the box goes to the app, cleaned as saved', names(N) == ['Zoe'] and json.loads(storage(N)['marvels.name']) == 'Zoe', names(N))
+    N.ev("() => { const e = document.getElementById('name2'); e.value = 'Other'; e.dispatchEvent(new Event('change', {bubbles:true})); }"); N.act('local'); home(N)
+    check('app: the other player\'s name on one device isn\'t told', names(N) == ['Zoe'] and json.loads(storage(N)['marvels.name2']) == 'Other', names(N))
+    N.ev("() => { window.__appPlayer = {name:'Zoe'}; dispatchEvent(new Event('appplayer')); }"); time.sleep(0.2)
+    check('app: the app\'s answer changes nothing, no page errors', names(N) == ['Zoe'] and not N.pageerrors, (names(N), N.pageerrors[:2])); N.close()
+    W = app_phone(browser, 'W', app=False, player='Web'); seed(W, snap); W.page.goto(PAGE + '?appdelete=' + made['online']); wait(W, 'window.__MD')
     check('app: website: ?appdelete deletes nothing', W.ev('id => !!__MD.games[id]', made['online']) and made['online'] in json.loads(storage(W)['marvels.games']))
     check('app: website: the page starts as before (service worker registered: the spy works)', W.ev('window.__spy.sw') == 1)
+    check('app: website: a __appPlayer without the app changes no name', W.page.input_value('#myname') == 'Ann' and json.loads(storage(W)['marvels.name']) == 'Ann')
     check('app: website: no page errors', not W.pageerrors, W.pageerrors[:3]); W.close()
 
 TESTS = [('duel_online', lambda pw, b: t_duel_online(b)), ('old_save', lambda pw, b: None if LIVE else t_old_save(b)),

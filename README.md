@@ -27,7 +27,7 @@ Both have optional add-ons.
 - In the Pocket Table app a game can move between online and nearby at any time (Connection), and every device follows.
 - On a big screen (an open iPhone Duo, an iPad, a computer) the board takes two columns: the pyramid, or your hand at
   the Grand table, beside the cities. In the Pocket Table app every game in progress also shows on the app's home page,
-  and can be deleted there.
+  and can be deleted there; the name set on the app's home page is the player's name here too.
 - Switch modes anytime from the menu: turn internet or sound on/off, switch to one phone (the other phone watches
   live), switch back, or upgrade a pass-and-play game to two phones.
 
@@ -104,4 +104,4 @@ Tests (macOS: `jsc` is built in; the end-to-end tests need Python Playwright and
   real chirps into a fake microphone). `LIVE=https://jeremyeic.github.io/marvels-duel/` plays the published site
   through the real relay instead.
 
-Build: 20261229-0929-7733e8cb
+Build: 20261229-1110-82353135

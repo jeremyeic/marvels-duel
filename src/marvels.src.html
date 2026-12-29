@@ -1746,6 +1746,18 @@ savePrefs();
 let games = LS.get('games', {}) || {};
 let G = null, S = null, applied = 0;
 let myName = LS.get('name','');
+// Pocket Table's one name for every game (games-ios docs/LAYOUT.md section 6). The app's name, cleaned as the name box
+// cleans it, is this device's name here (duels and Grand tables), saved as its own; a name typed in the box goes to the
+// app (saveName), and a saved name goes to it once at start while it has none. On the website none of this does anything.
+const APPN = window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.app;
+const appName = () => P.cleanName(String((window.__appPlayer || {}).name || ''));
+function tellName(n){ try{ if(APPN && n) APPN.postMessage({op:'name', name:n}); }catch(_){} }
+if(APPN && window.__appPlayer){
+  if(appName()){ if(appName()!==myName){ myName=appName(); LS.set('name',myName); } }
+  else if(!window.__appPlayer.name && myName) tellName(myName);
+}
+addEventListener('appplayer', ()=>{ const n=appName(); if(!APPN || !n || n===myName) return;
+  myName=n; LS.set('name',n); const el=document.getElementById('myname'); if(el) el.value=n; });      // games already started keep their names
 const ui = {sheet:null, sel:null, gate:null, lastActor:null, overSeen:null, toastQ:[], lastFx:0, prevRects:null, home:true, joining:null, invite:null, hseat:'A', joinBox:false, soundAsk:false, quietUntil:0, quietCap:0};
 const quiet = () => Date.now() < ui.quietUntil;   // catching up after opening a game: no flash, recap, tips or buzz
 const seat = () => G && G.role!=='local' ? G.mySeat : null;
@@ -3212,7 +3224,7 @@ function refreshSync(){ const el=document.querySelector('.syncw'); if(el) el.out
 // ---------- events ----------
 function openSheet(s){ ui.sheet=s; renderLayer(); }
 function closeSheet(){ ui.sheet=null; ui.look=null; renderLayer(); }
-function saveName(){ const el=$('#myname'); if(el){ myName=P.cleanName(el.value); LS.set('name',myName); } const e2=$('#name2'); if(e2) LS.set('name2',P.cleanName(e2.value)||'Player 2'); }
+function saveName(){ const el=$('#myname'); if(el){ const was=myName; myName=P.cleanName(el.value); LS.set('name',myName); if(myName!==was) tellName(myName); } const e2=$('#name2'); if(e2) LS.set('name2',P.cleanName(e2.value)||'Player 2'); }
 // Join a game by its code: as a player, or as the table (a device with no seat).
 function joinGame(code){
   const t=!!ui.asTable; ui.asTable=false; ui.joinBox=false; let g=games[code];
@@ -3353,6 +3365,7 @@ document.addEventListener('click', ev=>{
   }
 });
 document.addEventListener('change', ev=>{
+  if(ev.target.id==='myname' && APPN) saveName();          // in the app, the new name goes to every game at once
   if(ev.target.id==='sproto') SND.setOpt('proto', ev.target.value);
   if(ev.target.id==='svol') SND.setOpt('vol', +ev.target.value);
 });
