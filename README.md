@@ -104,4 +104,4 @@ Tests (macOS: `jsc` is built in; the end-to-end tests need Python Playwright and
   real chirps into a fake microphone). `LIVE=https://jeremyeic.github.io/marvels-duel/` plays the published site
   through the real relay instead.
 
-Build: 20261229-1110-82353135
+Build: 20261230-0220-427643bb

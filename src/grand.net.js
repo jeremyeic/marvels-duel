@@ -506,7 +506,8 @@ function gLobbyHTML(){
     ${!host && g.out && !g.mySeat && !full?'<div class="actions"><button class="btn main" data-act="glseat">Ask for a seat again</button></div>':''}
     ${g.net.sound?`<div class="actions"><button class="btn alt" data-act="glchirp">${host?'Chirp the invite again':'Ask again by sound'}</button></div>`:''}
     <div class="actions" style="grid-template-columns:1fr 1fr"><button class="btn alt" data-act="link">Connection</button><button class="btn alt" data-act="glleave">${host?'Cancel table':'Leave'}</button></div>${host||g.mySeat||!g.table?'':'<p class="sub" style="text-align:center;margin-bottom:0">This device is the table: it takes no seat.</p>'}</div>
-    <p class="sub" style="text-align:center">${humans.length} ${humans.length===1?'person':'people'} \u00b7 ${seated.length-humans.length} computer${seated.length-humans.length===1?'':'s'}</p></div>`;
+    <p class="sub" style="text-align:center">${humans.length} ${humans.length===1?'person':'people'} \u00b7 ${seated.length-humans.length} computer${seated.length-humans.length===1?'':'s'}</p>
+    <p class="sub" style="text-align:center;margin-bottom:0"><button data-act="report" style="text-decoration:underline;color:var(--gold2);min-height:40px">Report a problem</button></p></div>`;
 }
 
 // ---------- sheets: connection, which player are you ----------

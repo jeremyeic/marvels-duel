@@ -745,7 +745,7 @@ function gtMenuHTML(){
     <button class="btn alt" data-act="gtrecap">Last round</button><button class="btn alt" data-act="gtwars" ${S.wars && Object.keys(S.wars).length ? '' : 'disabled'}>Last battles</button>
     <button class="btn alt" data-act="gtlog">Game log</button><button class="btn alt" data-act="gtdisc">Discards</button>
     <button class="btn alt" data-act="gtrules">Rules</button><button class="btn alt" data-act="gtprimer">How to play</button></div>
-   <div class="actions">${G.table ? '' : '<button class="btn alt" data-act="gtrematch">Rematch: new table, same players</button>'}<button class="btn alt" data-act="home">Home: all games</button></div>`;
+   <div class="actions">${G.table ? '' : '<button class="btn alt" data-act="gtrematch">Rematch: new table, same players</button>'}<button class="btn alt" data-act="home">Home: all games</button><button class="btn alt" data-act="report">Report a problem</button></div>`;
 }
 function gtRulesHTML(){
   if(g2()) return g2RulesHTML();

@@ -11,6 +11,7 @@ on a Mac under heavy load the phones notice a busy room too late and their chirp
 plays the same room in fake time, and is the one to go by then;
 grand_sound_real feeds real ggwave chirps to a fake microphone (needs the ggwave script from cdn.jsdelivr.net).
 app_delete: Pocket Table's list of games in progress and deleting from it, with stand-ins for the app's bridges.
+report: Report a problem (from home, both menus and the Grand lobby) sent to the mock relay, kept while it is down, and in the app.
 """
 import json, os, random, struct, subprocess, sys, tempfile, threading, time, shutil
 from http.server import ThreadingHTTPServer, SimpleHTTPRequestHandler
@@ -884,7 +885,139 @@ def t_app_delete(browser):
     check('app: website: a __appPlayer without the app changes no name', W.page.input_value('#myname') == 'Ann' and json.loads(storage(W)['marvels.name']) == 'Ann')
     check('app: website: no page errors', not W.pageerrors, W.pageerrors[:3]); W.close()
 
-TESTS = [('duel_online', lambda pw, b: t_duel_online(b)), ('old_save', lambda pw, b: None if LIVE else t_old_save(b)),
+RSHOTS = os.environ.get('RSHOTS')        # a folder for two pictures of the sheet at 393x852, if wanted
+def t_report(browser):
+    """Report a problem (games-ios docs/LAYOUT.md 7): from home, the duel's menu, the Grand table's menu and its lobby; with a
+    picture; unticked; recent errors; keys stay in the sheet; refused, kept while offline and sent later; and in the app."""
+    RELAY.reports.clear(); RELAY.report_status = 0
+    try: _t_report(browser)
+    finally: RELAY.report_status = 0; RELAY.come_up()
+def _t_report(browser):
+    ph = new_phone(browser, 'Ann'); J = ph.ev; L = ph.page.locator
+    sheet = lambda: L('#report-sheet')
+    say = lambda: J('() => { const h = document.querySelector("#report-sheet"); return h && h.shadowRoot ? h.shadowRoot.querySelector(".say").textContent : null; }')
+    queue = lambda: json.loads(J("() => localStorage.getItem('report.queue.v1')") or '[]')
+    def send(text): L('#report-sheet textarea').fill(text); L('#report-sheet .go').click()
+    def got(n, t=8):
+        t0 = time.time()
+        while time.time() - t0 < t and len(RELAY.reports) < n: time.sleep(0.1)
+        return len(RELAY.reports) >= n
+    def gone(): return wait(ph, '!document.querySelector("#report-sheet")', 5)
+    def menu():          # the duel's or the Grand table's menu, then Report a problem in it
+        ph.click('header [data-act=menu], header [data-act=gtmenu]'); ph.click('#layer .scrim [data-act=report]')
+    build = J('() => document.querySelector("meta[name=build]").content')
+    # home
+    ph.click('.home [data-act=report]')
+    check('report: the home screen opens the sheet', sheet().count() == 1 and L('#report-sheet h2').inner_text() == 'Report a problem')
+    check('report: Send waits for words', L('#report-sheet .go').is_disabled())
+    L('#report-sheet input[type=file]').set_input_files(os.path.join(ROOT, 'icon-512.png'))
+    ph.page.wait_for_function('() => { const i = document.querySelector("#report-sheet").shadowRoot.querySelector(".pic img"); return i && !i.hidden; }')
+    send('The home screen looks odd'); ok = got(1); r = RELAY.reports[0] if ok else {}
+    check('report: from home it reaches the relay', ok and r.get('game') == 'marvels' and r.get('where') == 'web' and r.get('text') == 'The home screen looks odd', {k: r.get(k) for k in ('game', 'where', 'text')})
+    check('report: with the build, the screen and the picture', r.get('build') == build and r.get('device', {}).get('w') == PHONE['width'] and (r.get('shot') or '').startswith('data:image/jpeg') and len(r['shot']) < 600000, (r.get('build'), build, len(r.get('shot') or '')))
+    st = r.get('state') or {}
+    check('report: at home the state says so', st.get('home') is True and st.get('game') is None and st.get('kind') is None and 'prefs' in st, st)
+    check('report: the sheet closes after "Sent"', gone())
+    # a duel on one device, from the menu: the menu closes first, the game goes with it
+    ph.click('[data-act=local]'); ph.act('close'); J(DUEL_MOVE); time.sleep(0.3)
+    if L('#layer [data-act=gateok]').count(): ph.click('#layer [data-act=gateok]')
+    menu(); check('report: the duel\u2019s menu closes, the sheet opens', sheet().count() == 1 and J('() => __MD.ui.sheet') is None)
+    ph.page.keyboard.press('Escape'); check('report: Escape closes it', sheet().count() == 0)
+    menu(); L('#report-sheet .no').click(); check('report: and so does Cancel', sheet().count() == 0)
+    keep = J('() => [__MD.G.sentA === undefined ? null : __MD.G.sentA, __MD.G.sndLast || null]')
+    J("() => { const G = __MD.G; G.alertIds = {B: 'alrt7k2q'}; G.xtest = {deep: [{nonce: 'nnc4w8', nonces: ['nnc5'], alertId: 'alrt9z', alertTopic: 'tp1', pushToken: 'ptk1', deviceToken: 'dtk1'}]};"
+      "  G.sentA = 'mine3333'; G.sndLast = ['N' + G.gid + 'x', 'J' + G.gid + 'Bo\\nA' + G.gid + 'Bmine3333\\nM' + G.gid + '0a']; }")
+    menu(); send('A move went wrong'); ok = got(2); r = RELAY.reports[1] if ok else {}
+    J('k => { const G = __MD.G; delete G.alertIds; delete G.xtest; if (k[0] === null) delete G.sentA; else G.sentA = k[0]; if (k[1] === null) delete G.sndLast; else G.sndLast = k[1]; }', keep)
+    st = r.get('state') or {}; g = st.get('game') or {}; dump = json.dumps(st)
+    check('report: no seat or alert secrets in it, at any depth', ok and 'xtest' in g and not any(k in dump for k in ('alertIds', 'nonce', 'alertId', 'alertTopic', 'pushToken', 'deviceToken', 'alrt7k2q', 'nnc4w8', 'ptk1')), g.get('xtest'))
+    check('report: nor this device\u2019s own alert id (sentA, or an A line among the last chirps)', ok and 'mine3333' not in dump and g.get('sentA') == 'set' and len(g.get('sndLast') or []) == 2 and g['sndLast'][1].split('\n')[1] == 'A' + g.get('gid', '') + 'B\u2026', (g.get('sentA'), g.get('sndLast')))
+    check('report: from a duel, its record goes with it', ok and st.get('kind') == 'duel' and st.get('home') is False and g.get('gid') == J('__MD.G.gid') and g.get('moves') == J('__MD.G.moves') and len(g.get('moves', [])) >= 1 and st.get('hash') == dhash(ph), (st.get('kind'), g.get('gid'), g.get('moves')))
+    check('report: with the player\u2019s name', r.get('name') == 'Ann', r.get('name'))
+    gone(); menu(); L('#report-sheet input.st').uncheck(); send('No game please'); ok = got(3)
+    check('report: unticked, no game goes', ok and RELAY.reports[2].get('state') is None and RELAY.reports[2].get('text') == 'No game please')
+    gone()
+    # keys typed into the sheet never reach the duel
+    look = '() => JSON.stringify([__MD.G.moves, __MD.S.v, __MD.ui.sheet, __MD.ui.gate, __MD.ui.sel, __MD.ui.peek])'
+    before = J(look); menu(); L('#report-sheet textarea').click()
+    for k in ['t', 'a', 'k', 'e', 'Space', 'Enter', '1', 'Backspace', 'ArrowLeft', 'u']: ph.page.keyboard.press(k)
+    typed = L('#report-sheet textarea').input_value()
+    check('report: typing in the sheet stays in the sheet', typed == 'take u\n', repr(typed))
+    ph.page.keyboard.press('Escape'); check('report: and the duel is as it was', J(look) == before, before)
+    no_errors('report duel', ph)
+    # a Grand table on one device: its own menu, its own record
+    ph.act('home'); set_opts(ph, SHORT); ph.click('[data-act=gtsetup]'); ph.click('[data-act=gtn][data-n="4"]'); ph.click('[data-act=gtgo]'); time.sleep(0.4); ph.act('close')
+    if L('#layer [data-act=gtgate]').count(): ph.click('#layer [data-act=gtgate]')
+    ph.click('#app .gx-hand [data-act=gtcard]'); ph.click('#layer [data-act=gtdo]:not([disabled])'); time.sleep(0.6)
+    for sel in ('#layer [data-act=gtrecapok]', '#layer [data-act=gtgate]'):
+        if L(sel).count(): ph.click(sel)
+    check('report: a Grand table is open, with a pick made', J('__MD.G.kind==="g" && __MD.G.n===4 && !!__MD.S') and J('Object.values(__MD.G.moves).flat().length') >= 1)
+    J("() => { __MD.G.alertIds = {B: 'alrt3m5x'}; __MD.G.sentA = 'mine4444'; }")
+    menu(); check('report: the Grand table\u2019s menu closes, the sheet opens', sheet().count() == 1 and J('() => __MD.ui.sheet') is None)
+    send('The Grand table went wrong'); ok = got(4); r = RELAY.reports[3] if ok else {}
+    J('() => { delete __MD.G.alertIds; delete __MD.G.sentA; }')
+    st = r.get('state') or {}; g = st.get('game') or {}
+    check('report: no alert addresses from the Grand table either', ok and 'alertIds' not in json.dumps(st) and 'alrt3m5x' not in json.dumps(st) and 'mine4444' not in json.dumps(st) and g.get('sentA') == 'set', g.get('sentA'))
+    check('report: from a Grand table, its record goes with it', ok and st.get('kind') == 'grand' and g.get('kind') == 'g' and g.get('gid') == J('__MD.G.gid') and g.get('n') == 4 and g.get('moves') == J('__MD.G.moves') and g.get('bots') == J('__MD.G.bots') and st.get('hash') == J('__MD.EG.stateHash(__MD.S)') and 'vs' in (st.get('grand') or {}) and 'cut' not in st, (st.get('kind'), g.get('gid'), st.get('grand')))
+    gone()
+    look = '() => JSON.stringify([__MD.G.moves, __MD.S.v, __MD.ui.sheet, __MD.ui.gate, document.querySelectorAll("#app .gx-hand .card.pk").length])'
+    before = J(look); menu(); L('#report-sheet textarea').click()
+    for k in ['t', 'a', 'k', 'e', 'Space', 'Enter', '1', 'Backspace', 'ArrowLeft', 'u']: ph.page.keyboard.press(k)
+    check('report: at the Grand table too, typing stays in the sheet', L('#report-sheet textarea').input_value() == 'take u\n')
+    ph.page.keyboard.press('Escape'); check('report: and the Grand table is as it was', J(look) == before, before)
+    # the Grand table's lobby has no menu: a link of its own
+    ph.act('home'); ph.click('[data-act=glhost]'); wait(ph, '__MD.G && __MD.G.kind==="g" && !__MD.G.started && !!document.querySelector("#app [data-act=report]")')
+    ph.click('#app [data-act=report]'); send('Stuck in the lobby'); ok = got(5); r = RELAY.reports[4] if ok else {}
+    st = r.get('state') or {}; g = st.get('game') or {}
+    check('report: from the Grand lobby, the table goes with it', ok and st.get('kind') == 'grand' and g.get('gid') == J('__MD.G.gid') and not g.get('started') and g.get('role') == 'host', (st.get('kind'), g.get('gid'), g.get('started')))
+    gone(); no_errors('report grand', ph)
+    ph.act('glleave'); wait(ph, '__MD.ui.home')
+    # an error on the page is in the next report
+    J('() => setTimeout(() => { throw new Error("boom in a test"); })'); time.sleep(0.3)
+    ph.click('.home [data-act=report]'); send('After an error'); ok = got(6)
+    check('report: recent errors go with it', ok and any('boom in a test' in e for e in RELAY.reports[5].get('errors', [])), RELAY.reports[5].get('errors') if ok else None)
+    gone()
+    # an older relay (no /report yet) refuses it: kept, never "Sent"; one that says it isn't a report: refused, dropped
+    RELAY.report_status = 404
+    ph.click('.home [data-act=report]'); send('An old relay')
+    check('report: a relay without /report: kept, not "Sent"', wait(ph, '() => /Kept on this device/.test(document.querySelector("#report-sheet").shadowRoot.querySelector(".say").textContent)', 8) and len(queue()) == 1, say())
+    gone(); RELAY.report_status = 400
+    ph.click('.home [data-act=report]'); send('Not a report')
+    check('report: refused as not a report: dropped, says so', wait(ph, '() => /refused/.test(document.querySelector("#report-sheet").shadowRoot.querySelector(".say").textContent)', 8) and J("() => localStorage.getItem('report.queue.v1')") is None, say())
+    RELAY.report_status = 0; gone()
+    # no internet: kept on the device, sent on the next load once it's back
+    RELAY.go_down()
+    ph.click('.home [data-act=report]'); send('Sent while offline')
+    check('report: offline, it is kept', wait(ph, '() => /Kept on this device/.test(document.querySelector("#report-sheet").shadowRoot.querySelector(".say").textContent)', 8) and len(RELAY.reports) == 6 and len(queue()) == 1, say())
+    RELAY.come_up(); ph.page.reload(); wait(ph, 'window.__MD'); ok = got(7, 12)
+    check('report: back online, it goes by itself', ok and RELAY.reports[6].get('text') == 'Sent while offline' and J("() => localStorage.getItem('report.queue.v1')") is None)
+    ph.close()
+    # in the app: the app takes the picture and sends it (op snap, then op report)
+    A = app_phone(browser, 'App', player='Zed'); A.page.goto(URL); wait(A, 'window.__MD')
+    A.click('.home [data-act=report]')
+    check('report: in the app, the app is asked for a picture', wait(A, '() => window.__sent.some(m => m[1].op === "snap")', 3))
+    A.ev('() => window.__reportSnapped("data:image/jpeg;base64,/9j/4AAQ")'); A.page.wait_for_selector('#report-sheet input.sh', timeout=3000)
+    check('report: in the app there is no file box, a picture box instead', A.page.locator('#report-sheet input[type=file]').count() == 0)
+    A.page.locator('#report-sheet textarea').fill('From the app'); A.page.locator('#report-sheet .go').click()
+    wait(A, '() => window.__sent.some(m => m[1].op === "report")', 3)
+    m = ([x[1] for x in A.ev('() => window.__sent') if x[1].get('op') == 'report'] or [{}])[0]; rp = m.get('report') or {}
+    check('report: the app is handed it, picture asked for', rp.get('game') == 'marvels' and rp.get('text') == 'From the app' and m.get('shot') is True and rp.get('where') == 'app' and rp.get('name') == 'Zed', m)
+    check('report: nothing went to the relay from the page', len(RELAY.reports) == 7)
+    A.ev('() => window.__reportDone({sent: true})')
+    check('report: the app says sent: the sheet says so', wait(A, '() => /Sent/.test(document.querySelector("#report-sheet").shadowRoot.querySelector(".say").textContent)', 3))
+    check('report: in the app, no page errors', not A.pageerrors, A.pageerrors[:3]); A.close()
+    # with RSHOTS set, pictures at 393x852: the sheet from the duel's menu and from home
+    if RSHOTS:
+        os.makedirs(RSHOTS, exist_ok=True)
+        ctx = browser.new_context(viewport={'width': 393, 'height': 852}, device_scale_factor=2, service_workers='block'); ctx.add_init_script(INIT)
+        P2 = Phone(ctx, 'shots'); P2.page.goto(URL); wait(P2, 'window.__MD')
+        P2.click('.home [data-act=report]'); P2.page.wait_for_selector('#report-sheet textarea'); time.sleep(0.4)
+        P2.page.screenshot(path=os.path.join(RSHOTS, 'marvels-home.png')); P2.page.keyboard.press('Escape')
+        P2.click('[data-act=local]'); P2.act('close'); time.sleep(0.3)
+        P2.click('header [data-act=menu]'); P2.click('#layer .scrim [data-act=report]'); P2.page.wait_for_selector('#report-sheet textarea'); time.sleep(0.4)
+        P2.page.screenshot(path=os.path.join(RSHOTS, 'marvels-menu.png')); ctx.close()
+
+TESTS = [('report', lambda pw, b: None if LIVE else t_report(b)), ('duel_online', lambda pw, b: t_duel_online(b)), ('old_save', lambda pw, b: None if LIVE else t_old_save(b)),
          ('grand_onephone', lambda pw, b: t_grand_onephone(b)), ('grand_online', lambda pw, b: t_grand_online(b)), ('grand_alerts', lambda pw, b: t_grand_alerts(b)),
          ('full_online', lambda pw, b: t_full_online(b)), ('full_old_copy', lambda pw, b: None if LIVE else t_full_old_copy(b)),
          ('grand_lobby', lambda pw, b: None if LIVE else t_grand_lobby(b)), ('grand_same_name', lambda pw, b: None if LIVE else t_grand_same_name(b)), ('grand_rematch_twice', lambda pw, b: None if LIVE else t_grand_rematch_twice(b)), ('duel_table', lambda pw, b: None if LIVE else t_duel_table(b)), ('duel_races', lambda pw, b: None if LIVE else t_duel_races(b)),
